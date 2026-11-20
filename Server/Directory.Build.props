@@ -1,0 +1,9 @@
+<Project>
+  <!-- tools/run-server-tests.sh sets DS_BUILD_DIR (Docker runs) so each project gets its own
+       obj/bin outside the repo; a shared BaseIntermediateOutputPath clashes (CS0579). -->
+  <PropertyGroup Condition="'$(DS_BUILD_DIR)' != ''">
+    <BaseIntermediateOutputPath>$(DS_BUILD_DIR)/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(DS_BUILD_DIR)/$(MSBuildProjectName)/bin/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
