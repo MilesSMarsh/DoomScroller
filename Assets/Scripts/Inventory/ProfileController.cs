@@ -67,6 +67,12 @@ namespace DoomScroller.Inventory
         // Sign-in, load or save failed. The connection-lost screen (014) listens.
         public event System.Action ConnectionLost;
 
+        // A fight commit failed to reach the server: show the connection-lost screen (014).
+        public void ReportConnectionLost() => ConnectionLost?.Invoke();
+
+        // Revision after a server-resolved fight changed the stored profile.
+        public void TakeServerRevision(int revision) => _sync?.SetRevision(revision);
+
         private void Awake()
         {
             BuildDefaultState();

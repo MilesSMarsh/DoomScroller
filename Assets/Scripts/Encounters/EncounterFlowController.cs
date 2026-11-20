@@ -1,5 +1,8 @@
 using DoomScroller.Feed;
+using System.Threading.Tasks;
 using DoomScroller.Inventory;
+using DoomScroller.Network;
+using System.Linq;
 using UnityEngine;
 
 namespace DoomScroller.Encounters
@@ -22,6 +25,85 @@ namespace DoomScroller.Encounters
         private ResourceEncounterView _resourceEncounterView;
         private WanderingMerchantView _wanderingMerchantView;
 
+        private ServerFightService _fights;
+        private bool _pendingChecked;
+        private bool _pendingChecking;
+        private TaskCompletionSource<bool> _reloaded;
+
+        // Created on first use: ServerSession.Client appears just after scene load.
+        private ServerFightService Fights
+        {
+            get
+            {
+                if (_fights == null && ServerSession.Client != null)
+                {
+                    _fights = new ServerFightService(ServerSession.Client,
+                        () => profileController.Settings.AutoConsumeRevivePotions, profileController.TakeServerRevision);
+                    _resolutionView.BindServer(_fights, profileController);
+                }
+
+                return _fights;
+            }
+        }
+
+        private void OnProfileLoaded()
+        {
+            _reloaded?.TrySetResult(true);
+            if (!_pendingChecked && !_pendingChecking)
+            {
+                _ = CheckPendingFightAsync();
+            }
+        }
+
+        // After the profile loads, replay a committed-but-unacknowledged fight before the
+        // feed is usable (the feed stays hidden until it is shown and acknowledged).
+        private async Task CheckPendingFightAsync()
+        {
+            var fights = Fights;
+            if (fights == null)
+            {
+                return;
+            }
+
+            _pendingChecking = true;
+            feedController.gameObject.SetActive(false);
+            FightResponse pending;
+            while (true)
+            {
+                pending = await fights.GetPendingAsync();
+                if (pending.Ok)
+                {
+                    break;
+                }
+
+                // Reachable only through 014's Retry, which reloads the profile and raises Loaded.
+                _reloaded = new TaskCompletionSource<bool>();
+                profileController.ReportConnectionLost();
+                await _reloaded.Task;
+            }
+
+            _pendingChecking = false;
+            _pendingChecked = true;
+
+            if (!pending.HasPending || pending.Result == null)
+            {
+                feedController.gameObject.SetActive(true);
+                return;
+            }
+
+            var data = Resources.LoadAll<EncounterData>("Encounters").FirstOrDefault(e => e.Id == pending.EncounterId);
+            if (data == null || (data.type != EncounterType.Enemy && data.type != EncounterType.Ambush))
+            {
+                Debug.LogWarning("[ServerFight] Pending fight for unknown encounter " + pending.EncounterId + "; acknowledging.");
+                await fights.AcknowledgeAsync(pending.FightId);
+                feedController.gameObject.SetActive(true);
+                return;
+            }
+
+            _resolutionView.ShowPending(data, pending, profileController.Loadout, profileController.Progression,
+                profileController.Health, profileController.Attributes, profileController.Settings, profileController.Wallet);
+        }
+
         private void Awake()
         {
             var rect = (RectTransform)transform;
@@ -32,6 +114,7 @@ namespace DoomScroller.Encounters
             _wanderingMerchantView = WanderingMerchantView.Create(rect);
 
             feedController.EncounterSelected += OnEncounterSelected;
+            profileController.Loaded += OnProfileLoaded;
 
             _resolutionView.ReturnToFeedRequested += OnBackToFeed;
             _resolutionView.EncounterWon += feedController.MarkWon;
@@ -78,6 +161,7 @@ namespace DoomScroller.Encounters
             }
             else
             {
+                _ = Fights; // binds the server to the resolution view before an Enemy/Ambush fight
                 _resolutionView.Show(data, profileController.Loadout, profileController.Progression,
                     profileController.Health, profileController.Attributes, profileController.Settings, profileController.Wallet);
             }

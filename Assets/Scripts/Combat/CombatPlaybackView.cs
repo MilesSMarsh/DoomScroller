@@ -196,7 +196,7 @@ namespace DoomScroller.Combat
         // instant win. reviveHp is the HP a fired Revive restores (see FightReplay.ReviveHp);
         // the carried Revive potion is spent here only if the result says it fired.
         public IEnumerator Play(FightResult result, int playerStartHp, int enemyMaxHp, int reviveHp,
-            PlayerLoadout loadout, Sprite enemySprite, Color enemyColor)
+            PlayerLoadout loadout, Sprite enemySprite, Color enemyColor, bool consumeRevive = true)
         {
             _playerPortrait.sprite = loadout.PlayerSprite;
             _playerBaseColor = loadout.PlayerSprite != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
@@ -236,10 +236,14 @@ namespace DoomScroller.Combat
                 }
             }
 
-            // Spend the potion only if the result says the Revive fired.
+            // Spend the potion only if the result says the Revive fired. A server-resolved
+            // fight passes consumeRevive false: the server already spent it.
             if (result.reviveFired)
             {
-                loadout.ConsumeRevivePotion(loadout.GetBestRevivePotion());
+                if (consumeRevive)
+                {
+                    loadout.ConsumeRevivePotion(loadout.GetBestRevivePotion());
+                }
             }
 
             yield return StartCoroutine(PlayBeats(beats, timeline, playerStartHp, enemyMaxHp));

@@ -73,6 +73,13 @@ namespace DoomScroller.Inventory
             }
         }
 
+        // A fight committed on the server changed its copy of the profile: later saves must
+        // be based on the revision that fight produced.
+        public void SetRevision(int revision)
+        {
+            _revision = revision;
+        }
+
         public void RequestSave()
         {
             if (!IsLoaded || _halted)

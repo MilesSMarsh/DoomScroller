@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Threading.Tasks;
 using DoomScroller.Combat;
 using DoomScroller.CombatCore;
 using DoomScroller.Feed;
 using DoomScroller.Inventory;
+using DoomScroller.Network;
 using DoomScroller.Progression;
 using DoomScroller.UI;
 using UnityEngine;
@@ -42,6 +44,16 @@ namespace DoomScroller.Encounters
         private Coroutine _revealCoroutine;
         private EncounterData _data;
         private PlayerHealth _health;
+
+        // Set by EncounterFlowController. Enemy/Ambush fights commit through the server
+        // when present; without it (or for Treasure) the fight resolves on the device.
+        private ServerFightService _fights;
+        private ProfileController _profile;
+        private bool _serverFight;
+        private bool _serverFailed;
+        private bool _reconnected;
+        private PlayerAttributes _attributes;
+        private GameSettings _settings;
 
         private RectTransform _viewport;
         private RectTransform _content;
@@ -176,12 +188,34 @@ namespace DoomScroller.Encounters
             return view;
         }
 
+        public void BindServer(ServerFightService fights, ProfileController profile)
+        {
+            _fights = fights;
+            _profile = profile;
+            profile.Loaded += () => _reconnected = true;
+        }
+
         public void Show(EncounterData data, PlayerLoadout loadout, PlayerProgression progression, PlayerHealth health,
             PlayerAttributes attributes, GameSettings settings, PlayerWallet wallet)
+        {
+            Begin(data, loadout, progression, health, attributes, settings, wallet, null);
+        }
+
+        // Replays a fight the server committed in an earlier session (not yet acknowledged).
+        public void ShowPending(EncounterData data, FightResponse pending, PlayerLoadout loadout, PlayerProgression progression,
+            PlayerHealth health, PlayerAttributes attributes, GameSettings settings, PlayerWallet wallet)
+        {
+            Begin(data, loadout, progression, health, attributes, settings, wallet, pending);
+        }
+
+        private void Begin(EncounterData data, PlayerLoadout loadout, PlayerProgression progression, PlayerHealth health,
+            PlayerAttributes attributes, GameSettings settings, PlayerWallet wallet, FightResponse? pending)
         {
             gameObject.SetActive(true);
             _data = data;
             _health = health;
+            _attributes = attributes;
+            _settings = settings;
 
             // Ambush is combat-wise identical to Enemy (see EncounterType.Ambush) — both
             // get the full animated beat-by-beat playback, only Treasure/other non-combat
@@ -192,14 +226,34 @@ namespace DoomScroller.Encounters
             // Always enter at full of whatever CurrentMaxHealth currently is — the
             // fight is a separate instance from here on; PlayerHealth isn't touched
             // again until it's over (see RevealSequence/OnLeaveClicked).
-            var fight = CombatResolver.ResolveEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth);
+            _serverFight = isFight && _fights != null;
+            _serverFailed = false;
+            CombatResolver.ResolvedFight fight = null;
+            ServerFightAttempt attempt = null;
+            if (_serverFight)
+            {
+                // The seed is the server's; this input only supplies the replay's HP numbers.
+                var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth, 0);
+                var startHp = pending.HasValue ? ServerFightService.RecoveredStartHp(health, pending.Value.Result) : health.CurrentMaxHealth;
+                var revivePercent = input.reviveArmed ? input.revivePercent : ServerFightService.AssumedRevivePercent;
+                attempt = pending.HasValue
+                    ? new ServerFightAttempt { FightId = pending.Value.FightId, EncounterId = data.Id }
+                    : _fights.Begin(data.Id, startHp, 0, 0, ServerFightService.CountRevivePotions(loadout));
+                attempt.StartHp = startHp;
+                attempt.EnemyMaxHp = input.enemy.maxHp;
+                attempt.ReviveHp = FightReplay.ReviveHp(startHp, revivePercent);
+            }
+            else
+            {
+                fight = CombatResolver.ResolveEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth);
+            }
 
             _outcomeText.text = "";
             _rewardText.text = "";
             _hintText.gameObject.SetActive(false);
             // No voluntary way out of an ambush — it has to actually resolve to a win or
             // a loss, not just an early self-inflicted one (see OnLeaveClicked).
-            _leaveButtonGo.SetActive(data.type != EncounterType.Ambush);
+            _leaveButtonGo.SetActive(data.type != EncounterType.Ambush && !_serverFight);
 
             // Reset the pager to the fight page and re-lock the reward page — a fresh
             // Show() reuses this same instance (see EncounterFlowController.Awake). A
@@ -224,7 +278,8 @@ namespace DoomScroller.Encounters
                 StopCoroutine(_revealCoroutine);
             }
 
-            _revealCoroutine = StartCoroutine(RevealSequence(fight, data.baseXpReward, loadout, progression, settings, wallet));
+            var play = _serverFight ? ServerPlayFight(attempt, pending, loadout) : PlayFight(fight, loadout);
+            _revealCoroutine = StartCoroutine(RevealSequence(play, data.baseXpReward, loadout, progression, settings, wallet));
         }
 
         public void Hide()
@@ -251,7 +306,10 @@ namespace DoomScroller.Encounters
             {
                 StopCoroutine(_revealCoroutine);
                 _revealCoroutine = null;
-                _health.ApplyDefeatPenalty();
+                if (!_serverFight)
+                {
+                    _health.ApplyDefeatPenalty();
+                }
                 EncounterLost?.Invoke(_data);
             }
 
@@ -270,10 +328,79 @@ namespace DoomScroller.Encounters
                 FightReplay.ReviveHp(startHp, fight.Input.revivePercent), loadout, _data.foregroundArt, _data.cardColor);
         }
 
-        private IEnumerator RevealSequence(CombatResolver.ResolvedFight fight, int xpReward, PlayerLoadout loadout,
+        private static IEnumerator WaitFor(Task task)
+        {
+            while (!task.IsCompleted)
+            {
+                yield return null;
+            }
+        }
+
+        // Commit (or take the already-committed pending fight), apply the server's profile
+        // changes, replay the result, then acknowledge it. A failed commit shows 014's screen
+        // and, once the player is reconnected, resends the same fight id.
+        private IEnumerator ServerPlayFight(ServerFightAttempt attempt, FightResponse? pending, PlayerLoadout loadout)
+        {
+            _outcomeText.text = "";
+            FightResponse response;
+            if (pending.HasValue)
+            {
+                response = pending.Value;
+                _fights.MarkAlreadyApplied(attempt.FightId);
+            }
+            else
+            {
+                while (true)
+                {
+                    var commit = _fights.CommitAsync(attempt);
+                    yield return WaitFor(commit);
+                    response = commit.Result;
+                    if (response.Ok && response.Result != null)
+                    {
+                        break;
+                    }
+
+                    if (response.Status == 400)
+                    {
+                        // The server can't resolve this card (not in its catalog yet, or a type
+                        // it doesn't handle): fall back to a device-resolved fight so the card
+                        // still plays, with the usual local defeat penalty.
+                        Debug.LogWarning("[ServerFight] Commit rejected, resolving on device: " + response.Error);
+                        _serverFight = false;
+                        _leaveButtonGo.SetActive(_data.type != EncounterType.Ambush);
+                        var local = CombatResolver.ResolveEncounter(loadout, _attributes, _settings, _data, _health.CurrentMaxHealth);
+                        yield return StartCoroutine(PlayFight(local, loadout));
+                        yield break;
+                    }
+
+                    _reconnected = false;
+                    _profile.ReportConnectionLost();
+                    while (!_reconnected)
+                    {
+                        yield return null;
+                    }
+                }
+
+                _fights.ApplyCommitted(attempt, response, _health, loadout);
+            }
+
+            yield return StartCoroutine(_playback.Play(response.Result, attempt.StartHp, attempt.EnemyMaxHp, attempt.ReviveHp,
+                loadout, _data.foregroundArt, _data.cardColor, consumeRevive: false));
+
+            // Fire and forget: if it fails the fight just replays once more next launch.
+            _ = _fights.AcknowledgeAsync(attempt.FightId);
+        }
+
+        private IEnumerator RevealSequence(IEnumerator play, int xpReward, PlayerLoadout loadout,
             PlayerProgression progression, GameSettings settings, PlayerWallet wallet)
         {
-            yield return StartCoroutine(PlayFight(fight, loadout));
+            yield return StartCoroutine(play);
+
+            if (_serverFailed)
+            {
+                _revealCoroutine = null;
+                yield break;
+            }
 
             var isVictory = _playback.LastOutcomeWasVictory;
             _outcomeText.text = isVictory ? "VICTORY" : "DEFEAT";
@@ -319,7 +446,10 @@ namespace DoomScroller.Encounters
             }
             else
             {
-                _health.ApplyDefeatPenalty();
+                if (!_serverFight)
+                {
+                    _health.ApplyDefeatPenalty();
+                }
                 _rewardText.text = $"No reward this time — your gear held you back. Your max HP drops to " +
                     $"{_health.CurrentMaxHealth}/{_health.TrueMaxHealth}, regenerating over time. " +
                     "This one's lost for good; gear up and look for the next one.";
