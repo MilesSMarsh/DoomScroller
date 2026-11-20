@@ -28,6 +28,7 @@ namespace DoomScroller.Inventory
         public bool IsLoaded { get; private set; }
         public ProfileResponse LoadedProfile { get; private set; }
         public int SaveCount { get; private set; }
+        public bool HasPendingSave => _dirty;
 
         public event Action ConnectionLost;
 
@@ -179,8 +180,8 @@ namespace DoomScroller.Inventory
         {
             _halted = false;
             IsLoaded = false;
-            _dirty = false;
             _flushPending = false;
+            // _dirty is kept: a change whose save failed is re-sent after the retry.
         }
     }
 }

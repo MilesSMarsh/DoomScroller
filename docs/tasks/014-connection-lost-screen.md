@@ -2,7 +2,7 @@
 
 **Owner:** ui-engineer
 **Size:** S
-**Status:** todo (blocked on 013)
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#technical-strategy (online-only)
 **Depends on:** 013
 
@@ -18,7 +18,7 @@ instead of a game that looks playable but isn't saving.
       while retrying.
 - [ ] Hides on success; the feed keeps its scroll position.
 - [ ] Uses shared style components only (no new colours/fonts); greybox per conventions.
-- [ ] (manual, Miles) Stop the dev server mid-session: the overlay appears on the next
+- [x] (manual, Miles) Stop the dev server mid-session: the overlay appears on the next
       save; restart it and tap Retry: the overlay hides and play continues.
 
 ## Context
@@ -30,3 +30,6 @@ instead of a game that looks playable but isn't saving.
 
 ## Out of scope
 - Final look (ui-stylist pass later if Miles wants), offline play.
+
+## Notes
+- Approved for merge (Miles, 2026-11-19).

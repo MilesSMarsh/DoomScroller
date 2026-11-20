@@ -113,6 +113,9 @@ namespace DoomScroller.Inventory
         // Public so the connection-lost screen (014) can retry.
         public async System.Threading.Tasks.Task RunStartupAsync()
         {
+            // A save that failed leaves local changes the server never saw; keep them
+            // (the retry re-sends them) rather than applying the server copy over them.
+            var keepLocal = _sync.HasPendingSave;
             _sync.Reset();
             var outcome = await _sync.LoadAsync();
             if (outcome == ProfileLoadOutcome.Failed)
@@ -128,7 +131,7 @@ namespace DoomScroller.Inventory
                 {
                     StartFresh();
                 }
-                else
+                else if (!keepLocal)
                 {
                     ApplyProfile(_sync.LoadedProfile.Json);
                 }
