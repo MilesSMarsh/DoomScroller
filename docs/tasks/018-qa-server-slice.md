@@ -2,7 +2,7 @@
 
 **Owner:** qa-tester
 **Size:** M
-**Status:** todo (blocked on 017)
+**Status:** todo
 **GDD:** docs/gdd/GDD.md#persistence-and-save-rules
 **Depends on:** 017
 

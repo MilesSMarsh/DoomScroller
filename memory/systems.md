@@ -22,13 +22,30 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - `Combat/FightInputBuilder` builds `FightInput` from `PlayerLoadout` +
   `PlayerAttributes` + `EncounterData`/`DungeonStep`/resource node + start HP; used by
   `CombatResolver`, `WinOddsEstimator`, dungeon and resource-node views.
-- Playback: `CombatResolver.ResolveEncounter`/`ResolveStep` resolve the fight up front
-  on the device (seed from a device `System.Random`); `CombatPlaybackView.Play` replays
-  the finished `FightResult` beat by beat (lunges, UGUI projectiles, damage numbers,
-  cooldown bars from beat timing). `FightReplay` (pure) maps a result to the HP
-  timeline, Revive HP and close-call flag; "REVIVED!" plays at the fired beat and the
-  carried Revive is consumed only if the result says it fired. Resource nodes still run
-  `PlayTimedWindow` off a `CombatSimulator.RunForDuration`.
+- Feed fights (Enemy/Ambush cards) resolve on the server: on tap-in
+  `CombatResolutionView` asks `Encounters/ServerFightService` to `POST /fights` with a
+  fight id made once per tap-in (reused by every retry; a 409 is resent up to 2 times)
+  and armed-Revive = `AutoConsumeRevivePotions`. `ApplyCommitted` applies the server's
+  HP loss and Revive use to the local profile once per fight id and takes the new
+  revision (`ProfileController.TakeServerRevision` → `ProfileSync.SetRevision`); rewards
+  still roll on the device and save normally. No Leave button during a server fight. A
+  network failure raises 014's connection-lost screen; after Retry reloads the profile
+  the same fight id is resent. A 400 (Ambush, or an encounter missing from
+  `Server/data/encounters.json`) falls back to a device-resolved fight with the local
+  defeat penalty. After the replay the fight is acknowledged (fire and forget).
+- Pending fight: `EncounterFlowController` runs `GET /fights/pending` after the profile
+  loads, hides the feed meanwhile, and replays an unacknowledged fight via
+  `CombatResolutionView.ShowPending` (no re-apply; start HP rebuilt as current + 25%
+  penalty on a loss, Revive bar assumes 50%), then acknowledges it. Unknown encounter →
+  acknowledged and skipped.
+- Playback: device fights (dungeon steps, fallbacks) resolve up front via
+  `CombatResolver.ResolveEncounter`/`ResolveStep` (device `System.Random` seed);
+  `CombatPlaybackView.Play` replays a finished `FightResult` beat by beat (lunges, UGUI
+  projectiles, damage numbers, cooldown bars from beat timing). `FightReplay` (pure) maps
+  a result to the HP timeline, Revive HP and close-call flag; "REVIVED!" plays at the
+  fired beat; on device fights the carried Revive is consumed only if the result says it
+  fired (`consumeRevive: false` for server fights, already spent). Resource nodes still
+  run `PlayTimedWindow` off a `CombatSimulator.RunForDuration`.
 - Enemies: one flat basic attack plus per-damage-type multipliers
   (`damageTypeModifiers`); no armour or abilities.
 - Win odds: `WinOddsEstimator.Estimate` runs 64 seeded practice fights
@@ -43,15 +60,17 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `CombatCore/FightResult.cs`, `CombatCore/CombatBeat.cs`, `CombatCore/CombatStats.cs`,
   `Combat/FightInputBuilder.cs`, `Combat/CombatResolver.cs`,
   `Combat/WinOddsEstimator.cs`, `Combat/CombatPlaybackView.cs`, `Combat/FightReplay.cs`,
-  `Encounters/CombatResolutionView.cs`, `Encounters/DungeonStepPageView.cs`.
+  `Encounters/CombatResolutionView.cs`, `Encounters/ServerFightService.cs`,
+  `Encounters/EncounterFlowController.cs`, `Encounters/DungeonStepPageView.cs`.
 - `CombatCore/LoadoutMapper` maps saved items to the player side of `FightInput`; the
   server uses it.
-- Gap: the game still resolves fights on the device; the server can resolve them (see
-  Server move) but the client doesn't call it until task 017. `FightInputBuilder` still
-  has its own copy of the item mapping (Miles approved making it delegate to
-  `LoadoutMapper`; no spec yet). Seed isn't
-  drawn/saved at tap-in, so quitting mid-replay doesn't replay the same fight. No 2x speed or skip. Revive is armed by a global setting, not a
-  per-card toggle.
+- Gap: Ambush cards and the 19 of 40 encounters missing from `encounters.json` still
+  resolve on the device (server answers 400; Miles wants the server to resolve Ambush and
+  carry the full catalog — backend task, no spec yet). Dungeon and resource-node fights
+  stay on the device. `FightInputBuilder` still has its own copy of the item mapping
+  (Miles approved making it delegate to `LoadoutMapper`; no spec yet). Pending-fight
+  launch flow (view/coroutines) has no EditMode coverage. No 2x speed or skip. Revive is
+  armed by a global setting, not a per-card toggle.
 
 ## Health, loss and regen
 - Persistent max HP with a 20% floor (`FloorFraction = 0.2`); `IsAtFloor` is true when
@@ -201,8 +220,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Key files: `Inventory/ProfileSync.cs`, `Inventory/ProfileController.cs`,
   `Progression/SaveData.cs`, `Progression/SaveSystem.cs`, `UI/ConnectionLostView.cs`,
   `UI/ConnectionLostModel.cs`.
-- Gap: server doesn't yet own seeds/fight results in play (017), dungeon state, daily
-  reset. No loading overlay: input isn't blocked while the first load is in flight.
+- Gap: server doesn't own dungeon state or daily reset. No loading overlay: input isn't blocked while the first load is in flight.
 - Gap: client-authoritative economy (cheatable). After the server move the client still
   rolls rewards and runs shops and crafting, and uploads the whole save; only fights,
   seeds, HP loss, Revive use and current max HP (incl. regen) are server-owned.
@@ -260,14 +278,14 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   encounters resolve; Ambush and other types, unknown ids, or no profile → 400, profile
   untouched. `GET /fights/pending` returns the unacknowledged fight;
   `POST /fights/{id}/ack` clears it. Client: `IServerClient.CommitFightAsync`/
-  `GetPendingFightAsync`/`AcknowledgeFightAsync`, not yet called by the game (017).
+  `GetPendingFightAsync`/`AcknowledgeFightAsync`, used by feed fights (see Combat).
   Verified end to end against real Postgres via `tools/run-server-dev.sh`. Key file:
   `Server/src/DoomScroller.Server/Fights.cs`.
 - Docker: build context is the repo root (`Server/docker-compose.yml`); the repo-root
   `.dockerignore` is an allowlist (server source, `Server/data/`, CombatCore) so Unity's
   `Library/` isn't sent.
-- Gap: the game doesn't use the fight endpoints yet (017); Ambush, dungeon and
-  resource-node fights stay on the device.
+- Gap: `POST /fights` resolves only Enemy encounters in `encounters.json`; Ambush,
+  missing encounters, dungeon and resource-node fights stay on the device.
 
 ## Debug tools (Editor + development builds only)
 - In-game Debug panel: `UI/DebugPanelController.cs` self-installs on scene load (no scene
