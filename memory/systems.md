@@ -305,6 +305,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Unity-free sim tests in `Assets/Tests/CombatCore/` (`DoomScroller.CombatCore.Tests`),
   run headless with `tools/run-editmode-tests.sh`. No PlayMode tests, no batch-mode
   simulation runner for the Balance Analysts yet.
+- Server xUnit tests (`Server/tests/DoomScroller.Server.Tests`, 55 tests):
+  `tools/run-server-tests.sh` runs them on in-memory stores (the 14 Postgres tests skip);
+  `--postgres` runs all of them against a throwaway `ds_test_<guid>` database on the
+  compose Postgres (needs Docker, reads `Server/.env`; migrated, then dropped), covering
+  JSONB round-trip, stale revision 409, unique keys, fight-commit atomicity and ack.
+  `Server/Directory.Build.props` gives each project its own obj/bin.
+- Gap: server-slice device checks not yet run by Miles: fresh install, reinstall keeps
+  progress, force-quit mid-fight replays the same fight once, server stopped → overlay →
+  Retry, device clock change doesn't affect regen.
 - iOS-only command-line build, run on the Mac. `tools/build-ios.sh [--release]
   [--server-url <url>]` runs `Editor/BuildScript.cs` in batch mode and exports the Xcode
   project to `Builds/iOS/` (IL2CPP, ARM64; `--server-url` bakes a temporary
