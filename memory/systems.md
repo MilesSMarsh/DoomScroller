@@ -136,7 +136,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Profile screen over the feed (keeps scroll position): equip slots, abilities,
   attribute points, potions, materials. XP levels grant attribute points.
 - Loads/saves through the server (see Save and persistence); `ProfileController.IsLoaded`
-  / `Loaded` report when the profile is in. Nothing blocks input before then (014).
+  / `Loaded` report when the profile is in. Nothing blocks input before then.
 - Key files: `Inventory/PlayerLoadout.cs`, `Inventory/ProfileView.cs`,
   `Inventory/AttributesPanelView.cs`, `Progression/PlayerProgression.cs`,
   `Progression/PlayerAttributes.cs`, `Progression/StarterWeapon.cs`,
@@ -185,17 +185,24 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   the server profile, never overwrites. Server `healthCurrentMax` and time are applied
   after load and every save.
 - Sign-in/load/save failure logs a `[ProfileSync]` console warning and raises
-  `ProfileController.ConnectionLost` (screen is 014); never starts fresh over the server
-  profile.
+  `ProfileController.ConnectionLost`; never starts fresh over the server profile.
+- Connection-lost screen: `UI/ConnectionLostView.cs` builds a greybox full-screen blocker
+  on the canvas at runtime (`RuntimeInitializeOnLoadMethod`, no scene edit), hooked to
+  `ProfileController.ConnectionLost`. It covers the feed (scroll kept) and swallows taps;
+  Retry re-runs `ProfileController.RunStartupAsync` ("Connecting..." meanwhile), hides on
+  success, shows again on failure. State logic in `UI/ConnectionLostModel.cs`.
+- A failed save keeps its local changes (`ProfileSync.HasPendingSave`; `Reset` keeps the
+  dirty flag): the retry reloads but doesn't apply the server copy, and re-sends them.
 - No local save: `SaveSystem` disk read/write is unused and an old `savegame.json` is
   ignored. Identity is the PlayerPrefs install id; on the Linux Editor PlayerPrefs
   (`prefs`) sit in the persistentDataPath folder
   (`~/.config/unity3d/DefaultCompany/DoomScroller/`), so deleting that folder signs in as
   a new player.
 - Key files: `Inventory/ProfileSync.cs`, `Inventory/ProfileController.cs`,
-  `Progression/SaveData.cs`, `Progression/SaveSystem.cs`.
+  `Progression/SaveData.cs`, `Progression/SaveSystem.cs`, `UI/ConnectionLostView.cs`,
+  `UI/ConnectionLostModel.cs`.
 - Gap: server doesn't yet own seeds/fight results in play (017), dungeon state, daily
-  reset. No loading overlay or connection-lost screen (014).
+  reset. No loading overlay: input isn't blocked while the first load is in flight.
 - Gap: client-authoritative economy (cheatable). After the server move the client still
   rolls rewards and runs shops and crafting, and uploads the whole save; only fights,
   seeds, HP loss, Revive use and current max HP (incl. regen) are server-owned.
@@ -260,8 +267,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `.dockerignore` is an allowlist (server source, `Server/data/`, CombatCore) so Unity's
   `Library/` isn't sent.
 - Gap: the game doesn't use the fight endpoints yet (017); Ambush, dungeon and
-  resource-node fights stay on the device. Connection failures raise `ConnectionLost`
-  but there is no offline screen until task 014.
+  resource-node fights stay on the device.
 
 ## Debug tools (Editor + development builds only)
 - In-game Debug panel: `UI/DebugPanelController.cs` self-installs on scene load (no scene
