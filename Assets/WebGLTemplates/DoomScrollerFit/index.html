@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <style>
+      /* Fit a 9:16 portrait canvas inside the window (or itch iframe) without cropping. */
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+      body { display: flex; align-items: center; justify-content: center; }
+      #unity-canvas {
+        display: block;
+        width: min(100vw, calc(100vh * 9 / 16));
+        height: min(100vh, calc(100vw * 16 / 9));
+        background: {{{ BACKGROUND_COLOR }}};
+        outline: none;
+      }
+      body.mobile #unity-canvas { width: 100vw; height: 100vh; }
+      #loading {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        color: #ccc; font: 16px sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">Loading… 0%</div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      // Phones: fill the screen (the UI anchors to any portrait aspect, as on iOS).
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) document.body.classList.add("mobile");
+
+      var loading = document.getElementById("loading");
+      createUnityInstance(document.querySelector("#unity-canvas"), {
+        arguments: [],
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      }, function (progress) {
+        loading.textContent = "Loading… " + Math.round(progress * 100) + "%";
+      }).then(function () {
+        loading.remove();
+      }).catch(function (message) {
+        loading.textContent = "Couldn't start the game: " + message;
+      });
+    </script>
+  </body>
+</html>

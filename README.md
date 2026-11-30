@@ -1,3 +1,11 @@
+# Doom Scroller — Play in your browser
+
+**Play:** https://kingmeelo.itch.io/doom-scroller
+
+An offline browser demo of the iOS game. Click = tap. Click and drag up/down to swipe the
+feed; drag sideways to page between the fight and village screens. Progress saves in your
+browser (clearing site data resets it).
+
 # Doom Scroller — Agent Crew
 
 **Game:** *Doom Scroller* is a mobile RPG for iOS, built in Unity 6. It plays like a

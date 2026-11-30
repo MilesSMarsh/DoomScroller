@@ -126,7 +126,9 @@ namespace DoomScroller.Feed
             scrollRect.horizontal = false;
             scrollRect.vertical = true;
             scrollRect.movementType = ScrollRect.MovementType.Clamped;
-            scrollRect.scrollSensitivity = 20f;
+            // No mouse-wheel scrolling: the wheel bypasses FeedPager's drag snap and leaves the
+            // feed stuck between cards. Cards change by drag/swipe only.
+            scrollRect.scrollSensitivity = 0f;
 
             var viewport = CreateStretchChild(rect, "Viewport");
             _viewport = viewport;

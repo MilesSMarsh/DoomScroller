@@ -1,0 +1,108 @@
+{
+  "encounters": [
+    {
+      "id": "Enemy_StonehornRam",
+      "title": "Stonehorn Ram",
+      "type": "Enemy",
+      "description": "A wild ram with horns like river stones, lowering its head to charge.",
+      "cardColor": {
+        "r": 0.62,
+        "g": 0.58,
+        "b": 0.5
+      },
+      "baseXpReward": 95,
+      "goldReward": 8,
+      "percentByRarity": [
+        55,
+        30,
+        10,
+        4,
+        1
+      ],
+      "minItemCount": 1,
+      "maxItemCount": 1,
+      "lootWeapons": [
+        "FieldhandSling"
+      ],
+      "lootEquipment": [
+        "BoarhideJerkin"
+      ],
+      "lootMaterials": [
+        "WolfPelt",
+        "Fibers"
+      ],
+      "enemyHealth": 85,
+      "enemyAttackDamage": 9,
+      "enemyAttackSpeed": 0.8,
+      "damageTypeModifiers": [
+        {
+          "type": "Pierce",
+          "multiplier": 1.15
+        },
+        {
+          "type": "Blunt",
+          "multiplier": 0.8
+        }
+      ],
+      "resourceTimerSeconds": 0,
+      "resourceWeaknesses": [],
+      "resourceThresholds": []
+    },
+    {
+      "id": "Resource_GrassyQuarry",
+      "title": "Grassy Quarry",
+      "type": "Resource",
+      "description": "Weathered grey stone and dark seams of coal in a quarry gone green with grass.",
+      "cardColor": {
+        "r": 0.5,
+        "g": 0.55,
+        "b": 0.45
+      },
+      "baseXpReward": 0,
+      "goldReward": 0,
+      "percentByRarity": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "minItemCount": 0,
+      "maxItemCount": 0,
+      "lootWeapons": [],
+      "lootEquipment": [],
+      "lootMaterials": [],
+      "enemyHealth": 0,
+      "enemyAttackDamage": 0,
+      "enemyAttackSpeed": 0,
+      "damageTypeModifiers": [],
+      "resourceTimerSeconds": 10,
+      "resourceWeaknesses": [
+        {
+          "type": "Blunt",
+          "multiplier": 2
+        }
+      ],
+      "resourceThresholds": [
+        {
+          "damageRequired": 20,
+          "material": "Stone",
+          "rarity": "Plain",
+          "amount": 4
+        },
+        {
+          "damageRequired": 60,
+          "material": "Coal",
+          "rarity": "Plain",
+          "amount": 1
+        },
+        {
+          "damageRequired": 100,
+          "material": "Stone",
+          "rarity": "Tempered",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}
