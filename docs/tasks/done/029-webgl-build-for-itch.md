@@ -2,7 +2,7 @@
 
 **Owner:** release-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** none (Miles request: playable browser demo on itch.io; iOS build path unchanged, #semester-scope Must 1 pipeline extended)
 **Depends on:** 028
 

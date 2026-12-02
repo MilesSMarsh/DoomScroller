@@ -335,6 +335,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   dev|testflight [teamId]` (env `APPLE_TEAM_ID`) builds a dev-signed app or archives an
   .ipa into `Builds/iOS-out/`. Dev build verified on an iPhone.
 - Gap: TestFlight upload not yet verified (waits for Miles's Apple Developer account).
+- Offline browser demo (itch.io, `webgl-offline` branch): `tools/build-webgl.sh
+  [--development]` runs `BuildScript.BuildWebGL` / `BuildWebGLDev` headless →
+  `Builds/WebGL/` + `Builds/WebGL.zip` (git-ignored). Template
+  `Assets/WebGLTemplates/DoomScrollerFit` fits the 9:16 canvas to the window; Gzip +
+  decompression fallback, data caching, no threads. Release build has no Debug panel.
+  No server: uses 028's `LocalServerClient` (`UNITY_WEBGL`), saves in browser storage
+  (a re-upload may reset them). itch.io upload steps in the script header; README has a
+  "Play in your browser" section (itch link placeholder). Build, local serve, itch play
+  and phone touch verified by Miles.
 - `ResourcesNamingTests` guards asset names, GUIDs, identity fields and dangling GUID
   references in authored content (`Resources/**/*.asset`, scenes, prefabs).
 - Gap: `Assets/Settings/Renderer2D.asset` holds 7 dangling URP probe-volume debug GUIDs
