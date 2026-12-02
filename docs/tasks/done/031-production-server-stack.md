@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 3: backend and persistence; prerequisite for Must 7), #scaling-and-cost-control (pay-as-you-go hosting, budget alert)
 **Depends on:** 010, 012, 016
 

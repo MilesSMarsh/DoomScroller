@@ -228,12 +228,13 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 ## Server move (decisions)
 - Server: self-hosted ASP.NET Core (.NET 10) in a container under `Server/`, compiling the
   shared Unity-free CombatCore source. Client code in `Network/` (`DoomScroller.Network`).
-- Data: managed Postgres; profile = today's `SaveData` as one JSONB document per player
+- Data: Postgres (in a container on the server box, not managed, to stay free); profile = today's `SaveData` as one JSONB document per player
   (with revision) plus a `fight_records` table. Docker Postgres for local dev. Proper
   tables come after the economy table.
-- Identity: anonymous sign-in by install id. Game Center linking is specced (024–026).
-- Hosting: chosen after the local slice works (leaning Azure Container Apps); the slice
-  deploys nothing.
+- Identity: anonymous sign-in by install id, on in production too (the only identity).
+  Game Center linking (024–027) is on hold.
+- Hosting: one AWS EC2 t4g.small (arm64) in us-west-2 on the new-account credits plan,
+  Postgres on the same box. Not yet deployed: AWS setup and deploy script are 032.
 - Combat: no manual ability casting, no mid-fight Revive prompt. Abilities auto-cast; a
   carried Revive auto-fires when `AutoConsumeRevivePotions` is on, until the per-card
   armed toggle exists.
@@ -284,6 +285,17 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Docker: build context is the repo root (`Server/docker-compose.yml`); the repo-root
   `.dockerignore` is an allowlist (server source, `Server/data/`, CombatCore) so Unity's
   `Library/` isn't sent.
+- Production stack (built, not deployed): `Server/docker-compose.prod.yml` (standalone;
+  postgres + server + Caddy, only 80/443 published, rotated json-file logs, secrets from
+  `Server/.env` and refuses to start without `JWT_SIGNING_KEY`/`POSTGRES_PASSWORD`);
+  `Server/Caddyfile` (automatic Let's Encrypt HTTPS for `SERVER_DOMAIN`, account
+  `ACME_EMAIL`); `Server/.env.production.example` (placeholders). `Server/Dockerfile` is
+  multi-arch (`--platform=$BUILDPLATFORM`, `-a $TARGETARCH`; needs docker buildx) with a
+  `VERSION` build arg shown by `/health`. On-box tools: `tools/server-check-env.sh`
+  (rejects missing/placeholder secrets, JWT key < 32 chars), `tools/server-backup.sh`
+  (cron `pg_dump -Fc` to `/var/backups/doomscroller`, keeps `BACKUP_KEEP_DAYS`, default 7;
+  on-box only, no off-box copy), `tools/server-restore.sh <dump>` (stop server,
+  `pg_restore --clean --if-exists`, start, check `/health`).
 - Gap: `POST /fights` resolves only Enemy encounters in `encounters.json`; Ambush,
   missing encounters, dungeon and resource-node fights stay on the device.
 
@@ -311,6 +323,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   compose Postgres (needs Docker, reads `Server/.env`; migrated, then dropped), covering
   JSONB round-trip, stale revision 409, unique keys, fight-commit atomicity and ack.
   `Server/Directory.Build.props` gives each project its own obj/bin.
+- Production stack verified locally (`SERVER_DOMAIN=localhost`, Caddy internal CA, `/health`
+  over https; DB and server port not reachable from the host); arm64 image build
+  (`docker buildx build --platform linux/arm64 -f Server/Dockerfile .`) verified.
 - Gap: server-slice device checks not yet run by Miles: fresh install, reinstall keeps
   progress, force-quit mid-fight replays the same fight once, server stopped → overlay →
   Retry, device clock change doesn't affect regen.
