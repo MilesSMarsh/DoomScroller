@@ -1,0 +1,9 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Automatic Let's Encrypt certificate and http->https redirect.
+# SERVER_DOMAIN=localhost uses Caddy's internal CA (local testing).
+{$SERVER_DOMAIN} {
+	reverse_proxy server:8080
+}

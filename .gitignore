@@ -137,3 +137,4 @@ tools/crew/dashboard.log
 # GDD agent live status/log (tools/gdd-agent)
 tools/gdd-agent/.status.json
 tools/gdd-agent/agent.log
+Server/.env.test*

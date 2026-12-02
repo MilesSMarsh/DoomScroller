@@ -1,0 +1,65 @@
+# Production stack for one small Linux box (amd64 or arm64). Standalone: no dev ports.
+# Run from Server/ with the real Server/.env (see .env.production.example):
+#   docker compose -f docker-compose.prod.yml up -d --build
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-doomscroller}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in Server/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-doomscroller}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-doomscroller} -d ${POSTGRES_DB:-doomscroller}"]
+      interval: 5s
+      retries: 30
+    logging: *logging
+
+  server:
+    build:
+      context: ..
+      dockerfile: Server/Dockerfile
+      args:
+        VERSION: ${VERSION:-dev}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PORT: "8080"
+      RUN_MIGRATIONS: "true"
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in Server/.env}
+      DB_CONNECTION: Host=postgres;Database=${POSTGRES_DB:-doomscroller};Username=${POSTGRES_USER:-doomscroller};Password=${POSTGRES_PASSWORD}
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      SERVER_DOMAIN: ${SERVER_DOMAIN:?set SERVER_DOMAIN in Server/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in Server/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
