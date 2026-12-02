@@ -24,6 +24,7 @@ services:
     logging: *logging
 
   server:
+    image: doomscroller-server:current   # tools/deploy-server.sh keeps the prior build as :previous
     build:
       context: ..
       dockerfile: Server/Dockerfile

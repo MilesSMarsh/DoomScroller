@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer (code and runbook); Miles (AWS console steps)
 **Size:** M
-**Status:** todo
+**Status:** review
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 3; prerequisite for Must 7), #soft-launch-plan (hosting budget under $50/month with a budget alert)
 **Depends on:** 031
 
@@ -11,7 +11,7 @@ The game's server runs at a public https address on one EC2 instance, and Miles 
 update it from git with one command and see it's healthy.
 
 ## Acceptance criteria
-- [ ] `tools/server-bootstrap.sh` — run once on a fresh Ubuntu 24.04 instance over SSH
+- [x] `tools/server-bootstrap.sh` — run once on a fresh Ubuntu 24.04 instance over SSH
       (idempotent, safe to re-run):
       - installs Docker Engine + compose plugin from Docker's apt repo, enables
         `unattended-upgrades`, adds the login user to the `docker` group;
@@ -22,7 +22,7 @@ update it from git with one command and see it's healthy.
         arguments; mode 600; never prints the secrets;
       - installs a cron entry running `tools/server-backup.sh` nightly (e.g. 03:30 UTC),
         output to a log file under `/var/log/`.
-- [ ] `tools/deploy-server.sh <ssh-host> [--ref <git ref>]`, run from Miles's machine:
+- [x] `tools/deploy-server.sh <ssh-host> [--ref <git ref>]`, run from Miles's machine:
       - refuses to run with uncommitted changes under `Server/` or
         `Assets/Scripts/CombatCore/` (unless `--allow-dirty`);
       - ships only what the image needs via `git archive <ref> -- Server
@@ -36,15 +36,15 @@ update it from git with one command and see it's healthy.
         deployed sha and `databaseReachable` is true; exits non-zero and prints the last
         50 server log lines otherwise.
       - `--rollback` restarts the stack on the `:previous` image.
-- [ ] `Server/DEPLOY.md` runbook (short, current state only): the manual AWS steps
+- [x] `Server/DEPLOY.md` runbook (short, current state only): the manual AWS steps
       below as a checklist; first-time setup (bootstrap → deploy); routine deploy;
       rollback; viewing logs; backup location and the restore procedure
       (`tools/server-restore.sh`); rotating `JWT_SIGNING_KEY` (signs every player out —
       they re-sign in by install id automatically); what to do when the health check
       fails; the iOS release build command against the production URL (see 033).
-- [ ] No key, password, IP-restricted rule or `.pem` path is committed; the runbook
+- [x] No key, password, IP-restricted rule or `.pem` path is committed; the runbook
       refers to them by placeholder (`<your-domain>`, `~/.ssh/<key>.pem`).
-- [ ] Agent check: the scripts pass `bash -n` and `shellcheck`; bootstrap + deploy run
+- [x] Agent check: the scripts pass `bash -n` and `shellcheck`; bootstrap + deploy run
       end to end against a local Ubuntu 24.04 container or VM if one is practical,
       otherwise listed as untested in the report.
 
@@ -103,5 +103,10 @@ update it from git with one command and see it's healthy.
   - Answered (Miles, 2026-12-02): I created one today
 - Question for Miles: do you have a domain, or want one? Options: buy one at a cheap registrar (Porkbun/Cloudflare, about $10/year) and add one A record; buy via Route 53 (about $14/year + $0.50/month hosted zone, all in AWS); or a free dynamic-DNS subdomain such as DuckDNS (free, works with Caddy, less professional and depends on a third party). (answered below)
   - Answered (Miles, 2026-12-02): I will get a domain
+  - Update (Miles, 2026-12-02): bought `fealtygames.net` (studio domain). Server is `api.fealtygames.net`; production build URL is `https://api.fealtygames.net`.
 - Question for Miles: which AWS region? Closest to you and your testers keeps fights snappy (e.g. us-east-1, us-west-2, eu-west-2); the soft-launch countries may suggest another later. (answered below)
   - Answered (Miles, 2026-12-02): just closest to me us west
+- Agent check result: shellcheck clean on new scripts (docker image); bootstrap run twice against an Ubuntu 24.04 amd64 container over ssh (idempotent, .env mode 600, cron installed). Deploy tested over ssh against the same container with docker/curl shimmed (dirty refusal, ship, build/tag/up, health poll, rollback). Not tested: real Docker daemon on the box, Caddy certificate, arm64 box, swap path (RAM >= 2 GB in test).
+- Changed 031's `Server/docker-compose.prod.yml`: server service now has `image: doomscroller-server:current` so deploy can keep `:previous`. Commit it before the first deploy.
+- Ubuntu 24.04 chosen over Amazon Linux 2023: the spec, Docker's apt repo steps and most tutorials target it.
+- Question for Miles: do you want a second $50 budget alongside the $10 one (runbook mentions it as optional)?
