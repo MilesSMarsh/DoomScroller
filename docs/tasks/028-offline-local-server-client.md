@@ -2,7 +2,7 @@
 
 **Owner:** gameplay-engineer
 **Size:** S
-**Status:** review
+**Status:** approved
 **GDD:** none (Miles request: offline WebGL demo for itch.io; the iOS game keeps the server, #semester-scope Must 3 unchanged)
 **Depends on:** none
 
@@ -86,3 +86,4 @@ connection-lost screen never appears. The iOS build behaves exactly as it does n
 - The 400 fallback logs `[ServerFight] Commit rejected, resolving on device` once per
   fight; acceptable offline (release builds don't show the console).
 - Browser storage is per browser and per itch page; clearing site data starts a new game.
+- Approved for merge (Miles, 2026-12-02).
