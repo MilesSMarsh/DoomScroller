@@ -220,6 +220,19 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Key files: `Inventory/ProfileSync.cs`, `Inventory/ProfileController.cs`,
   `Progression/SaveData.cs`, `Progression/SaveSystem.cs`, `UI/ConnectionLostView.cs`,
   `UI/ConnectionLostModel.cs`.
+- Offline mode (browser build): `ServerSession` uses `Network/LocalServerClient` instead
+  of `ServerClient` when `UNITY_WEBGL` or the `DOOMSCROLLER_OFFLINE` define is set (logs
+  `[Server] Offline mode: local profile`); iOS keeps the server. Player id `"local"`;
+  the profile JSON and revision sit behind `ILocalProfileStore`
+  (`PlayerPrefsLocalProfileStore`, own keys, `PlayerPrefs.Save()` on every write so the
+  browser keeps it). Load/save always answer 200 (save never 409s; a write that throws
+  only logs a warning); an unparseable stored profile logs a warning and starts new.
+  Server time = device UTC, so time-away regen is credited by `PlayerHealth` from
+  `healthLastRegenUtcTicks` on the device clock. `CommitFightAsync` answers 400, so feed
+  fights take the device fallback (local defeat penalty); pending is always empty; the
+  connection-lost screen never appears. Clearing site data starts a new game. Key files:
+  `Network/LocalServerClient.cs`, `Network/ILocalProfileStore.cs`,
+  `Network/PlayerPrefsLocalProfileStore.cs`, `Network/ServerSession.cs`.
 - Gap: server doesn't own dungeon state or daily reset. No loading overlay: input isn't blocked while the first load is in flight.
 - Gap: client-authoritative economy (cheatable). After the server move the client still
   rolls rewards and runs shops and crafting, and uploads the whole save; only fights,

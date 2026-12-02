@@ -2,7 +2,7 @@
 
 **Owner:** gameplay-engineer
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** none (Miles request: offline WebGL demo for itch.io; the iOS game keeps the server, #semester-scope Must 3 unchanged)
 **Depends on:** none
 
