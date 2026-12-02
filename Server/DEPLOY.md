@@ -3,7 +3,7 @@
 One small Linux box (EC2) runs everything: Postgres, the game server and Caddy (HTTPS).
 Region: **us-west-2 (Oregon)**. Instance: **t4g.small** (Arm64, 2 GB RAM). OS: **Ubuntu Server 24.04 LTS (Arm64)**,
 chosen because the scripts and Docker's install steps are written for it and it is the most documented
-option for beginners. Replace `<your-domain>` / `api.<your-domain>`, `<key>` and `<ip>` below with your values.
+option for beginners. Replace `fealtygames.net` / `api.fealtygames.net`, `<key>` and `<ip>` below with your values.
 Nothing secret goes in git: the key file lives in `~/.ssh/`, passwords live only in `/opt/doomscroller/Server/.env` on the box.
 
 Rough cost: t4g.small about $12/month (covered by credits at first), 30 GB disk about $2.40, public IPv4 about $3.60,
@@ -58,9 +58,9 @@ Never put this file in the repo.
 
 ## Part 4 - Domain name
 
-Buy a domain at any registrar (about $10/year). In its DNS settings add an **A record**: host `api` (so `api.<your-domain>`), value `<ip>`, TTL low (300). Check from your machine until it prints your IP:
+Buy a domain at any registrar (about $10/year). In its DNS settings add an **A record**: host `api` (so `api.fealtygames.net`), value `<ip>`, TTL low (300). Check from your machine until it prints your IP:
 ```
-dig +short api.<your-domain>
+dig +short api.fealtygames.net
 ```
 Do this **before** Part 5; Caddy can't get its HTTPS certificate until the name resolves.
 
@@ -72,7 +72,7 @@ From the repo root on your machine (commit your work first; `deploy-server.sh` s
    `ssh -i ~/.ssh/doomscroller.pem ubuntu@<ip>`
 2. Bootstrap the box (installs Docker, swap, creates `/opt/doomscroller` and generates the secrets; safe to re-run):
    ```
-   ssh -i ~/.ssh/doomscroller.pem ubuntu@<ip> 'bash -s -- api.<your-domain> <your-email>' < tools/server-bootstrap.sh
+   ssh -i ~/.ssh/doomscroller.pem ubuntu@<ip> 'bash -s -- api.fealtygames.net <your-email>' < tools/server-bootstrap.sh
    ```
    The email is used by Let's Encrypt for certificate notices.
 3. Deploy (the first Docker build on the box takes several minutes):
@@ -80,7 +80,7 @@ From the repo root on your machine (commit your work first; `deploy-server.sh` s
    SSH_OPTS="-i ~/.ssh/doomscroller.pem" tools/deploy-server.sh ubuntu@<ip>
    ```
    It ends with `healthy: {"version":"<sha>","databaseReachable":true}`.
-4. Open `https://api.<your-domain>/health` in a browser: you should see the version and `"databaseReachable":true`.
+4. Open `https://api.fealtygames.net/health` in a browser: you should see the version and `"databaseReachable":true`.
 5. Reboot test: EC2 -> select instance -> **Instance state** -> **Reboot**. After a minute `/health` should come back by itself.
 6. Next morning: `ssh ... ubuntu@<ip> 'ls -l /var/backups/doomscroller'` shows a `.dump` file.
 
@@ -100,7 +100,7 @@ cd /opt/doomscroller/Server
 docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs --tail 100 server     # also: postgres, caddy
 ```
-Health check fails? (1) `dig +short api.<your-domain>` must be the Elastic IP; (2) security group still has 80/443 open; (3) `logs caddy` shows certificate problems (wrong DNS, or port 80 blocked); (4) `logs server` shows startup or database errors; (5) `free -m` / `df -h` for memory or disk; (6) roll back.
+Health check fails? (1) `dig +short api.fealtygames.net` must be the Elastic IP; (2) security group still has 80/443 open; (3) `logs caddy` shows certificate problems (wrong DNS, or port 80 blocked); (4) `logs server` shows startup or database errors; (5) `free -m` / `df -h` for memory or disk; (6) roll back.
 
 ## Backups and restore
 
@@ -124,7 +124,7 @@ docker compose -f docker-compose.prod.yml up -d --force-recreate server
 
 ## iOS build against production
 
-On the Mac: `tools/build-ios.sh --release --server-url https://api.<your-domain>` (see task 033).
+On the Mac: `tools/build-ios.sh --release --server-url https://api.fealtygames.net` (see task 033).
 
 ## Stopping costs
 
