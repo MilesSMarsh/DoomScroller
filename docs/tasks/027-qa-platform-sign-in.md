@@ -2,7 +2,7 @@
 
 **Owner:** qa-tester
 **Size:** S
-**Status:** todo
+**Status:** on-hold
 **GDD:** docs/gdd/GDD.md#persistence-and-save-rules, #technical-strategy
 **Depends on:** 024, 025
 
@@ -30,3 +30,4 @@ in with a platform account, and that install-id players are linked, never reset.
 
 ## Notes
 - Run the two suites one after the other; only one Unity process per project.
+- On hold (Miles, 2026-12-02): server deploy (031–034) goes first; account sign-in waits until after the testing phase.

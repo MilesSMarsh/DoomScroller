@@ -2,7 +2,7 @@
 
 **Owner:** release-engineer
 **Size:** M
-**Status:** todo
+**Status:** on-hold
 **GDD:** docs/gdd/GDD.md#technical-strategy (Game Center sign-in), #semester-scope (Must 3; prerequisite for Must 7 soft launch)
 **Depends on:** 025
 
@@ -49,3 +49,4 @@ can verify.
   registry package; check the current install route.
 - Question for Miles: is iOS testable now (a Mac with Xcode, an iPhone, an Apple Developer account)? If not, this spec should wait. (answered below)
   - Answered (Miles, 2026-11-16): yes it is accessible and testable
+- On hold (Miles, 2026-12-02): server deploy (031–034) goes first; account sign-in waits until after the testing phase.

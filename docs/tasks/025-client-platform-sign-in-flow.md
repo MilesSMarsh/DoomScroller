@@ -2,7 +2,7 @@
 
 **Owner:** gameplay-engineer
 **Size:** M
-**Status:** todo
+**Status:** on-hold
 **GDD:** docs/gdd/GDD.md#technical-strategy (Game Center sign-in), #persistence-and-save-rules, #semester-scope (Must 3: backend and persistence)
 **Depends on:** 024
 
@@ -60,3 +60,4 @@ that profile when they first sign in.
   `ServerSettings`; on timeout treat it as unavailable/failed under the rules above.
 - Question for Miles: is platform sign-in required to play? The plan lets a player who declines Game Center play anonymously (and lose progress on reinstall). Requiring it would block play with a sign-in prompt instead. (answered below)
   - Answered (Miles, 2026-11-16): sign in mandatory
+- On hold (Miles, 2026-12-02): server deploy (031–034) goes first; account sign-in waits until after the testing phase.

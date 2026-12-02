@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer
 **Size:** M
-**Status:** todo
+**Status:** on-hold
 **GDD:** docs/gdd/GDD.md#technical-strategy (Game Center sign-in), #persistence-and-save-rules, #semester-scope (Must 3: backend and persistence)
 **Depends on:** 011, 012
 
@@ -67,3 +67,4 @@ uninstall, cleared app data or a new device.
   - Answered (Miles, 2026-11-17): Player is asked
 - Question for Miles: do you have (or plan) an Apple Developer account with Game Center enabled for `com.doomscroller.app`? Real verification can't be tested without it; until then only the dev verifier is testable. (answered below)
   - Answered (Miles, 2026-11-16, on 026): a Mac with Xcode, an iPhone and an Apple Developer account are accessible and testable; release is Apple only.
+- On hold (Miles, 2026-12-02): server deploy (031–034) goes first; account sign-in waits until after the testing phase.
