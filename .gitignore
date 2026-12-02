@@ -133,3 +133,7 @@ tools/crew/crew.log
 tools/crew/.chat*.json
 tools/crew/.chat-stderr.log
 tools/crew/dashboard.log
+
+# GDD agent live status/log (tools/gdd-agent)
+tools/gdd-agent/.status.json
+tools/gdd-agent/agent.log

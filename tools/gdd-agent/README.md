@@ -14,6 +14,12 @@ python3 tools/gdd-agent/agent.py --plan     # scan, gaps and priorities only; wr
 python3 tools/gdd-agent/agent.py            # run the loop and write code
 ```
 
+The crew dashboard (`tools/crew/dashboard.py`, http://localhost:8090) has a **GDD agent**
+section. It shows the agent's live plan: every requirement with its score, the reasons
+for that score, and a progress bar of its steps. It also has Run and Stop buttons, the
+current iteration and phase (scanning → writing → re-scanning → testing), the agent's
+output, and what each past run wrote.
+
 ## How it works
 
 1. **Reads the GDD.** It splits `docs/gdd/GDD.md` into sections by heading and pulls the
@@ -48,6 +54,27 @@ python3 tools/gdd-agent/agent.py            # run the loop and write code
    checks now pass (or retries, up to 2 tries), and runs the headless EditMode tests
    when Unity isn't open. It stops when no buildable Must requirement is left, and lists
    what is still blocked and what was deferred.
+
+## Crew hand-off mode (added after submission)
+
+`python3 tools/gdd-agent/agent.py --via-crew`, or **Hand off to crew** on the dashboard.
+
+The agent scores the gaps as usual. Instead of writing code itself, it gives its top pick
+to the project's agent crew. It sends the producer (through `tools/crew/run_crew.py`) a
+request built from:
+- the GDD section;
+- the agent's priority reasoning;
+- the files and checks it expects.
+
+From there the normal crew flow takes over. The producer writes a task spec and stops,
+and the spec shows on the dashboard under **Needs you → Approve spec**. After Miles
+approves, the spec's owner agent builds it and QA tests it. Miles then reviews and
+merges.
+
+The agent records which spec belongs to which feature in `handoffs.json`. While that spec
+is open, the feature shows as **with crew** and isn't picked again. Once it's merged and
+the agent's checks pass, the feature counts as done. Each run hands off one feature,
+since each one needs Miles' approval.
 
 ## What the agent built: Quest Board daily missions
 

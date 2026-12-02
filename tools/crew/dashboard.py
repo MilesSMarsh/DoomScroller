@@ -474,6 +474,124 @@ def finish_spec(num: str, note: str) -> str:
                      + (f" Miles' note: {note}" if note.strip() else "")) and "Sent to Claude (see the chat panel)."
 
 
+# ---------- the goal-oriented GDD agent (tools/gdd-agent, assignment 05) ----------
+
+GDD_AGENT = ROOT / "tools" / "gdd-agent"
+GDD_STATUS = GDD_AGENT / ".status.json"
+GDD_LOG = GDD_AGENT / "agent.log"
+
+
+def _gdd_module():
+    """Imports agent.py fresh each time so edits to it or features.json show up."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gdd_agent", GDD_AGENT / "agent.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["gdd_agent"] = mod  # dataclasses look their module up here
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _alive(pid) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def gdd_status() -> dict:
+    try:
+        st = json.loads(GDD_STATUS.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if st.get("running") and not _alive(st.get("pid")):
+        st.update(running=False, phase="crashed", outcome=st.get("outcome") or "The agent process exited unexpectedly; see its output.")
+    return st
+
+
+def gdd_plan() -> dict:
+    """The agent's own scan, gap detection and scores, without writing anything."""
+    try:
+        m = _gdd_module()
+        cfg = json.loads(m.FEATURES.read_text())
+        sections = m.read_gdd()
+        must = m.must_list_order(sections)
+        sc = m.scan()
+        gaps, complete = m.plan(cfg, sections, must, sc)
+    except (Exception, SystemExit) as ex:  # noqa: BLE001 - show it on the page
+        return {"error": f"{type(ex).__name__}: {ex}"}
+    by_id = {g.feature["id"]: g for g in gaps}
+    rows = []
+    for f in cfg["features"]:
+        done = sum(all(m.check(c, st["path"], sc) for c in st["done_when"]) for st in f["steps"])
+        g = by_id.get(f["id"])
+        state = ("done" if g is None else "with-crew" if g.with_crew else "blocked" if not g.buildable
+                 else "deferred" if f["tier"] != "must" else "next")
+        rows.append({"id": f["id"], "title": f["title"], "tier": f["tier"], "section": f["gdd_section"],
+                     "done": done, "total": len(f["steps"]), "state": state,
+                     "score": g.score if g else None, "why": g.why if g else [],
+                     "next": g.step["path"] if g else None,
+                     "needs": g.missing_needs if g else [],
+                     "handoff": g.handoff if g else None,
+                     "steps": [st["path"] for st in f["steps"]]})
+    order = {"next": 0, "with-crew": 1, "deferred": 2, "blocked": 3, "done": 4}
+    rows.sort(key=lambda r: (order[r["state"]], -(r["score"] or 0)))
+    nxt = next((r for r in rows if r["state"] == "next"), None)
+    return {"rows": rows, "files": len(sc.files), "sections": len(sections), "next": nxt}
+
+
+def gdd_runs(n: int = 5) -> list[dict]:
+    runs = []
+    for d in sorted((GDD_AGENT / "runs").glob("*/"), reverse=True)[:n]:
+        written = []
+        for r in sorted(d.glob("reply-*.json")):
+            try:
+                j = json.loads(r.read_text())
+                written.append({"path": j.get("path"), "summary": j.get("summary", ""),
+                                "cost": (j.get("usage") or {}).get("costUsd")})
+            except (OSError, json.JSONDecodeError):
+                pass
+        runs.append({"name": d.name, "written": written})
+    return runs
+
+
+def gdd_start(max_iters: int, via_crew: bool = False) -> str:
+    if gdd_status().get("running"):
+        raise ValueError("The GDD agent is already running.")
+    if via_crew and crew_state().get("running"):
+        raise ValueError("The crew is busy. Hand off when it's idle.")
+    max_iters = max(1, min(int(max_iters or 6), 20))
+    args = [sys.executable, "-u", str(GDD_AGENT / "agent.py"), "--max-iters", str(max_iters)]
+    if via_crew:
+        args.append("--via-crew")
+    with GDD_LOG.open("w") as log:
+        subprocess.Popen(args, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                         start_new_session=True, env=_child_env())
+    if via_crew:
+        return "Handing the top pick to the producer. Its spec will appear under Needs you → Approve spec."
+    return f"GDD agent started (up to {max_iters} iterations). It writes code into the repo; review before committing."
+
+
+def gdd_stop() -> str:
+    st = gdd_status()
+    if not st.get("running"):
+        raise ValueError("The GDD agent isn't running.")
+    try:
+        os.killpg(int(st["pid"]), signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        os.kill(int(st["pid"]), signal.SIGTERM)
+    st.update(running=False, phase="stopped", outcome="Stopped by Miles.")
+    GDD_STATUS.write_text(json.dumps(st, indent=2))
+    return "Stopped. Any file it already wrote stays in the working tree."
+
+
+def gdd_log_tail(n: int = 60) -> str:
+    try:
+        return "\n".join(GDD_LOG.read_text(errors="replace").splitlines()[-n:])
+    except OSError:
+        return ""
+
+
 def crew_log_tail(n: int = 30) -> str:
     try:
         return "\n".join(CREW_LOG.read_text(errors="replace").splitlines()[-n:])
@@ -655,7 +773,13 @@ border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 6%,var(--bg)
 .sec>h2 .cnt{font-size:11px;color:#fff;background:var(--c);border-radius:99px;padding:1px 8px;letter-spacing:0}
 .sec .card{border-left:4px solid var(--c)}.sec .card.mute{border-left-color:var(--line)}
 .sec-needs{--c:var(--accent)}.sec-commit{--c:var(--ok)}.sec-working{--c:var(--info)}
-.sec-ready{--c:#7a4fc0}.sec-waiting{--c:var(--mute)}.sec-repo{--c:var(--mute)}.sec-done{--c:#4f8a6b}
+.sec-ready{--c:#7a4fc0}.sec-gdd{--c:#0e8a8a}
+.st{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;color:#fff}
+.st-next{background:#0e8a8a}.st-done{background:var(--ok)}.st-blocked{background:var(--mute)}.st-deferred{background:#b08a2e}.st-with-crew{background:var(--info)}
+.why{font-size:11px;color:var(--mute)}.steps{display:flex;gap:3px;margin-top:6px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--chip)}.steps i.ok{background:var(--ok)}.steps i.cur{background:#0e8a8a;animation:p 1.4s infinite}
+.phases{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}.phases span{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--mute)}
+.phases span.on{background:#0e8a8a;color:#fff}.sec-waiting{--c:var(--mute)}.sec-repo{--c:var(--mute)}.sec-done{--c:#4f8a6b}
 @media (prefers-color-scheme:dark){.sec-ready{--c:#b48cff}.sec-done{--c:#7fc49d}}
 .plan{margin:22px 0 0}.plan form{margin:0}.planrow{display:flex;gap:8px;align-items:stretch}
 .planrow textarea{flex:1;min-height:44px}.planrow button{white-space:nowrap}
@@ -918,6 +1042,74 @@ def sec(kind: str, title: str, count: int | None = None) -> str:
     return f'<section class="sec sec-{kind}"><h2>{e(title)}{cnt}</h2>'
 
 
+def render_gdd() -> str:
+    st, pl, runs = gdd_status(), gdd_plan(), gdd_runs()
+    running = bool(st.get("running"))
+    cur = st.get("step") or {}
+    out = [sec("gdd", "GDD agent (goal-oriented coding agent)") + "<div class='grid'>"]
+
+    # 1. Live run: the loop's phase, current step, controls and output.
+    phases = (["scanning", "handing-off", "handed-off"] if st.get("phase") in ("handing-off", "handed-off", "waiting-on-crew")
+              else ["scanning", "writing", "re-scanning", "testing"])
+    ph = "".join(f'<span class="{"on" if running and st.get("phase") == x else ""}">{x}</span>' for x in phases)
+    head = (f'<span class="pulse"></span><b>Running</b> · iteration {e(st.get("iteration"))} of {e(st.get("max_iters"))}'
+            if running else f'<b>Idle</b>' + (f' <span class="mute">· last run {e(st.get("run"))} → {e(st.get("phase"))}</span>' if st else ""))
+    verb = "Handing to the crew" if st.get("phase") == "handing-off" else "Building"
+    now = (f'<div>{verb} <b>{e(cur.get("feature"))}</b> step {e(cur.get("n"))}/{e(cur.get("of"))}: <code>{e(cur.get("path"))}</code></div>'
+           if running and cur else "")
+    done_steps = "".join(f'<li>{"✓" if s.get("satisfied") else "✗"} <code>{e(s.get("path"))}</code> '
+                         f'<span class="mute">{e(s.get("feature"))} {e(s.get("n"))}/{e(s.get("of"))}'
+                         f'{" · tests: " + e(s["tests"]) if s.get("tests") else ""}</span></li>' for s in st.get("steps", []))
+    log = gdd_log_tail()
+    ctl = (f'<button class="danger" type="button" onclick="crew(this,\'gdd/stop\')">Stop</button>' if running else
+           f'<label class="mute">Max iterations <input type="number" min="1" max="20" value="6" style="width:56px"></label>'
+           f'<button class="primary" type="button" title="The agent writes the code itself, one file per iteration" '
+           f'onclick="crew(this,\'gdd/start\',{{maxIters:this.parentNode.querySelector(\'input\').value}})">Run agent (writes code)</button>'
+           f'<button type="button" title="The producer writes a spec for you to approve; the crew builds and QA-tests it" '
+           f'onclick="crew(this,\'gdd/start\',{{viaCrew:true}})">Hand off to crew</button>')
+    out.append(f'<div class="card{" live" if running else ""}" data-key="gdd-run">{head}<div class="phases">{ph}</div>{now}'
+               + (f'<div class="mute" style="margin-top:6px">{e(st.get("outcome"))}</div>' if st.get("outcome") and not running else "")
+               + (f'<b style="display:block;margin-top:8px">Steps this run</b><ul>{done_steps}</ul>' if done_steps else "")
+               + f'<div class="btns" style="margin-top:8px;align-items:center">{ctl}</div><div class="msg"></div>'
+               + (f'<details{" open" if running else ""}><summary>Agent output ▸</summary><div class="log">{e(log)}</div></details>' if log else "")
+               + "</div>")
+
+    # 2. The plan: every GDD requirement, its progress, score and why.
+    if "error" in pl:
+        out.append(f'<div class="card"><b>Plan</b><div class="msg err">{e(pl["error"])}</div></div>')
+    else:
+        rows = []
+        for r in pl["rows"]:
+            bars = "".join(f'<i class="{"ok" if i < r["done"] else "cur" if running and cur.get("feature") == r["id"] and i == r["done"] else ""}" '
+                           f'title="{e(path)}"></i>' for i, path in enumerate(r["steps"]))
+            score = f'<b class="num">{r["score"]:.0f}</b>' if r["score"] is not None else ""
+            detail = ("; ".join(r["why"]) if r["why"] else "all steps satisfied")
+            nxt = f' · next <code>{e(r["next"])}</code>' if r["next"] and r["state"] != "done" else ""
+            if r["state"] == "with-crew":
+                h = r["handoff"]
+                nxt = (f' · <b>with crew:</b> <a href="#" onclick="openSpec(\'{e(Path(h["spec"]).name[:3])}\');return false">'
+                       f'{e(Path(h["spec"]).name)}</a> ({e(h["status"])})')
+            rows.append(f'<tr><td><span class="st st-{r["state"]}">{e(r["state"])}</span></td>'
+                        f'<td><b>{e(r["title"])}</b> <span class="mute">({e(r["tier"])}, GDD § {e(r["section"])})</span>'
+                        f'<div class="steps">{bars}</div><div class="why">{e(detail)}{nxt}</div></td>'
+                        f'<td style="text-align:right">{score}<div class="mute" style="font-size:11px">{r["done"]}/{r["total"]} steps</div></td></tr>')
+        nx = pl.get("next")
+        lead = (f'Next pick: <b>{e(nx["title"])}</b> (score {nx["score"]:.0f})' if nx
+                else "Every buildable Must requirement is met.")
+        out.append(f'<div class="card" data-key="gdd-plan" style="grid-column:1/-1"><b>Plan</b> '
+                   f'<span class="mute">· live scan of {pl["files"]} C# files against {pl["sections"]} GDD sections · {lead}</span>'
+                   f'<table style="margin-top:6px">{"".join(rows)}</table></div>')
+
+    # 3. Past runs: what each one wrote.
+    items = []
+    for run in runs:
+        files = "".join(f'<li><code>{e(w["path"])}</code> <span class="mute">{e(w["summary"][:160])}</span></li>' for w in run["written"])
+        items.append(f'<details><summary>{e(run["name"])} · {len(run["written"])} file(s) ▸</summary><ul>{files or "<li class=mute>nothing written</li>"}</ul></details>')
+    out.append(f'<div class="card" data-key="gdd-runs"><b>Runs</b> <span class="mute">(tools/gdd-agent/runs)</span>{"".join(items) or "<div class=mute>none yet</div>"}</div>')
+    out.append("</div></section>")
+    return "".join(out)
+
+
 def render(d: dict) -> str:
     st = d["state"]
     unread = len(d["inbox"])
@@ -999,6 +1191,7 @@ def render(d: dict) -> str:
         p.append(sec("waiting", "On hold", len(d["on_hold"])))
         p.append(table(d["on_hold"], lambda s: "parked by Miles") + "</section>")
 
+    p.append(render_gdd())
     p.append(sec("repo", "Repo") + "<div class='grid'>")
     unc = d["uncommitted"]
     p.append(f"<div class='card'><b class='num'>{len(unc)}</b> uncommitted change(s) · "
@@ -1082,7 +1275,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, chat_status())
         if path == "/status":  # cheap poll target; the page refreshes when this changes
             st = crew_state()
-            return self._json(200, {"boot": BOOT_ID, **{k: st.get(k) for k in ("running", "step", "spec", "outcome")}})
+            g = gdd_status()
+            return self._json(200, {"boot": BOOT_ID, **{k: st.get(k) for k in ("running", "step", "spec", "outcome")},
+                                    "gdd": [g.get("phase"), g.get("iteration"), len(g.get("steps", []))]})
         if path != "/":
             return self._send(404, b"not found", "text/plain")
         self._send(200, render(gather()).encode(), "text/html; charset=utf-8")
@@ -1103,6 +1298,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/crew/plan": lambda: plan_task(text),
                 "/crew/stop": stop_crew,
                 "/crew/dismiss": lambda: dismiss_escalation(),
+                "/crew/gdd/start": lambda: gdd_start(a.get("maxIters") or 6, bool(a.get("viaCrew"))),
+                "/crew/gdd/stop": gdd_stop,
                 "/spec/finish": lambda: finish_spec(str(a.get("spec", ""))[:3], text),
                 "/chat/send": lambda: chat_send(text),
                 "/chat/stop": chat_stop,
