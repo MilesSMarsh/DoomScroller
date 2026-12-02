@@ -2,7 +2,7 @@
 
 **Owner:** release-engineer
 **Size:** M
-**Status:** review
+**Status:** approved
 **GDD:** none (Miles request: playable browser demo on itch.io; iOS build path unchanged, #semester-scope Must 1 pipeline extended)
 **Depends on:** 028
 
@@ -45,17 +45,17 @@ install, account or server.
       visibility Public (or Restricted with a secret link for the class).
 - [ ] `CLAUDE.md` Build line names `tools/build-webgl.sh` as the offline browser demo.
 - [ ] Existing EditMode suite still passes (`tools/run-editmode-tests.sh`).
-- [ ] (manual, Miles) Install the WebGL Build Support module for Unity 6000.5.10f1 in
+- [x] (manual, Miles) Install the WebGL Build Support module for Unity 6000.5.10f1 in
       Unity Hub on the machine that runs the build (needed before anything else here).
-- [ ] (manual, Miles) `tools/build-webgl.sh` succeeds; the report states the zip size
+- [x] (manual, Miles) `tools/build-webgl.sh` succeeds; the report states the zip size
       and build time.
-- [ ] (manual, Miles) Served locally (e.g. `python3 -m http.server` in `Builds/WebGL/`):
+- [x] (manual, Miles) Served locally (e.g. `python3 -m http.server` in `Builds/WebGL/`):
       the page loads to the feed, mouse click and drag work, a fight plays, and the
       "Can't reach the server" screen never shows.
-- [ ] (manual, Miles) On itch.io in a private/incognito window: link opens, game is at
+- [x] (manual, Miles) On itch.io in a private/incognito window: link opens, game is at
       the feed in under two minutes on a normal connection, progress (equip an item,
       wait two seconds) survives a page reload, and no browser console errors block play.
-- [ ] (manual, Miles) Optional: the itch page on a phone browser accepts touch.
+- [x] (manual, Miles) Optional: the itch page on a phone browser accepts touch.
 
 ## Context
 - Memory: memory/systems.md (Build and test)
@@ -84,3 +84,4 @@ install, account or server.
   report if seen.
 - Miles decided: `webgl-offline` stays a separate branch for now (not merged into `main`).
 - Miles decided: the itch build is a release build (no Debug panel).
+- Approved for merge (Miles, 2026-12-02).
