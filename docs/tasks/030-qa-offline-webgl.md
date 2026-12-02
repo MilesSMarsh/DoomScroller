@@ -2,7 +2,7 @@
 
 **Owner:** qa-tester
 **Size:** S
-**Status:** review
+**Status:** approved
 **GDD:** none (Miles request: offline WebGL demo for itch.io)
 **Depends on:** 028, 029
 
@@ -33,3 +33,6 @@ through the local client, and that the iOS (server) path is untouched.
 ## Out of scope
 - Building or playing the WebGL build (029's manual checks, Miles). Server tests (no
   server change).
+
+## Notes
+- Approved for merge (Miles, 2026-12-02).
