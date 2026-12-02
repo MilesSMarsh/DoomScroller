@@ -2,7 +2,7 @@
 
 **Owner:** qa-tester
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** none (Miles request: offline WebGL demo for itch.io)
 **Depends on:** 028, 029
 
