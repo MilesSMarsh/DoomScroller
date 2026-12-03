@@ -1,7 +1,7 @@
 # Deploying the Doom Scroller server to AWS
 
 One small Linux box (EC2) runs everything: Postgres, the game server and Caddy (HTTPS).
-Region: **us-east-2 (Ohio)**. Instance: **t3.small** (x86, 2 GB RAM). OS: **Ubuntu Server 24.04 LTS (x86)**,
+Region: **us-east-2 (Ohio)**. Instance: **t3.small** (x86, 2 GB RAM). OS: **Ubuntu Server LTS (x86)** — 24.04 or 26.04 both work (live box: 26.04),
 chosen because the scripts and Docker's install steps are written for it and it is the most documented
 option for beginners. Replace `fealtygames.net` / `api.fealtygames.net`, `<key>` and `<ip>` below with your values.
 Nothing secret goes in git: the key file lives in `~/.ssh/`, passwords live only in `/opt/doomscroller/Server/.env` on the box.
@@ -35,20 +35,20 @@ chmod 400 ~/.ssh/doomscroller.pem
 ```
 Never put this file in the repo.
 
-**Security group** (the firewall): EC2 -> **Security groups** -> **Create security group**.
+**Security group** (the firewall). Free-plan accounts: the launch wizard creates one named `launch-wizard-1` (names can't be changed; that's fine) — set the rules below in the wizard or afterwards via Security groups -> `launch-wizard-1` -> **Inbound rules** -> **Edit inbound rules**. Otherwise: EC2 -> **Security groups** -> **Create security group**.
 - Name `doomscroller-server`, description `doomscroller server`, VPC leave the default.
 - **Inbound rules** -> **Add rule** three times:
-  - Type **SSH**, Source **My IP** (port 22). If your home IP changes, edit this rule later.
+  - Type **SSH**, Source **Custom** = your public **IPv4** address with `/32` (e.g. `174.50.188.149/32`; find it with `curl -4 https://checkip.amazonaws.com`). Don't trust **My IP** blindly: if the browser uses IPv6 it fills in an IPv6 range, and SSH (IPv4) then times out. If your home IP changes, edit this rule.
   - Type **HTTP** (80), Source **Anywhere-IPv4** and add another for **Anywhere-IPv6**.
   - Type **HTTPS** (443), Source **Anywhere-IPv4** and **Anywhere-IPv6**. Add one more rule: **Custom UDP**, port **443**, Anywhere-IPv4 and IPv6 (HTTP/3).
 - Do **not** add 5432 or 8080. Leave outbound as is. **Create security group**.
 
 **Launch the instance**: EC2 -> **Instances** -> **Launch instances**.
 1. Name `doomscroller-server`.
-2. Application image: **Ubuntu**, then choose **Ubuntu Server 24.04 LTS**, architecture **64-bit (x86)**.
+2. Application image: click the **Ubuntu** tile and check the image name says Ubuntu (the default is Amazon Linux, which the scripts don't support; its login is `ec2-user`). Choose the newest **Ubuntu Server LTS**, architecture **64-bit (x86)**.
 3. Instance type **t3.small**.
 4. Key pair: `doomscroller`.
-5. Network settings -> **Edit** -> **Select existing security group** -> `doomscroller-server`. Auto-assign public IP: Enable.
+5. Network settings -> **Edit** -> use the security group above (or let the wizard create `launch-wizard-1` and set its rules). Auto-assign public IP: Enable.
 6. Storage: **30 GiB**, type **gp3**.
 7. **Launch instance**. Wait until Instance state is **Running**.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time (re-runnable) setup of a fresh Ubuntu 24.04 box. Run from your machine:
 #   ssh -i ~/.ssh/<key>.pem ubuntu@<ip> 'bash -s -- <domain> <email>' < tools/server-bootstrap.sh
-# Installs Docker, unattended-upgrades, swap (if RAM < 2 GB), /opt/doomscroller, Server/.env with
+# Installs Docker, unattended-upgrades, swap (if RAM < 2.5 GB, so a 2 GB t3.small gets it), /opt/doomscroller, Server/.env with
 # generated secrets (never printed; an existing .env is left alone), and the nightly backup cron.
 set -euo pipefail
 domain="${1:?usage: server-bootstrap.sh <domain> <acme-email>}"
@@ -33,7 +33,7 @@ $SUDO systemctl enable --now docker >/dev/null 2>&1 || true
 
 echo "== swap"
 mem_kb="$(awk '/MemTotal/{print $2}' /proc/meminfo)"
-if [ "$mem_kb" -lt 1900000 ] && ! $SUDO swapon --show=NAME --noheadings | grep -q .; then
+if [ "$mem_kb" -lt 2500000 ] && ! $SUDO swapon --show=NAME --noheadings | grep -q .; then
   [ -f /swapfile ] || { $SUDO fallocate -l 2G /swapfile && $SUDO chmod 600 /swapfile && $SUDO mkswap /swapfile >/dev/null; }
   $SUDO swapon /swapfile
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' | $SUDO tee -a /etc/fstab >/dev/null
