@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer (code and runbook); Miles (AWS console steps)
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 3; prerequisite for Must 7), #soft-launch-plan (hosting budget under $50/month with a budget alert)
 **Depends on:** 031
 

@@ -233,8 +233,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   tables come after the economy table.
 - Identity: anonymous sign-in by install id, on in production too (the only identity).
   Game Center linking (024–027) is on hold.
-- Hosting: one AWS EC2 t3.small (x86_64) in us-east-2 on the new-account credits plan,
-  Postgres on the same box. Not yet deployed: AWS setup and deploy script are 032.
+- Hosting: LIVE at https://api.fealtygames.net (Let's Encrypt via Caddy, auto-renew) on
+  one AWS EC2 t3.small (x86_64, 2 GB + 2 GB swap), Ubuntu 26.04 LTS, us-east-2 (Ohio),
+  Elastic IP, Postgres on the same box. New-experience AWS account on the free credits
+  plan (no spend limit until a paid plan; credits at settings.aws.com → Billing). Only
+  80/443 public; SSH restricted to Miles's IPv4 /32.
 - Combat: no manual ability casting, no mid-fight Revive prompt. Abilities auto-cast; a
   carried Revive auto-fires when `AutoConsumeRevivePotions` is on, until the per-card
   armed toggle exists.
@@ -285,7 +288,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Docker: build context is the repo root (`Server/docker-compose.yml`); the repo-root
   `.dockerignore` is an allowlist (server source, `Server/data/`, CombatCore) so Unity's
   `Library/` isn't sent.
-- Production stack (built, not deployed): `Server/docker-compose.prod.yml` (standalone;
+- Production stack (deployed): `Server/docker-compose.prod.yml` (standalone;
   postgres + server + Caddy, only 80/443 published, rotated json-file logs, secrets from
   `Server/.env` and refuses to start without `JWT_SIGNING_KEY`/`POSTGRES_PASSWORD`);
   `Server/Caddyfile` (automatic Let's Encrypt HTTPS for `SERVER_DOMAIN`, account
@@ -296,6 +299,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   (cron `pg_dump -Fc` to `/var/backups/doomscroller`, keeps `BACKUP_KEEP_DAYS`, default 7;
   on-box only, no off-box copy), `tools/server-restore.sh <dump>` (stop server,
   `pg_restore --clean --if-exists`, start, check `/health`).
+- Deploy: box setup via `tools/server-bootstrap.sh`; deploy/rollback via
+  `SSH_OPTS="-i ~/.ssh/doomscroller.pem" tools/deploy-server.sh ubuntu@<ip> [--rollback]`
+  (ships committed code; `/health` shows the git sha). Runbook `Server/DEPLOY.md`.
+  Nightly on-box `pg_dump`; EBS snapshots optional, not confirmed.
+- Gap: prod reboot test and first nightly backup not yet checked by Miles.
 - Gap: `POST /fights` resolves only Enemy encounters in `encounters.json`; Ambush,
   missing encounters, dungeon and resource-node fights stay on the device.
 
@@ -336,7 +344,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   plain http (LAN dev server); `--release` doesn't. `tools/build-ios-xcode.sh
   dev|testflight [teamId]` (env `APPLE_TEAM_ID`) builds a dev-signed app or archives an
   .ipa into `Builds/iOS-out/`. Dev build verified on an iPhone.
-- Gap: TestFlight upload not yet verified (waits for Miles's Apple Developer account).
+- Gap: TestFlight upload, and a build against prod, not yet verified (waits for Miles's
+  Apple Developer account).
 - `ResourcesNamingTests` guards asset names, GUIDs, identity fields and dangling GUID
   references in authored content (`Resources/**/*.asset`, scenes, prefabs).
 - Gap: `Assets/Settings/Renderer2D.asset` holds 7 dangling URP probe-volume debug GUIDs
