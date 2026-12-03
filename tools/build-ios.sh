@@ -2,8 +2,11 @@
 # Exports the iOS Xcode project to Builds/iOS/ (Unity batch mode). Run on the Mac, then
 # tools/build-ios-xcode.sh builds it.
 # Usage: tools/build-ios.sh [--release] [--server-url <url>]
-#   --release     non-development build (no plain-http ATS exception) for TestFlight
-#   --server-url  bake the server base URL into the build (default: http://localhost:8088)
+#   --release     non-development build (no plain-http ATS exception) for TestFlight;
+#                 requires --server-url with an https:// URL (exit 64 otherwise)
+#   --server-url  bake the server base URL into the build (dev default: http://localhost:8088)
+# Production: tools/build-ios.sh --release --server-url https://api.fealtygames.net
+#   (server setup: Server/DEPLOY.md)
 # Env: UNITY_PATH (Editor binary), APPLE_TEAM_ID (optional, written into the Xcode project).
 # Exits 2 if the Editor has the project open.
 set -euo pipefail
@@ -27,6 +30,13 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+if [ "$METHOD" = "DoomScroller.Editor.BuildScript.BuildIosRelease" ]; then
+  case "${URL_ARGS[1]:-}" in
+    https://?*) ;;
+    *) echo "--release needs --server-url https://<host> (e.g. https://api.fealtygames.net); iOS blocks plain http." >&2; exit 64 ;;
+  esac
+fi
 
 if [ -f "$PROJECT/Temp/UnityLockfile" ] && pgrep -f "Unity.*-projectpath.*DoomScroller" >/dev/null 2>&1; then
   echo "Unity Editor has this project open — close it and retry." >&2

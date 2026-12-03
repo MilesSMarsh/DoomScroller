@@ -33,6 +33,9 @@ namespace DoomScroller.Editor
 
         static int Run(bool development)
         {
+            var urlError = ValidateServerUrl(development, GetArg("-serverUrl"));
+            if (urlError != null) return Fail(urlError);
+
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
                 return Fail("No enabled scenes in EditorBuildSettings.");
@@ -72,6 +75,18 @@ namespace DoomScroller.Editor
                 PlayerSettings.insecureHttpOption = oldHttp;
                 if (createdSettings) DeleteTempServerSettings();
             }
+        }
+
+        // Release builds need an explicit https:// server URL (ATS blocks plain http there).
+        // Dev builds accept anything, including no URL (localhost default). Null = valid.
+        public static string ValidateServerUrl(bool development, string url)
+        {
+            if (development) return null;
+            if (string.IsNullOrWhiteSpace(url))
+                return "Release builds need -serverUrl https://<host> (see Server/DEPLOY.md).";
+            if (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return $"Release builds need an https:// server URL (got '{url}'); iOS blocks plain http.";
+            return null;
         }
 
         // Values already committed in ProjectSettings; only written when they differ.

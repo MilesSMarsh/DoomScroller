@@ -264,6 +264,38 @@ namespace DoomScroller.Tests.EditMode
             StringAssert.DoesNotContain("Android", buildLine.Value);
         }
 
+        // Task 033: release builds need an https server URL; dev builds are unchanged.
+        [Test]
+        public void ValidateServerUrl_ReleaseWithHttp_Rejected() =>
+            Assert.IsNotNull(DoomScroller.Editor.BuildScript.ValidateServerUrl(false, "http://api.fealtygames.net"));
+
+        [Test]
+        public void ValidateServerUrl_ReleaseWithNoUrl_Rejected()
+        {
+            Assert.IsNotNull(DoomScroller.Editor.BuildScript.ValidateServerUrl(false, null));
+            Assert.IsNotNull(DoomScroller.Editor.BuildScript.ValidateServerUrl(false, ""));
+        }
+
+        [Test]
+        public void ValidateServerUrl_ReleaseWithHttps_Accepted() =>
+            Assert.IsNull(DoomScroller.Editor.BuildScript.ValidateServerUrl(false, "https://api.fealtygames.net"));
+
+        [Test]
+        public void ValidateServerUrl_DevWithHttpOrNone_Accepted()
+        {
+            Assert.IsNull(DoomScroller.Editor.BuildScript.ValidateServerUrl(true, "http://192.168.1.5:8088"));
+            Assert.IsNull(DoomScroller.Editor.BuildScript.ValidateServerUrl(true, null));
+        }
+
+        [Test]
+        public void BuildIosSh_ReleaseRequiresHttpsUrl_ExitsWith64()
+        {
+            var src = ReadProjectFile(BuildIosShPath);
+            StringAssert.Contains("https://?*) ;;", src);
+            StringAssert.Contains("https://api.fealtygames.net", src);
+            StringAssert.Contains("Server/DEPLOY.md", src);
+        }
+
         // Scope guard: no Android build path left in the iOS build script.
         [Test]
         public void BuildScript_HasNoAndroidPath()

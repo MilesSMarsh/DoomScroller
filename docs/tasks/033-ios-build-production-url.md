@@ -2,7 +2,7 @@
 
 **Owner:** release-engineer
 **Size:** S
-**Status:** todo
+**Status:** review
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 7: soft launch / TestFlight)
 **Depends on:** 021 (031/032 for the manual check)
 
