@@ -1,12 +1,12 @@
 # Deploying the Doom Scroller server to AWS
 
 One small Linux box (EC2) runs everything: Postgres, the game server and Caddy (HTTPS).
-Region: **us-west-2 (Oregon)**. Instance: **t4g.small** (Arm64, 2 GB RAM). OS: **Ubuntu Server 24.04 LTS (Arm64)**,
+Region: **us-east-2 (Ohio)**. Instance: **t3.small** (x86, 2 GB RAM). OS: **Ubuntu Server 24.04 LTS (x86)**,
 chosen because the scripts and Docker's install steps are written for it and it is the most documented
 option for beginners. Replace `fealtygames.net` / `api.fealtygames.net`, `<key>` and `<ip>` below with your values.
 Nothing secret goes in git: the key file lives in `~/.ssh/`, passwords live only in `/opt/doomscroller/Server/.env` on the box.
 
-Rough cost: t4g.small about $12/month (covered by credits at first), 30 GB disk about $2.40, public IPv4 about $3.60,
+Rough cost: t3.small about $15/month (covered by credits at first), 30 GB disk about $2.40, public IPv4 about $3.60,
 EBS snapshots a few cents to well under $1. Total is far below the $50 budget.
 
 ## Part 1 - AWS account safety (once)
@@ -16,7 +16,7 @@ EBS snapshots a few cents to well under $1. Total is far below the $50 budget.
 3. Search bar (top) -> type `IAM` -> open **IAM** -> **Users** -> **Create user**. Name `miles-admin`. Tick **Provide user access to the AWS Management Console** -> **I want to create an IAM user**, set a password, **Next**.
 4. **Attach policies directly** -> tick **AdministratorAccess** -> **Next** -> **Create user**. Save the sign-in URL shown.
 5. Sign out of root. Sign in at the sign-in URL as `miles-admin`. Add MFA to this user too (IAM -> Users -> miles-admin -> **Security credentials** -> **Assign MFA device**). From now on use only this user; keep root for billing emergencies.
-6. Top right, region dropdown -> choose **US West (Oregon) us-west-2**. Check it says Oregon every time you open EC2.
+6. Top right, region dropdown -> choose **US East (Ohio) us-east-2**. Check it says Ohio every time you open EC2.
 
 ## Part 2 - Billing alert (once)
 
@@ -45,8 +45,8 @@ Never put this file in the repo.
 
 **Launch the instance**: EC2 -> **Instances** -> **Launch instances**.
 1. Name `doomscroller-server`.
-2. Application image: **Ubuntu**, then choose **Ubuntu Server 24.04 LTS**, architecture **64-bit (Arm)**.
-3. Instance type **t4g.small**.
+2. Application image: **Ubuntu**, then choose **Ubuntu Server 24.04 LTS**, architecture **64-bit (x86)**.
+3. Instance type **t3.small**.
 4. Key pair: `doomscroller`.
 5. Network settings -> **Edit** -> **Select existing security group** -> `doomscroller-server`. Auto-assign public IP: Enable.
 6. Storage: **30 GiB**, type **gp3**.

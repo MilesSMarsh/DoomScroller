@@ -233,7 +233,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   tables come after the economy table.
 - Identity: anonymous sign-in by install id, on in production too (the only identity).
   Game Center linking (024–027) is on hold.
-- Hosting: one AWS EC2 t4g.small (arm64) in us-west-2 on the new-account credits plan,
+- Hosting: one AWS EC2 t3.small (x86_64) in us-east-2 on the new-account credits plan,
   Postgres on the same box. Not yet deployed: AWS setup and deploy script are 032.
 - Combat: no manual ability casting, no mid-fight Revive prompt. Abilities auto-cast; a
   carried Revive auto-fires when `AutoConsumeRevivePotions` is on, until the per-card
