@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer (code and runbook); Miles (AWS console steps)
 **Size:** M
-**Status:** review
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 3; prerequisite for Must 7), #soft-launch-plan (hosting budget under $50/month with a budget alert)
 **Depends on:** 031
 
@@ -49,37 +49,37 @@ update it from git with one command and see it's healthy.
       otherwise listed as untested in the report.
 
 ### Manual steps (Miles, AWS console — in this order; the runbook repeats them)
-- [ ] (manual, Miles) Account safety: MFA on the root user; create an IAM user (or IAM
+- [x] (manual, Miles) Account safety: MFA on the root user; create an IAM user (or IAM
       Identity Center user) with admin rights for daily use; stop using root.
-- [ ] (manual, Miles) Billing: Billing → Budgets → create a monthly cost budget of $50
+- [x] (manual, Miles) Billing: Billing → Budgets → create a monthly cost budget of $50
       (GDD limit) with email alerts at 20%, 50% and 100% actual, and 100% forecast. Turn
       on Free Tier usage alerts in Billing preferences.
-- [ ] (manual, Miles) Pick one region (see question) and use it for everything below.
-- [ ] (manual, Miles) EC2 → Key pairs → create an ed25519 key pair; save the `.pem` to
+- [x] (manual, Miles) Pick one region (see question) and use it for everything below.
+- [x] (manual, Miles) EC2 → Key pairs → create an ed25519 key pair; save the `.pem` to
       `~/.ssh/` with `chmod 400`. Never put it in the repo.
-- [ ] (manual, Miles) EC2 → Security groups → new group `doomscroller-server`: inbound
+- [x] (manual, Miles) EC2 → Security groups → new group `doomscroller-server`: inbound
       SSH 22 from "My IP" only; HTTP 80 and HTTPS 443 (TCP) and 443 (UDP) from
       0.0.0.0/0 and ::/0. No rule for 5432 or 8080.
-- [ ] (manual, Miles) Launch the instance: Ubuntu Server 24.04 LTS, architecture
+- [x] (manual, Miles) Launch the instance: Ubuntu Server 24.04 LTS, architecture
       matching the type — `t3.micro` (x86_64) on the legacy free tier, or `t4g.small`
       (Arm64) on the credits plan; the key pair and security group above; 30 GB gp3
       root volume; tag `Name=doomscroller-server`.
-- [ ] (manual, Miles) EC2 → Elastic IPs → allocate one and associate it with the
+- [x] (manual, Miles) EC2 → Elastic IPs → allocate one and associate it with the
       instance (an IP not attached to a running instance is billed; release it if the
       instance is terminated).
-- [ ] (manual, Miles) DNS: create an `A` record for the chosen hostname (e.g.
+- [x] (manual, Miles) DNS: create an `A` record for the chosen hostname (e.g.
       `api.<your-domain>`) pointing at the Elastic IP; confirm with
       `dig +short api.<your-domain>` before bootstrapping (Caddy can't get a
       certificate until it resolves).
-- [ ] (manual, Miles) EBS snapshots: EC2 → Lifecycle Manager → policy on the
+- [x] (manual, Miles) EBS snapshots: EC2 → Lifecycle Manager → policy on the
       instance's root volume (tag it), daily, keep 7.
-- [ ] (manual, Miles) Run `ssh -i ~/.ssh/<key>.pem ubuntu@<ip> 'bash -s' <
+- [x] (manual, Miles) Run `ssh -i ~/.ssh/<key>.pem ubuntu@<ip> 'bash -s' <
       tools/server-bootstrap.sh <domain> <email>` (exact form per the runbook), then
       `tools/deploy-server.sh ubuntu@<ip>`; open `https://<domain>/health` in a browser
       and see the version and `databaseReachable: true`.
-- [ ] (manual, Miles) Reboot the instance from the console; `/health` comes back on its
+- [x] (manual, Miles) Reboot the instance from the console; `/health` comes back on its
       own (restart policies) and the profile made before the reboot still loads.
-- [ ] (manual, Miles) The morning after: a dump exists in `/var/backups/doomscroller/`.
+- [x] (manual, Miles) The morning after: a dump exists in `/var/backups/doomscroller/`.
 
 ## Context
 - Memory: memory/systems.md (Server move)
@@ -109,4 +109,6 @@ update it from git with one command and see it's healthy.
 - Agent check result: shellcheck clean on new scripts (docker image); bootstrap run twice against an Ubuntu 24.04 amd64 container over ssh (idempotent, .env mode 600, cron installed). Deploy tested over ssh against the same container with docker/curl shimmed (dirty refusal, ship, build/tag/up, health poll, rollback). Not tested: real Docker daemon on the box, Caddy certificate, arm64 box, swap path (RAM >= 2 GB in test).
 - Changed 031's `Server/docker-compose.prod.yml`: server service now has `image: doomscroller-server:current` so deploy can keep `:previous`. Commit it before the first deploy.
 - Ubuntu 24.04 chosen over Amazon Linux 2023: the spec, Docker's apt repo steps and most tutorials target it.
-- Question for Miles: do you want a second $50 budget alongside the $10 one (runbook mentions it as optional)?
+- Question for Miles: do you want a second $50 budget alongside the $10 one (runbook mentions it as optional)? (answered below)
+  - Answered (Miles, 2026-12-03): no
+- Approved for merge (Miles, 2026-12-03).
