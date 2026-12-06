@@ -83,11 +83,65 @@ namespace DoomScroller.Tests.EditMode
 
         // Criterion 4: iOS player settings buildable from CLI.
         [Test]
-        public void IosPlayerSettings_BundleIdIsDoomScrollerApp()
+        public void IosPlayerSettings_BundleIdIsFealtyGamesDoomScroller()
         {
-            Assert.AreEqual("com.doomscroller.app",
+            Assert.AreEqual("com.fealtygames.doomscroller",
                 PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS));
-            Assert.AreEqual(DoomScroller.Editor.BuildScript.BundleId, "com.doomscroller.app");
+            Assert.AreEqual(DoomScroller.Editor.BuildScript.BundleId, "com.fealtygames.doomscroller");
+        }
+
+        // Each TestFlight upload needs a higher CFBundleVersion: stamped from UTC time.
+        [Test]
+        public void ComputeBuildNumber_FormatsUtcStamp() =>
+            Assert.AreEqual("20261205.547",
+                DoomScroller.Editor.BuildScript.ComputeBuildNumber(new System.DateTime(2026, 12, 5, 9, 7, 0)));
+
+        [Test]
+        public void ComputeBuildNumber_LaterTimeIsHigherVersion()
+        {
+            var a = new System.Version(DoomScroller.Editor.BuildScript.ComputeBuildNumber(new System.DateTime(2026, 12, 5, 23, 59, 0)));
+            var b = new System.Version(DoomScroller.Editor.BuildScript.ComputeBuildNumber(new System.DateTime(2026, 12, 6, 0, 0, 0)));
+            Assert.Greater(b, a);
+        }
+
+        // App Store Connect needs a 1024x1024 marketing icon (error 91111).
+        [Test]
+        public void AppIcon_Is1024SquareAndAppliedByBuild()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(DoomScroller.Editor.BuildScript.AppIconPath);
+            Assert.IsNotNull(tex, "App icon asset missing");
+            var importer = (TextureImporter)AssetImporter.GetAtPath(DoomScroller.Editor.BuildScript.AppIconPath);
+            importer.GetSourceTextureWidthAndHeight(out var w, out var h);
+            Assert.AreEqual(1024, w);
+            Assert.AreEqual(1024, h);
+            var src = System.IO.File.ReadAllText("Assets/Scripts/Editor/BuildScript.cs");
+            StringAssert.Contains("ApplyAppIcon();", src);
+        }
+
+        [Test]
+        public void SingleSizeIconContents_IsUniversalIos1024()
+        {
+            var json = DoomScroller.Editor.BuildScript.SingleSizeIconContents();
+            StringAssert.Contains("\"idiom\" : \"universal\"", json);
+            StringAssert.Contains("\"platform\" : \"ios\"", json);
+            StringAssert.Contains("\"size\" : \"1024x1024\"", json);
+            StringAssert.Contains("\"filename\" : \"Icon-Store-1024.png\"", json);
+            StringAssert.DoesNotContain("ios-marketing", json);
+        }
+
+        [Test]
+        public void BuildScript_DeclaresExemptEncryption()
+        {
+            var src = System.IO.File.ReadAllText("Assets/Scripts/Editor/BuildScript.cs");
+            StringAssert.Contains("SetBoolean(\"ITSAppUsesNonExemptEncryption\", false)", src);
+        }
+
+        [Test]
+        public void BuildScript_RestoresBuildNumberAfterBuild()
+        {
+            var src = System.IO.File.ReadAllText("Assets/Scripts/Editor/BuildScript.cs");
+            StringAssert.Contains("PlayerSettings.iOS.buildNumber = buildNumber;", src);
+            StringAssert.Contains("PlayerSettings.iOS.buildNumber = oldBuildNumber;", src);
         }
 
         [Test]

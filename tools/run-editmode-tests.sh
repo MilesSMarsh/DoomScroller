@@ -5,7 +5,9 @@
 # in that case run tests through the Unity MCP connection instead.
 set -euo pipefail
 
-UNITY="${UNITY_PATH:-$HOME/Unity/Hub/Editor/6000.5.10f1/Editor/Unity}"
+if [ -n "${UNITY_PATH:-}" ]; then UNITY="$UNITY_PATH"
+elif [ "$(uname)" = "Darwin" ]; then UNITY="/Applications/Unity/Hub/Editor/6000.5.10f1/Unity.app/Contents/MacOS/Unity"
+else UNITY="$HOME/Unity/Hub/Editor/6000.5.10f1/Editor/Unity"; fi
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${TMPDIR:-/tmp}/doomscroller-tests"
 mkdir -p "$OUT"

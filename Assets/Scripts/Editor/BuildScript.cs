@@ -5,6 +5,7 @@ using DoomScroller.Network;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Callbacks;
 using UnityEngine;
 
 namespace DoomScroller.Editor
@@ -14,8 +15,9 @@ namespace DoomScroller.Editor
     public static class BuildScript
     {
         public const string IosOutputPath = "Builds/iOS";
-        public const string BundleId = "com.doomscroller.app";
+        public const string BundleId = "com.fealtygames.doomscroller";
         public const string MinIosVersion = "15.0";
+        public const string AppIconPath = "Assets/Art/Icons/AppIcon.png";
 
         const string TempSettingsPath = "Assets/Resources/ServerSettings.asset";
 
@@ -51,6 +53,12 @@ namespace DoomScroller.Editor
             var oldHttp = PlayerSettings.insecureHttpOption;
             PlayerSettings.insecureHttpOption = development ? InsecureHttpOption.AlwaysAllowed : InsecureHttpOption.NotAllowed;
 
+            // Every TestFlight upload needs a higher build number: stamp one from the UTC time.
+            // Restored afterwards so ProjectSettings stays clean.
+            var oldBuildNumber = PlayerSettings.iOS.buildNumber;
+            var buildNumber = ComputeBuildNumber(DateTime.UtcNow);
+            PlayerSettings.iOS.buildNumber = buildNumber;
+
             var createdSettings = false;
             try
             {
@@ -67,15 +75,22 @@ namespace DoomScroller.Editor
 
                 if (report.summary.result != BuildResult.Succeeded)
                     return Fail($"Build {report.summary.result}: {report.summary.totalErrors} error(s).");
-                Debug.Log($"BUILD SUCCEEDED: {output} ({(development ? "development" : "release")}, server={(string.IsNullOrEmpty(serverUrl) ? "default" : serverUrl)})");
+                Debug.Log($"BUILD SUCCEEDED: {output} ({(development ? "development" : "release")}, server={(string.IsNullOrEmpty(serverUrl) ? "default" : serverUrl)}, build={buildNumber})");
                 return 0;
             }
             finally
             {
                 PlayerSettings.insecureHttpOption = oldHttp;
+                PlayerSettings.iOS.buildNumber = oldBuildNumber;
                 if (createdSettings) DeleteTempServerSettings();
             }
         }
+
+        // CFBundleVersion "yyyyMMdd.<minute of day>" (UTC, no leading zeros): always increases
+        // between builds a minute or more apart, with no counter to keep in the repo.
+        public static string ComputeBuildNumber(DateTime utc) =>
+            utc.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture)
+            + "." + (int)utc.TimeOfDay.TotalMinutes;
 
         // Release builds need an explicit https:// server URL (ATS blocks plain http there).
         // Dev builds accept anything, including no URL (localhost default). Null = valid.
@@ -102,7 +117,59 @@ namespace DoomScroller.Editor
                 PlayerSettings.iOS.targetOSVersionString = MinIosVersion;
             var team = Environment.GetEnvironmentVariable("APPLE_TEAM_ID");
             if (!string.IsNullOrEmpty(team)) PlayerSettings.iOS.appleDeveloperTeamID = team;
+            ApplyAppIcon();
         }
+
+        // App Store Connect rejects builds without a 1024px marketing icon. Fills every empty
+        // iOS icon slot (all sizes, incl. Marketing) with AppIconPath; slots already set stay.
+        static void ApplyAppIcon()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (tex == null) throw new InvalidOperationException("Missing app icon " + AppIconPath);
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind);
+                var changed = false;
+                foreach (var icon in icons)
+                {
+                    if (icon.GetTexture() != null) continue;
+                    icon.SetTexture(tex);
+                    changed = true;
+                }
+                if (changed) PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, icons);
+            }
+        }
+
+        const string IconSetDir = "Unity-iPhone/Images.xcassets/AppIcon.appiconset";
+        const string StoreIconFile = "Icon-Store-1024.png";
+
+        // Unity exports the legacy per-size icon set; App Store Connect (error 91111) wants the
+        // single-size "Any Appearance" icon. Rewrite the set to one universal 1024px entry —
+        // Xcode generates every other size from it (iOS 12+).
+        [PostProcessBuild(100)]
+        public static void OnPostprocessBuild(BuildTarget target, string path)
+        {
+            if (target != BuildTarget.iOS) return;
+            var dir = Path.Combine(path, IconSetDir);
+            if (!File.Exists(Path.Combine(dir, StoreIconFile)))
+                throw new InvalidOperationException("No 1024px store icon exported at " + dir);
+            foreach (var png in Directory.GetFiles(dir, "*.png"))
+                if (Path.GetFileName(png) != StoreIconFile) File.Delete(png);
+            File.WriteAllText(Path.Combine(dir, "Contents.json"), SingleSizeIconContents());
+
+            // Only https via iOS's own networking: exempt, so TestFlight skips the
+            // export-compliance question on every upload.
+            var plistPath = Path.Combine(path, "Info.plist");
+            var plist = new UnityEditor.iOS.Xcode.PlistDocument();
+            plist.ReadFromFile(plistPath);
+            plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
+            plist.WriteToFile(plistPath);
+        }
+
+        public static string SingleSizeIconContents() =>
+            "{\n  \"images\" : [\n    {\n      \"filename\" : \"" + StoreIconFile + "\",\n" +
+            "      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }\n  ],\n" +
+            "  \"info\" : {\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }\n}\n";
 
         // Writes Assets/Resources/ServerSettings.asset for the build only (deleted afterwards).
         // Returns false (and leaves it alone) if an authored asset already exists.

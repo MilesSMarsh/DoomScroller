@@ -65,6 +65,6 @@ uninstall, cleared app data or a new device.
   once a device is linked, so that row is never reused by mistake.
 - Question for Miles: when a device has played anonymously (player A has progress) and then signs into a platform account already linked to player B, the plan is "B wins, A is kept but orphaned, no merge". OK, or should the player be asked which profile to keep? (answered below)
   - Answered (Miles, 2026-11-17): Player is asked
-- Question for Miles: do you have (or plan) an Apple Developer account with Game Center enabled for `com.doomscroller.app`? Real verification can't be tested without it; until then only the dev verifier is testable. (answered below)
+- Question for Miles: do you have (or plan) an Apple Developer account with Game Center enabled for `com.fealtygames.doomscroller` (was `com.doomscroller.app`)? Real verification can't be tested without it; until then only the dev verifier is testable. (answered below)
   - Answered (Miles, 2026-11-16, on 026): a Mac with Xcode, an iPhone and an Apple Developer account are accessible and testable; release is Apple only.
 - On hold (Miles, 2026-12-02): server deploy (031–034) goes first; account sign-in waits until after the testing phase.
