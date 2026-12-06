@@ -341,11 +341,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   [--server-url <url>]` runs `Editor/BuildScript.cs` in batch mode and exports the Xcode
   project to `Builds/iOS/` (IL2CPP, ARM64; `--server-url` bakes a temporary
   `Resources/ServerSettings.asset`, default `http://localhost:8088`). Dev builds allow
-  plain http (LAN dev server); `--release` doesn't. `tools/build-ios-xcode.sh
-  dev|testflight [teamId]` (env `APPLE_TEAM_ID`) builds a dev-signed app or archives an
-  .ipa into `Builds/iOS-out/`. Dev build verified on an iPhone.
-- Gap: TestFlight upload, and a build against prod, not yet verified (waits for Miles's
-  Apple Developer account).
+  plain http (LAN dev server). `--release` requires `--server-url https://…` (exits 64
+  otherwise); `BuildScript.ValidateServerUrl` enforces the same in `BuildIosRelease` so
+  an Editor-menu release can't bypass it. Production: `tools/build-ios.sh --release
+  --server-url https://api.fealtygames.net`. Bundle id `com.fealtygames.doomscroller`,
+  build number stamped from UTC time per export, placeholder icon
+  `Assets/Art/Icons/AppIcon.png`, `ITSAppUsesNonExemptEncryption = NO`.
+  `tools/build-ios-xcode.sh dev|testflight [teamId]` (env `APPLE_TEAM_ID`) builds a
+  dev-signed app or archives an .ipa into `Builds/iOS-out/`. Dev build and a prod
+  TestFlight build verified on an iPhone (offline overlay, progress kept across force-quit).
 - `ResourcesNamingTests` guards asset names, GUIDs, identity fields and dangling GUID
   references in authored content (`Resources/**/*.asset`, scenes, prefabs).
 - Gap: `Assets/Settings/Renderer2D.asset` holds 7 dangling URP probe-volume debug GUIDs
