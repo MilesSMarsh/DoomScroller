@@ -5,5 +5,13 @@
 # Automatic Let's Encrypt certificate and http->https redirect.
 # SERVER_DOMAIN=localhost uses Caddy's internal CA (local testing).
 {$SERVER_DOMAIN} {
-	reverse_proxy server:8080
+	# Public privacy policy (App Store / TestFlight need a URL): Server/site/privacy.html
+	handle /privacy {
+		root * /srv/site
+		rewrite * /privacy.html
+		file_server
+	}
+	handle {
+		reverse_proxy server:8080
+	}
 }
