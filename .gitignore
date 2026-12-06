@@ -139,3 +139,6 @@ tools/crew/dashboard.log
 tools/gdd-agent/.status.json
 tools/gdd-agent/agent.log
 Server/.env.test*
+
+# macOS
+.DS_Store
