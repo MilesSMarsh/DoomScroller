@@ -2,7 +2,7 @@
 
 **Owner:** qa-tester
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#persistence-and-save-rules
 **Depends on:** 031, 032, 033
 

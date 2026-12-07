@@ -303,7 +303,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `SSH_OPTS="-i ~/.ssh/doomscroller.pem" tools/deploy-server.sh ubuntu@<ip> [--rollback]`
   (ships committed code; `/health` shows the git sha). Runbook `Server/DEPLOY.md`.
   Nightly on-box `pg_dump`; EBS snapshots optional, not confirmed.
-- Gap: prod reboot test and first nightly backup not yet checked by Miles.
+- Live server verified 2026-12-06: `/health` OK with `databaseReachable`, nightly dumps
+  present, a deploy changes the `/health` version, the instance comes back after a reboot.
+- Gap: `deploy-server.sh --rollback` not yet run on the live box.
 - Gap: `POST /fights` resolves only Enemy encounters in `encounters.json`; Ambush,
   missing encounters, dungeon and resource-node fights stay on the device.
 
@@ -331,6 +333,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   compose Postgres (needs Docker, reads `Server/.env`; migrated, then dropped), covering
   JSONB round-trip, stale revision 409, unique keys, fight-commit atomicity and ack.
   `Server/Directory.Build.props` gives each project its own obj/bin.
+- Server deploy scripts: EditMode `ServerDeployScriptsQaTests` (17 tests) cover
+  check-env rejections, deploy dirty-tree refusal, backup rotation, restore input and
+  prod compose/env secrets. Its shellcheck test is inconclusive without a local
+  shellcheck; the scripts are shellcheck-clean via `docker run --rm -v "$PWD:/mnt:ro"
+  -w /mnt koalaman/shellcheck:stable tools/server-*.sh tools/deploy-server.sh`.
 - Production stack verified locally (`SERVER_DOMAIN=localhost`, Caddy internal CA, `/health`
   over https; DB and server port not reachable from the host); arm64 image build
   (`docker buildx build --platform linux/arm64 -f Server/Dockerfile .`) verified.
