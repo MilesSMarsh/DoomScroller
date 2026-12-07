@@ -119,9 +119,13 @@ This stops the server, restores, restarts, and checks `/health`. Last resort: cr
 curl -i -X OPTIONS https://api.fealtygames.net/profile -H 'Origin: https://html-classic.itch.zone' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type'
 ```
 
+## Accounts (username + password)
+
+Migration `004_accounts.sql` runs on server start (adds `accounts`, makes `players.install_id` nullable; old rows keep working). Players are created by `POST /auth/register`; `POST /auth/login` returns a 30-day token. Production must run with `AUTH_ALLOW_ANONYMOUS=false` (the prod compose default; `/auth/anonymous` then returns 404), so anonymous test saves are unreachable. `FORWARDED_HEADERS=true` (set in the prod compose) makes rate limits use the client IP from Caddy. Optional tuning in `Server/.env`: `AUTH_RATE_LIMIT_PER_MINUTE` (10, per IP, register + login), `AUTH_LOGIN_MAX_FAILURES` (5) per `AUTH_LOGIN_FAILURE_WINDOW_MINUTES` (15) per username, `AUTH_PBKDF2_ITERATIONS` (600000). There is no password reset: a forgotten password means a lost account. Roll back by redeploying the previous image; the migration is additive.
+
 ## Rotating JWT_SIGNING_KEY
 
-This signs every player out; they sign in again automatically by install id.
+This signs every player out; they log in again with their username and password.
 ```
 ssh ... ubuntu@<ip>
 cd /opt/doomscroller/Server

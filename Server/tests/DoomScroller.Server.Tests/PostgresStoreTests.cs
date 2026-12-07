@@ -74,7 +74,7 @@ public sealed class PostgresStoreTests : IAsyncLifetime
     {
         await Migrator.RunAsync(db, NullLogger.Instance, CancellationToken.None);
         await using var c = db.CreateCommand("SELECT count(*) FROM migrations_applied");
-        Assert.Equal(3L, (long)(await c.ExecuteScalarAsync())!);
+        Assert.Equal(4L, (long)(await c.ExecuteScalarAsync())!);
     }
 
     [PgFact]
@@ -245,5 +245,35 @@ public sealed class PostgresStoreTests : IAsyncLifetime
         Assert.True(await fights.AcknowledgeAsync(p, f2.FightId, default));
         Assert.Null(await fights.PendingAsync(p, default));
         Assert.False(await fights.AcknowledgeAsync(p, Guid.NewGuid(), default));
+    }
+
+    [PgFact]
+    public async Task Accounts_RegisterCreatesPlayer_CaseInsensitiveUnique_AndConcurrentSafe()
+    {
+        var accounts = new NpgsqlAccountStore(db);
+        var id = (await accounts.CreateAsync("Hero", "hero", "h", default))!.Value;
+        Assert.Equal("Hero", await accounts.GetUsernameAsync(id, default));
+        Assert.Equal(id, (await accounts.FindAsync("hero", default))!.PlayerId);
+        Assert.Null(await accounts.CreateAsync("HERO", "hero", "h2", default));
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => accounts.CreateAsync("Racer", "racer", "h", default)));
+        Assert.Equal(1, results.Count(r => r is not null));
+        await using var c = db.CreateCommand("SELECT count(*) FROM players");
+        Assert.Equal(2L, (long)(await c.ExecuteScalarAsync())!); // no orphan players from losers
+        await accounts.UpdateHashAsync(id, "new", default);
+        Assert.Equal("new", (await accounts.FindAsync("hero", default))!.PasswordHash);
+    }
+
+    [PgFact]
+    public async Task Players_OldShapeRowsWithInstallIdStillLoad_AndAccountPlayersHaveNone()
+    {
+        Init();
+        var old = await NewPlayer(Guid.NewGuid());
+        Assert.True(await profiles.CreateAsync(old, "{\"gold\":1}", default));
+        var acct = (await new NpgsqlAccountStore(db).CreateAsync("Newbie", "newbie", "h", default))!.Value;
+        Assert.True(await profiles.CreateAsync(acct, "{\"gold\":2}", default));
+        Assert.Equal(1, (int)JsonNode.Parse((await profiles.GetAsync(old, default))!.Document)!["gold"]!);
+        await using var c = db.CreateCommand("SELECT install_id FROM players WHERE id = $1");
+        c.Parameters.AddWithValue(acct);
+        Assert.Equal(DBNull.Value, await c.ExecuteScalarAsync());
     }
 }

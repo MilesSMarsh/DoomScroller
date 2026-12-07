@@ -78,13 +78,13 @@ public static class AuthExtensions
 {
     public const string PlayerIdItem = "PlayerId";
 
-    /// <summary>Every path except /health and /auth/anonymous needs a valid bearer token (401 otherwise).</summary>
+    /// <summary>Every path except /health and the /auth/anonymous|register|login endpoints needs a valid bearer token (401 otherwise).</summary>
     public static void UseTokenAuth(this WebApplication app, TokenService? tokens)
     {
         app.Use(async (ctx, next) =>
         {
             var path = ctx.Request.Path;
-            if (path.Equals("/health") || path.Equals("/auth/anonymous")) { await next(); return; }
+            if (path.Equals("/health") || path.Equals("/auth/anonymous") || path.Equals("/auth/register") || path.Equals("/auth/login")) { await next(); return; }
             var h = ctx.Request.Headers.Authorization.ToString();
             var token = h.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? h[7..].Trim() : null;
             var player = tokens?.Validate(token, DateTimeOffset.UtcNow);

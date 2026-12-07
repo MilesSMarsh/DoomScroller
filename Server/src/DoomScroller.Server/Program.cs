@@ -74,6 +74,7 @@ public partial class Program
         if (db is not null)
         {
             builder.Services.AddSingleton<IPlayerStore>(new NpgsqlPlayerStore(db));
+            builder.Services.AddSingleton<IAccountStore>(new NpgsqlAccountStore(db));
             builder.Services.AddSingleton<IProfileStore>(new NpgsqlProfileStore(db));
             builder.Services.AddSingleton<IFightStore>(new NpgsqlFightStore(db));
         }
@@ -97,11 +98,39 @@ public partial class Program
              .SetPreflightMaxAge(TimeSpan.FromHours(1));
         }));
 
+        // Accounts: PBKDF2 hashing, per-IP rate limit on register/login, per-username failed-login limit.
+        var cfg = builder.Configuration;
+        var allowAnonymous = cfg.GetValue("AUTH_ALLOW_ANONYMOUS", true);
+        var passwords = new PasswordService(cfg.GetValue("AUTH_PBKDF2_ITERATIONS", 600_000));
+        var ipLimit = cfg.GetValue("AUTH_RATE_LIMIT_PER_MINUTE", 10);
+        builder.Services.AddSingleton(passwords);
+        builder.Services.AddSingleton(sp => new LoginThrottle(cfg.GetValue("AUTH_LOGIN_MAX_FAILURES", 5),
+            TimeSpan.FromMinutes(cfg.GetValue("AUTH_LOGIN_FAILURE_WINDOW_MINUTES", 15)), sp.GetRequiredService<TimeProvider>()));
+        builder.Services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy("auth", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                { PermitLimit = ipLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
+        // Behind Caddy only (the server port isn't published in prod): trust X-Forwarded-For for the client IP.
+        if (cfg.GetValue("FORWARDED_HEADERS", false))
+            builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+            {
+                o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor;
+                o.KnownIPNetworks.Clear();
+                o.KnownProxies.Clear();
+                o.ForwardLimit = 1;
+            });
+
         var app = builder.Build();
-        app.UseCors(); // before token auth so preflights (no token) are answered, not 401'd
+        if (cfg.GetValue("FORWARDED_HEADERS", false)) app.UseForwardedHeaders();
+        app.UseCors();
+        app.UseRateLimiter(); // before token auth so preflights (no token) are answered, not 401'd
         app.UseTokenAuth(tokens);
 
-        app.MapPost("/auth/anonymous", async (AnonymousAuthRequest req, IServiceProvider sp, CancellationToken ct) =>
+        if (allowAnonymous) app.MapPost("/auth/anonymous", async (AnonymousAuthRequest req, IServiceProvider sp, CancellationToken ct) =>
         {
             if (tokens is null) return Results.Problem("Signing key not configured.", statusCode: 503);
             var store = sp.GetService<IPlayerStore>();
@@ -114,7 +143,50 @@ public partial class Program
         });
 
         // Smallest authenticated endpoint; lets clients verify a token.
-        app.MapGet("/auth/me", (HttpContext c) => Results.Ok(new { playerId = c.Items[AuthExtensions.PlayerIdItem] }));
+        app.MapGet("/auth/me", async (HttpContext c, IServiceProvider sp, CancellationToken ct) =>
+        {
+            var playerId = (Guid)c.Items[AuthExtensions.PlayerIdItem]!;
+            var username = sp.GetService<IAccountStore>() is { } a ? await a.GetUsernameAsync(playerId, ct) : null;
+            return Results.Ok(new { playerId, username });
+        });
+
+        app.MapPost("/auth/register", async (AccountRequest req, IServiceProvider sp, CancellationToken ct) =>
+        {
+            if (tokens is null) return Results.Problem("Signing key not configured.", statusCode: 503);
+            var store = sp.GetService<IAccountStore>();
+            if (store is null) return Results.Problem("Database not configured.", statusCode: 503);
+            if (!AccountRules.ValidUsername(req.Username))
+                return Results.BadRequest(new { error = "Username must be 3-20 letters, digits or underscores." });
+            if (!AccountRules.ValidPassword(req.Password))
+                return Results.BadRequest(new { error = "Password must be 8-128 characters." });
+            var playerId = await store.CreateAsync(req.Username!, AccountRules.Normalize(req.Username!), passwords.Hash(req.Password!), ct);
+            if (playerId is null) return Results.Json(new { error = "Username is taken." }, statusCode: 409);
+            app.Logger.LogInformation("Registered player {PlayerId}", playerId);
+            return Results.Ok(new { playerId, token = tokens.Issue(playerId.Value, DateTimeOffset.UtcNow), username = req.Username });
+        }).RequireRateLimiting("auth");
+
+        app.MapPost("/auth/login", async (AccountRequest req, IServiceProvider sp, CancellationToken ct) =>
+        {
+            if (tokens is null) return Results.Problem("Signing key not configured.", statusCode: 503);
+            var store = sp.GetService<IAccountStore>();
+            if (store is null) return Results.Problem("Database not configured.", statusCode: 503);
+            var throttle = sp.GetRequiredService<LoginThrottle>();
+            var bad = Results.Json(new { error = "Wrong username or password." }, statusCode: 401);
+            if (string.IsNullOrEmpty(req.Username) || string.IsNullOrEmpty(req.Password) || req.Username.Length > 64 || req.Password.Length > 128)
+                return bad;
+            var key = AccountRules.Normalize(req.Username);
+            if (throttle.IsBlocked(key)) return Results.Json(new { error = "Too many failed attempts. Try again later." }, statusCode: 429);
+            var account = await store.FindAsync(key, ct);
+            if (account is null) passwords.BurnTime(req.Password);
+            if (account is null || !passwords.Verify(req.Password, account.PasswordHash, out var rehash))
+            {
+                throttle.RecordFailure(key);
+                return bad;
+            }
+            throttle.Clear(key);
+            if (rehash) await store.UpdateHashAsync(account.PlayerId, passwords.Hash(req.Password), ct);
+            return Results.Ok(new { playerId = account.PlayerId, token = tokens.Issue(account.PlayerId, DateTimeOffset.UtcNow), username = account.Username });
+        }).RequireRateLimiting("auth");
 
         // Profile: whole SaveData JSON per player. Responses wrap the document as a string so the
         // client can hand it to JsonUtility untouched. PUT carries the base revision in ?revision=.
