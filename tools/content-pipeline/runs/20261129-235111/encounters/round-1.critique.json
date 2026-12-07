@@ -1,0 +1,35 @@
+{
+  "verdict": "approve",
+  "summary": "Both cards fit region 1 and follow the design. The Stonehorn Ram's HP 85, damage 9 and XP 95 sit inside the Green Valley band. It plays as a mid-valley fight, a little tougher than the Widow Spider and Burrow Badger, with a matching rarity spread and Green Valley gear. The Grassy Quarry never fights back, gives 0 XP and 0 gold, and has rising thresholds. Its Blunt weakness and Coal drop also give the valley a second Coal source next to the Silver Vein, which helps the Steel Ingot and Hearthfire Rod recipes. Neither card has satire, slang, 'you' or made-up words. The banned 'like' in the ram's description was already reported by the automated check and still has to be fixed. Everything I found beyond that is polish.",
+  "soundsLikeTheGame": "\"Weathered grey stone and dark seams of coal in a quarry gone green with grass.\" It describes the material plainly and sincerely, as the brief asks of Resource cards, and the overgrown quarry shows a valley at peace that is still worth looking at closely.",
+  "issues": [
+    {
+      "target": "Enemy_StonehornRam",
+      "severity": "minor",
+      "category": "consistency",
+      "problem": "The ram drops Wolf Pelt and the Boarhide Jerkin. Neither comes from a ram: the pelt is named for a wolf and the jerkin for a boar. The Burrow Badger already set this precedent, but it reads oddly on the loot screen.",
+      "fix": "Keep Fibers and swap Wolf Pelt for a neutral material such as Stone or Healing Herbs, or keep it only if Wolf Pelt is meant to cover any hide. Consider Furrow Boots or Drover Leggings instead of the Boarhide Jerkin."
+    },
+    {
+      "target": "Enemy_StonehornRam",
+      "severity": "minor",
+      "category": "consistency",
+      "problem": "A Blunt resistance of 0.8 on the whole ram makes sense for the horns but less for a flesh body. The automated rewrite of 'like river stones' could also drop the stone image that justifies the resistance.",
+      "fix": "When rewording the banned 'like', keep the stone-hard horns, e.g. \"A wild ram with river-stone horns, lowering its head to charge.\" If the horns lose that image, ease Blunt to 0.9."
+    },
+    {
+      "target": "Enemy_StonehornRam",
+      "severity": "minor",
+      "category": "lore",
+      "problem": "'A wild ram' could appear in any fantasy game, and nothing in the card ties it to the Green Valley's farms and hills.",
+      "fix": "Add a valley detail in the rewrite, e.g. a ram that has wandered down from the hills onto the farm roads, staying within 120 characters."
+    },
+    {
+      "target": "Resource_GrassyQuarry",
+      "severity": "minor",
+      "category": "duplication",
+      "problem": "The first threshold (20 damage for 4 Plain Stone) is the same as the Large Boulder's, so both valley Stone nodes start out identical.",
+      "fix": "Set the quarry apart at the first tier: 3 Stone plus a different follow-up, or a smaller Stone amount, with the Coal tier as its clear draw."
+    }
+  ]
+}

@@ -204,6 +204,23 @@
             ]
         },
         {
+            "id": "Enemy_StonehornRam",
+            "type": "Enemy",
+            "enemyHealth": 85,
+            "enemyAttackDamage": 9,
+            "enemyAttackSpeed": 0.800000011920929,
+            "damageTypeModifiers": [
+                {
+                    "damageType": "Pierce",
+                    "multiplier": 1.149999976158142
+                },
+                {
+                    "damageType": "Blunt",
+                    "multiplier": 0.8999999761581421
+                }
+            ]
+        },
+        {
             "id": "Enemy_WidowSpider",
             "type": "Enemy",
             "enemyHealth": 70,

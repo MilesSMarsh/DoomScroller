@@ -222,14 +222,23 @@ def main(argv=None):
             sys.exit(f"Stage {s} is {st['status']}; review it or pass --force.")
         data[s] = json.loads((run / s / "final.json").read_text())
 
+    # Stages reused via --from-run were installed from their own run; they stay in `data`
+    # as context for the checks but are neither re-validated nor installed again.
+    reused = {s for s in data if log["stages"][s].get("reusedFrom")}
+    for s in sorted(reused, key=STAGES.index):
+        print(f"skip   {s} (reused from {log['stages'][s]['reusedFrom']}, already installed)")
+
     # Re-validate against the assets as they are now.
     errors = []
     for s, d in data.items():
+        if s in reused:
+            continue
         errors += [c for c in CHECKS[s](d, cat, data) if c["severity"] == "error" and c["rule"] not in ("count", "region-spread")]
     if errors:
         for c in errors:
             print(f"  {c['target']}: {c['message']}")
         sys.exit("Validation failed against current assets; nothing installed.")
+    data = {s: d for s, d in data.items() if s not in reused}
 
     # ---- plan every change in memory
     guids = dict(cat.id_to_guid)

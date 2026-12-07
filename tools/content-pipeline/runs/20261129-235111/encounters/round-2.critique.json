@@ -1,0 +1,14 @@
+{
+  "verdict": "approve",
+  "summary": "The revision fixes the banned 'like' and all four minors from the last review. The ram's description no longer uses 'like', keeps the stone-hard horns, and ties the ram to the valley with \"down from the hills\". Its Blunt resistance is eased to 0.9. Its loot is now Fieldhand Sling, Furrow Boots, Fibers and Healing Herbs, all Green Valley gear with no mismatched wolf or boar names. Its stats (HP 85, damage 9, speed 0.8, XP 95) stay in the region band as a mid-valley fight. The Grassy Quarry now opens with 3 Stone, which sets it apart from the Large Boulder's 4, and its 2 Coal tier gives the valley a better second Coal source than the Silver Vein's 1. It still never fights back and gives 0 XP and 0 gold. I found no rule breaks, no tone problems and no banned or made-up words. The only thing left is one small loot-flavour note.",
+  "soundsLikeTheGame": "\"A wild ram down from the hills, horns hard as river stone, lowering its head to charge.\" It is plain, sincere and dangerous, it places the ram in the valley's hills and farm country, and the river-stone horns explain its Blunt resistance.",
+  "issues": [
+    {
+      "target": "Enemy_StonehornRam",
+      "severity": "minor",
+      "category": "consistency",
+      "problem": "Healing Herbs is a neutral material, but it is an odd drop from a ram. Nothing on the card explains why the ram would carry herbs.",
+      "fix": "This is optional. Keep it as is, or swap Healing Herbs for Stone to match the river-stone horns. The Fibers drop already covers the grazing angle."
+    }
+  ]
+}

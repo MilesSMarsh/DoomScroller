@@ -60,8 +60,8 @@ exposes nothing but https.
 - Server/.env.production.example is rejected by server-check-env.sh as intended (placeholders).
 
 ## Manual checklist (Miles, live server)
-- [ ] (manual, Miles) `/health` in a browser shows databaseReachable true
-- [ ] (manual, Miles) TestFlight build signs in and keeps progress across app restarts
+- [x] (manual, Miles) `/health` in a browser shows databaseReachable true
+- [x] (manual, Miles) TestFlight build signs in and keeps progress across app restarts
 - [x] (manual, Miles) instance reboot keeps progress
 - [x] (manual, Miles) a deploy changes `/health` version
 - [x] (manual, Miles) `--rollback` restores the previous version

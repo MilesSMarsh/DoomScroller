@@ -126,7 +126,7 @@ namespace DoomScroller.Feed
             scrollRect.horizontal = false;
             scrollRect.vertical = true;
             scrollRect.movementType = ScrollRect.MovementType.Clamped;
-            scrollRect.scrollSensitivity = 20f;
+            scrollRect.scrollSensitivity = 0f; // no mouse-wheel scroll: the wheel bypassed the pager snap (WebGL); touch is unaffected
 
             var viewport = CreateStretchChild(rect, "Viewport");
             _viewport = viewport;

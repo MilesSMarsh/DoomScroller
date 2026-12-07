@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
+  m_Name: Enemy_StonehornRam
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
+  title: 'Stonehorn Ram'
+  type: 1
+  artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
+  cardColor: {r: 0.62, g: 0.58, b: 0.5, a: 1}
+  description: 'A wild ram down from the hills, horns hard as river stone, lowering its head to charge.'
+  baseXpReward: 95
+  goldReward: 8
+  lootTable:
+    percentByRarity:
+    - 55
+    - 30
+    - 10
+    - 4
+    - 1
+    minItemCount: 1
+    maxItemCount: 1
+    weapons:
+    - {fileID: 11400000, guid: 9710996ee12740b0967286a2e318e819, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: e6f47295b7cc4004b0fe9fd8b58bcce7, type: 2}
+    materials:
+    - {fileID: 11400000, guid: 72c7d605fc3829b4899f1ed6f0194bf9, type: 2}
+    - {fileID: 11400000, guid: b19ce57e120ebb5c7827ba8c7f32c082, type: 2}
+  enemyHealth: 85
+  enemyAttackDamage: 9
+  enemyAttackSpeed: 0.8
+  damageTypeModifiers:
+  - type: 2
+    multiplier: 1.15
+  - type: 1
+    multiplier: 0.9
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

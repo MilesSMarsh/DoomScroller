@@ -1,0 +1,258 @@
+{
+  "started": "2026-11-29T23:51:11",
+  "draftBrief": false,
+  "args": {
+    "stages": "encounters",
+    "weapons": 3,
+    "per_type": 0,
+    "equipment_plan": "Head:2,Chest:2,Legs:2,Boots:2,LeftHand:2,Talisman1:2",
+    "replace": "",
+    "encounters": 2,
+    "rounds": 3,
+    "gen_model": "sonnet",
+    "critic_model": "opus",
+    "from_run": "tools/content-pipeline/runs/20261110-021519",
+    "out": null,
+    "allow_draft_brief": false,
+    "keep_going": false
+  },
+  "replace": [],
+  "stages": {
+    "weapons": {
+      "status": "approved",
+      "rounds": [
+        {
+          "round": 1,
+          "errors": 6,
+          "warnings": 10,
+          "criticMustFix": 2,
+          "criticMinor": 11,
+          "passed": false,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.3184496,
+              "durationMs": 138551
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.4827204,
+              "durationMs": 82668
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 7,
+          "passed": true,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.2942976,
+              "durationMs": 75756
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.39955640000000003,
+              "durationMs": 40375
+            }
+          ]
+        }
+      ],
+      "reusedFrom": "tools/content-pipeline/runs/20261110-021519"
+    },
+    "equipment": {
+      "status": "approved",
+      "rounds": [
+        {
+          "round": 1,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 6,
+          "passed": true,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.18196,
+              "durationMs": 23815
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.4027364,
+              "durationMs": 44455
+            }
+          ]
+        }
+      ],
+      "reusedFrom": "tools/content-pipeline/runs/20261110-021519"
+    },
+    "recipes": {
+      "status": "approved",
+      "rounds": [
+        {
+          "round": 1,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 2,
+          "criticMinor": 3,
+          "passed": false,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.23614999999999997,
+              "durationMs": 40172
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.5246164,
+              "durationMs": 71149
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 1,
+          "passed": true,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.2376982,
+              "durationMs": 25217
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.4228164,
+              "durationMs": 20417
+            }
+          ]
+        }
+      ],
+      "reusedFrom": "tools/content-pipeline/runs/20261110-021519"
+    },
+    "loot": {
+      "status": "approved",
+      "rounds": [
+        {
+          "round": 1,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 5,
+          "passed": true,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.19769799999999998,
+              "durationMs": 11276
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.4389884,
+              "durationMs": 36062
+            }
+          ]
+        }
+      ],
+      "reusedFrom": "tools/content-pipeline/runs/20261110-021519"
+    },
+    "region": {
+      "status": "approved",
+      "rounds": [
+        {
+          "round": 1,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 1,
+          "criticMinor": 6,
+          "passed": false,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.223108,
+              "durationMs": 23714
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.47808439999999996,
+              "durationMs": 46405
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 3,
+          "passed": true,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.2126806,
+              "durationMs": 10353
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.45100439999999997,
+              "durationMs": 24135
+            }
+          ]
+        }
+      ],
+      "reusedFrom": "tools/content-pipeline/runs/20261110-021519"
+    },
+    "encounters": {
+      "status": "approved",
+      "rounds": [
+        {
+          "round": 1,
+          "errors": 1,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 4,
+          "passed": false,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.26314,
+              "durationMs": 12450
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.549516,
+              "durationMs": 23410
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "errors": 0,
+          "warnings": 0,
+          "criticMustFix": 0,
+          "criticMinor": 1,
+          "passed": true,
+          "usage": [
+            {
+              "model": "sonnet",
+              "costUsd": 0.2584081,
+              "durationMs": 6861
+            },
+            {
+              "model": "opus",
+              "costUsd": 0.5224683999999999,
+              "durationMs": 13308
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "finished": "2026-11-29T23:52:12"
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "target": "Enemy_StonehornRam",
+    "severity": "error",
+    "rule": "banned-word",
+    "message": "description uses 'like', banned in player-facing text: 'A wild ram with horns like river stones, lowering its head to charge.'"
+  }
+]

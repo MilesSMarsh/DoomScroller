@@ -1,3 +1,17 @@
+# Doom Scroller — Play in your browser
+
+**Play:** https://kingmeelo.itch.io/doom-scroller
+
+An offline browser demo of the iOS game. Click = tap. Click and drag up/down to swipe the
+feed; drag sideways to page between the fight and village screens. Progress saves in your
+browser (clearing site data resets it).
+
+## Build commands
+
+- iOS (on the Mac): `tools/build-ios.sh [--release --server-url https://api.fealtygames.net]`
+  exports the Xcode project to `Builds/iOS/`; then `tools/build-ios-xcode.sh dev|testflight [teamId]`.
+- WebGL (offline browser demo): `tools/build-webgl.sh [--development]` → `Builds/WebGL.zip`.
+
 # Doom Scroller — Agent Crew
 
 **Game:** *Doom Scroller* is a mobile RPG for iOS, built in Unity 6. It plays like a

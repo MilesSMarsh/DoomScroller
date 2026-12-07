@@ -11,7 +11,12 @@ namespace DoomScroller.Network
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static async void Start()
         {
+#if UNITY_WEBGL || DOOMSCROLLER_OFFLINE
+            Client = new LocalServerClient(new PlayerPrefsLocalProfileStore());
+            Debug.Log("[Server] Offline mode: local profile");
+#else
             Client = ServerClient.CreateDefault();
+#endif
             try
             {
                 bool ok = await Client.SignInAsync();
