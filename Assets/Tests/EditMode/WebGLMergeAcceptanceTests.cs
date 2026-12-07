@@ -100,10 +100,11 @@ namespace DoomScroller.Tests.EditMode
 
         // Criterion: ServerSession selects the offline client for WebGL and keeps ServerClient for iOS.
         [Test]
-        public void ServerSession_SelectsLocalClientOnlyForWebGlOrOfflineDefine()
+        public void ServerSession_SelectsLocalClientOnlyForOfflineDefine()
         {
             var text = ReadProjectFile("Assets/Scripts/Network/ServerSession.cs");
-            StringAssert.Contains("#if UNITY_WEBGL || DOOMSCROLLER_OFFLINE", text);
+            StringAssert.Contains("#if DOOMSCROLLER_OFFLINE", text);
+            StringAssert.DoesNotContain("UNITY_WEBGL", text);
             StringAssert.Contains("ServerClient.CreateDefault()", text);
         }
 

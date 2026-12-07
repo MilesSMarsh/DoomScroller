@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using System.Threading.Tasks;
+using UnityEngine;
 using UnityEngine.Networking;
 
 namespace DoomScroller.Network
@@ -23,9 +24,16 @@ namespace DoomScroller.Network
                 req.timeout = Math.Max(1, (int)timeout.TotalSeconds);
 
                 var op = req.SendWebRequest();
-                var tcs = new TaskCompletionSource<bool>();
-                op.completed += _ => tcs.TrySetResult(true);
-                await tcs.Task;
+                // Poll once per frame (single-threaded safe on WebGL; no Task.Delay/threads). The
+                // frame-time check ends a hung request even where the browser ignores req.timeout.
+                var start = Time.realtimeSinceStartupAsDouble;
+                var limit = Math.Max(1, timeout.TotalSeconds) + 2;
+                while (!op.isDone)
+                {
+                    if (Time.realtimeSinceStartupAsDouble - start > limit) { req.Abort(); break; }
+                    await Task.Yield();
+                }
+                if (!op.isDone) return new ServerResponse(0, null);
 
                 // responseCode is 0 on timeout / connection failure.
                 return new ServerResponse(req.responseCode, req.downloadHandler.text);

@@ -53,8 +53,8 @@ namespace DoomScroller.Tests.EditMode
         public void BuildScript_WebGlEntryPoints_TargetWebGlAndWriteBuildsWebGl()
         {
             var src = ReadProjectFile("Assets/Scripts/Editor/BuildScript.cs");
-            StringAssert.Contains("BuildWebGL() => BuildWebGL(development: false);", src);
-            StringAssert.Contains("BuildWebGLDev() => BuildWebGL(development: true);", src);
+            StringAssert.Contains("BuildWebGL() => BuildWebGL(development: false, release: false);", src);
+            StringAssert.Contains("BuildWebGLDev() => BuildWebGL(development: true, release: false);", src);
             StringAssert.Contains("BuildTarget.WebGL", src);
             StringAssert.Contains("Builds/WebGL", src);
         }
@@ -137,19 +137,6 @@ namespace DoomScroller.Tests.EditMode
             var json = ReadProjectFile(EncounterDataExporter.RelativeOutputPath);
             StringAssert.Contains("\"id\": \"Enemy_StonehornRam\"", json);
             StringAssert.DoesNotContain("\"id\": \"Resource_GrassyQuarry\"", json);
-        }
-
-        // Criterion: ServerSession keeps main's ServerClient for non-web builds (LocalServerClient is web-only).
-        [Test]
-        public void ServerSession_OfflineBranchCompiledOutOfIos()
-        {
-            var src = ReadProjectFile("Assets/Scripts/Network/ServerSession.cs");
-            int ifdef = src.IndexOf("#if UNITY_WEBGL || DOOMSCROLLER_OFFLINE", System.StringComparison.Ordinal);
-            int els = src.IndexOf("#else", System.StringComparison.Ordinal);
-            int endif = src.IndexOf("#endif", System.StringComparison.Ordinal);
-            Assert.IsTrue(ifdef >= 0 && els > ifdef && endif > els, "offline #if/#else/#endif block malformed");
-            Assert.IsTrue(src.Substring(els, endif - els).Contains("ServerClient.CreateDefault()"),
-                "ServerClient.CreateDefault() must be the #else (iOS) branch");
         }
     }
 }

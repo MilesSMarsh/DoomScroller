@@ -30,7 +30,7 @@ Git + Git LFS for binary assets (check `.gitattributes` before adding new types)
 - Play Mode tests: none yet
 - Build (iOS, on the Mac): `tools/build-ios.sh [--release --server-url https://api.fealtygames.net]` (release requires an https URL) exports Xcode project to `Builds/iOS/`;
   then `tools/build-ios-xcode.sh dev|testflight [teamId]` (env `APPLE_TEAM_ID`) — see script headers
-- Offline browser demo (WebGL, itch.io): `tools/build-webgl.sh [--development]` → `Builds/WebGL/` + `Builds/WebGL.zip`; needs the WebGL module; upload steps in script header
+- Browser build (WebGL, itch.io; online like iOS): `tools/build-webgl.sh [--development] [--release --server-url https://api.fealtygames.net] [--offline]` → `Builds/WebGL/` + `Builds/WebGL.zip` (`--offline` = local-profile demo); needs the WebGL module; upload steps in script header
 
 ## Reporting rule
 

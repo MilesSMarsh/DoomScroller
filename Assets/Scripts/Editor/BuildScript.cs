@@ -12,7 +12,9 @@ namespace DoomScroller.Editor
 {
     // Command-line build entry points. Invoked by tools/build-ios.sh / tools/build-webgl.sh via -executeMethod.
     // iOS: exports the Xcode project to Builds/iOS/; tools/build-ios-xcode.sh (on a Mac) builds it.
-    // WebGL: offline browser demo to Builds/WebGL/ (itch.io); no server settings are baked in.
+    // WebGL: online browser build to Builds/WebGL/ (itch.io); -serverUrl bakes the server URL (temp
+    // ServerSettings, as iOS); -offline adds DOOMSCROLLER_OFFLINE for that build only (offline demo).
+    // BuildWebGLRelease / BuildWebGLDev / BuildWebGL differ only in options and URL validation.
     public static class BuildScript
     {
         public const string IosOutputPath = "Builds/iOS";
@@ -27,20 +29,38 @@ namespace DoomScroller.Editor
 
         public static void BuildIosRelease() => BuildIos(development: false);
 
-        public static void BuildWebGL() => BuildWebGL(development: false);
+        public static void BuildWebGL() => BuildWebGL(development: false, release: false);
 
-        public static void BuildWebGLDev() => BuildWebGL(development: true);
+        public static void BuildWebGLDev() => BuildWebGL(development: true, release: false);
 
-        static void BuildWebGL(bool development)
+        // Release: requires an https -serverUrl (the online build must not ship pointing at localhost).
+        public static void BuildWebGLRelease() => BuildWebGL(development: false, release: true);
+
+        public const string OfflineDefine = "DOOMSCROLLER_OFFLINE";
+
+        static void BuildWebGL(bool development, bool release)
         {
             int code;
-            try { code = RunWebGL(development); }
+            try { code = RunWebGL(development, release); }
             catch (Exception e) { Debug.LogError("BUILD FAILED: " + e); code = 1; }
             EditorApplication.Exit(code);
         }
 
-        static int RunWebGL(bool development)
+        // Null = valid. -offline can't be combined with a server URL; release needs https.
+        public static string ValidateWebGlArgs(bool release, bool offline, string url)
         {
+            if (offline && !string.IsNullOrEmpty(url)) return "-offline can't be combined with -serverUrl.";
+            if (release && !offline) return ValidateServerUrl(false, url);
+            return null;
+        }
+
+        static int RunWebGL(bool development, bool release)
+        {
+            var serverUrl = GetArg("-serverUrl");
+            var offline = Array.IndexOf(Environment.GetCommandLineArgs(), "-offline") >= 0;
+            var argError = ValidateWebGlArgs(release, offline, serverUrl);
+            if (argError != null) return Fail(argError);
+
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
                 return Fail("No enabled scenes in EditorBuildSettings.");
@@ -52,20 +72,37 @@ namespace DoomScroller.Editor
             if (Directory.Exists(output)) Directory.Delete(output, true);
             Directory.CreateDirectory(output);
 
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            var target = NamedBuildTarget.WebGL;
+            var oldDefines = PlayerSettings.GetScriptingDefineSymbols(target);
+            var createdSettings = false;
+            try
             {
-                scenes = scenes,
-                locationPathName = output,
-                target = BuildTarget.WebGL,
-                options = development ? BuildOptions.Development : BuildOptions.None,
-            });
+                if (offline)
+                    PlayerSettings.SetScriptingDefineSymbols(target, oldDefines + (oldDefines.Length > 0 ? ";" : "") + OfflineDefine);
+                if (!string.IsNullOrEmpty(serverUrl))
+                    createdSettings = WriteTempServerSettings(serverUrl);
 
-            if (report.summary.result != BuildResult.Succeeded)
-                return Fail($"Build {report.summary.result}: {report.summary.totalErrors} error(s).");
-            if (!File.Exists(Path.Combine(output, "index.html")))
-                return Fail("index.html missing from " + output);
-            Debug.Log($"BUILD SUCCEEDED: {output} ({(development ? "development" : "release")}, offline)");
-            return 0;
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = output,
+                    target = BuildTarget.WebGL,
+                    options = development ? BuildOptions.Development : BuildOptions.None,
+                });
+
+                if (report.summary.result != BuildResult.Succeeded)
+                    return Fail($"Build {report.summary.result}: {report.summary.totalErrors} error(s).");
+                if (!File.Exists(Path.Combine(output, "index.html")))
+                    return Fail("index.html missing from " + output);
+                Debug.Log($"BUILD SUCCEEDED: {output} ({(development ? "development" : "release")}, " +
+                          $"{(offline ? "offline" : "server=" + (string.IsNullOrEmpty(serverUrl) ? "default" : serverUrl))})");
+                return 0;
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, oldDefines);
+                if (createdSettings) DeleteTempServerSettings();
+            }
         }
 
         // Values already committed in ProjectSettings; only written when they differ.
