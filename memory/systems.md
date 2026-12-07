@@ -254,6 +254,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Elastic IP, Postgres on the same box. New-experience AWS account on the free credits
   plan (no spend limit until a paid plan; credits at settings.aws.com → Billing). Only
   80/443 public; SSH restricted to Miles's IPv4 /32.
+- CORS: browsers may call the API only from `CORS_ALLOWED_ORIGINS` (prod default: itch.io
+  origins; ASP.NET Core policy in `Program.cs`, tests in `CorsTests.cs`). Live and verified.
 - Combat: no manual ability casting, no mid-fight Revive prompt. Abilities auto-cast; a
   carried Revive auto-fires when `AutoConsumeRevivePotions` is on, until the per-card
   armed toggle exists.

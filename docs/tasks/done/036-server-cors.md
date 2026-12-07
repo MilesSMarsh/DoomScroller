@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#technical-strategy, #semester-scope (Must 3: backend and persistence)
 **Depends on:** none
 
