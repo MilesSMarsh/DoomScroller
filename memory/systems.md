@@ -116,6 +116,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Key files: `Feed/FeedController.cs`, `Feed/FeedDrawRules.cs`, `Feed/FeedCardView.cs`,
   `Feed/MaxHealthChangeTracker.cs`,
   `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
+- Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
+  leave the feed stuck between cards in the browser build.
 - Gap: no regions, difficulty ranges, swipe pressure, streak penalty, swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
@@ -230,7 +232,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Server time = device UTC, so time-away regen is credited by `PlayerHealth` from
   `healthLastRegenUtcTicks` on the device clock. `CommitFightAsync` answers 400, so feed
   fights take the device fallback (local defeat penalty); pending is always empty; the
-  connection-lost screen never appears. Clearing site data starts a new game. Key files:
+  connection-lost screen never appears. Clearing site data starts a new game. (037 will
+  switch WebGL to the live server.) Key files:
   `Network/LocalServerClient.cs`, `Network/ILocalProfileStore.cs`,
   `Network/PlayerPrefsLocalProfileStore.cs`, `Network/ServerSession.cs`.
 - Gap: server doesn't own dungeon state or daily reset. No loading overlay: input isn't blocked while the first load is in flight.
@@ -370,7 +373,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `tools/build-ios-xcode.sh dev|testflight [teamId]` (env `APPLE_TEAM_ID`) builds a
   dev-signed app or archives an .ipa into `Builds/iOS-out/`. Dev build and a prod
   TestFlight build verified on an iPhone (offline overlay, progress kept across force-quit).
-- Offline browser demo (itch.io, `webgl-offline` branch): `tools/build-webgl.sh
+- Offline browser demo (itch.io): `tools/build-webgl.sh
   [--development]` runs `BuildScript.BuildWebGL` / `BuildWebGLDev` headless →
   `Builds/WebGL/` + `Builds/WebGL.zip` (git-ignored). Template
   `Assets/WebGLTemplates/DoomScrollerFit` fits the 9:16 canvas to the window; Gzip +
@@ -378,7 +381,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   No server: uses 028's `LocalServerClient` (`UNITY_WEBGL`), saves in browser storage
   (a re-upload may reset them). itch.io upload steps in the script header; README has a
   "Play in your browser" section (itch link placeholder). Build, local serve, itch play
-  and phone touch verified by Miles.
+  and phone touch verified by Miles; the merged build still runs offline and the iOS dev
+  build still signs in to the live server.
+- Gap: the WebGL build is still offline-only; 037 points it at the live server.
 - `ResourcesNamingTests` guards asset names, GUIDs, identity fields and dangling GUID
   references in authored content (`Resources/**/*.asset`, scenes, prefabs).
 - Gap: `Assets/Settings/Renderer2D.asset` holds 7 dangling URP probe-volume debug GUIDs
