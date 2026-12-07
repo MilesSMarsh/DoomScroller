@@ -261,6 +261,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   armed toggle exists.
 - Authority: server owns fights, seeds, HP loss, Revive use and the regen clock; client
   owns rewards, shops and crafting (see Gap above).
+- Built (server, NOT deployed yet: ships with 039/040): accounts — `POST /auth/register`/`/auth/login` (username+password, PBKDF2, `accounts` table via `004_accounts.sql`), rate limits (per IP, per username failed logins → 429); `/auth/anonymous` only when `AUTH_ALLOW_ANONYMOUS` (false in prod compose). `Server/src/DoomScroller.Server/Accounts.cs`, tests `AccountTests.cs`.
 - Built (server): `GET /health` (version, UTC time, DB reachable); `POST /auth/anonymous`
   (install id -> player id in Postgres `players`, nullable platform columns reserved for
   later linking) issuing a JWT signed with `JWT_SIGNING_KEY`; every other endpoint needs
