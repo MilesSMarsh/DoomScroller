@@ -5,10 +5,12 @@ Runs the crew defined in .claude/agents/ as a pipeline, one headless Claude Code
 call per agent (`claude -p --agent <name>`), handing each agent's output to the next:
 
     producer  -> writes a task spec in docs/tasks/ and names the building agent
-    builder   -> gameplay-engineer / ui-engineer / content-designer builds it
+    builder   -> the spec's **Owner:** builds it (gameplay-engineer, backend-engineer, ...)
     qa-tester -> writes + runs EditMode tests, reports PASS or FAIL
        FAIL   -> report goes back to the SAME builder session (keeps context);
                  after MAX_QA_ROUNDS failed rounds, escalate to Miles
+    QA specs  -> (Owner: qa-tester) qa-tester does the work once; FAIL escalates to
+                 Miles straight away, since the fixes belong to other specs' owners
     (Miles reviews and commits)
     producer  -> post-merge: updates memory/, moves the spec to docs/tasks/done/
 
@@ -38,9 +40,15 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNS_DIR = ROOT / "docs" / "crew-runs"
 BUILDERS = {"gameplay-engineer", "ui-engineer", "content-designer", "backend-engineer",
             "ui-stylist", "release-engineer"}
+QA_OWNER = "qa-tester"
 MAX_QA_ROUNDS = 2  # .claude/rules/agent-workflow.md: escalate after two failed rounds
 
 FIVE_LINE = "Report in the five-line format from CLAUDE.md."
+QA_RESULT_RULES = (
+    "RESULT is FAIL only for a criterion you checked and found broken. A check you "
+    "couldn't run here (tool not installed, needs a device, the live server or Miles) "
+    "is not a failure: list it as unverified or as a `- [ ] (manual, Miles)` item."
+)
 UNITY_NOTE = (
     "If the Unity Editor has the project open, run tests through Unity MCP and "
     "afterwards make sure Assets/Scenes/SampleScene.unity is still the open scene."
@@ -153,14 +161,33 @@ def plan(crew: Crew, request: str) -> tuple[str, str]:
 
 
 def builder_for(spec: str) -> str:
+    """The spec's **Owner:** (first agent named there); qa-tester for QA specs."""
     text = (ROOT / spec).read_text() if (ROOT / spec).is_file() else ""
-    owner = re.search(r"\*\*Owner:\*\*\s*`?([a-z-]+)", text)
-    if owner and owner.group(1) in BUILDERS:
-        return owner.group(1)
-    for name in BUILDERS:
-        if re.search(rf"\b{name}\b", text):
-            return name
+    owner = re.search(r"\*\*Owner:\*\*\s*(.+)", text)
+    if owner:
+        for name in re.findall(r"[a-z]+(?:-[a-z]+)+", owner.group(1)):
+            if name in BUILDERS or name == QA_OWNER:
+                return name
     return "gameplay-engineer"
+
+
+def qa_only(crew: Crew, spec: str) -> bool:
+    """A QA spec: the qa-tester does the work itself; failures go to Miles, not a builder."""
+    if not crew.dry_run:
+        set_spec_status(spec, "in-progress")
+        write_state(spec=spec, outcome=None)
+    report, _ = crew.call(QA_OWNER, (
+        f"Do the QA task in {spec}: verify its acceptance criteria, add EditMode tests for "
+        f"uncovered ones, run the full suite. {QA_RESULT_RULES} {UNITY_NOTE} {FIVE_LINE} "
+        "Then end with exactly one line: RESULT: PASS or RESULT: FAIL"
+    ))
+    passed = crew.dry_run or (tag(report, "RESULT") or "").upper() == "PASS"
+    print(f"\n>>> QA {'passed' if passed else 'found failures; escalating to Miles (fixes belong to the owning specs)'}."
+          + ("" if passed else f" See {crew.run_dir}."))
+    if not crew.dry_run:
+        set_spec_status(spec, "review")
+        write_state(running=False, outcome="qa-passed" if passed else "escalated")
+    return passed
 
 
 def build_and_verify(crew: Crew, spec: str, builder: str) -> bool:
@@ -175,7 +202,7 @@ def build_and_verify(crew: Crew, spec: str, builder: str) -> bool:
     for qa_round in range(1, MAX_QA_ROUNDS + 1):
         qa_report, _ = crew.call("qa-tester", (
             f"Verify {spec} against its acceptance criteria. Add EditMode tests for "
-            f"uncovered criteria, then run the full suite. {UNITY_NOTE} {FIVE_LINE} "
+            f"uncovered criteria, then run the full suite. {QA_RESULT_RULES} {UNITY_NOTE} {FIVE_LINE} "
             "Then end with exactly one line: RESULT: PASS or RESULT: FAIL"
         ))
         result = (tag(qa_report, "RESULT") or "").upper()
@@ -189,8 +216,9 @@ def build_and_verify(crew: Crew, spec: str, builder: str) -> bool:
             break
         print(f"\n>>> QA failed (round {qa_round}); sending the report back to {builder}.")
         _, build_session = crew.call(builder, (
-            f"QA found failures on {spec}. Fix the game code (not the tests, unless a test "
-            f"is wrong; say so if it is). QA report:\n\n{qa_report}\n\n{FIVE_LINE}"
+            f"QA found failures on {spec}. Fix your work (not the tests, unless a test "
+            f"is wrong; say so if it is). If a failure is outside what you may change, say "
+            f"which agent owns it instead of guessing. QA report:\n\n{qa_report}\n\n{FIVE_LINE}"
         ), resume=build_session)
 
     print(f"\n>>> QA failed {MAX_QA_ROUNDS} rounds; escalating to Miles. See {crew.run_dir}.")
@@ -244,7 +272,7 @@ def main() -> int:
                 print("Stopped before building. Edit the spec and rerun with --spec.")
                 return 0
 
-        passed = build_and_verify(crew, spec, builder)
+        passed = qa_only(crew, spec) if builder == QA_OWNER else build_and_verify(crew, spec, builder)
         if passed:
             print(f"\nReady for Miles' review. After merging: tools/crew/run_crew.py --post-merge {spec}")
         return 0 if passed else 1
