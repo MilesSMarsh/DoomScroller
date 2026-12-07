@@ -84,7 +84,21 @@ public partial class Program
         builder.Services.AddSingleton(ProfileOptions.From(builder.Configuration));
         builder.Services.AddSingleton(TimeProvider.System);
 
+        // Browser (WebGL) builds: origins from CORS_ALLOWED_ORIGINS (comma-separated, "https://*.example"
+        // allows subdomains). Unset/empty = no cross-origin access; native iOS requests send no Origin.
+        var origins = (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+        {
+            if (origins.Length == 0) { p.SetIsOriginAllowed(_ => false); return; }
+            p.WithOrigins(origins).SetIsOriginAllowedToAllowWildcardSubdomains()
+             .WithMethods("GET", "POST", "PUT", "OPTIONS")
+             .WithHeaders("Authorization", "Content-Type")
+             .SetPreflightMaxAge(TimeSpan.FromHours(1));
+        }));
+
         var app = builder.Build();
+        app.UseCors(); // before token auth so preflights (no token) are answered, not 401'd
         app.UseTokenAuth(tokens);
 
         app.MapPost("/auth/anonymous", async (AnonymousAuthRequest req, IServiceProvider sp, CancellationToken ct) =>

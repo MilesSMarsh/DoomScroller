@@ -39,6 +39,7 @@ services:
       PORT: "8080"
       RUN_MIGRATIONS: "true"
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in Server/.env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS-https://html-classic.itch.zone,https://*.itch.zone,https://*.itch.io}
       DB_CONNECTION: Host=postgres;Database=${POSTGRES_DB:-doomscroller};Username=${POSTGRES_USER:-doomscroller};Password=${POSTGRES_PASSWORD}
     logging: *logging
 

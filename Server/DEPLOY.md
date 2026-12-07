@@ -112,6 +112,13 @@ tools/server-restore.sh /var/backups/doomscroller/<file>.dump
 ```
 This stops the server, restores, restarts, and checks `/health`. Last resort: create a volume from an EBS snapshot and attach it to a new instance (EC2 -> Snapshots -> Create volume), then repeat Part 3 onward.
 
+## Browser (WebGL) access: CORS_ALLOWED_ORIGINS
+
+`CORS_ALLOWED_ORIGINS` in `Server/.env` (comma-separated; `https://*.example` allows subdomains) lists the web origins that may call the API. If it is unset the prod compose file defaults to `https://html-classic.itch.zone,https://*.itch.zone,https://*.itch.io`; set it empty for no cross-origin access. iOS is unaffected. Changing it needs `docker compose -f docker-compose.prod.yml up -d --force-recreate server`. Check after a deploy:
+```
+curl -i -X OPTIONS https://api.fealtygames.net/profile -H 'Origin: https://html-classic.itch.zone' -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type'
+```
+
 ## Rotating JWT_SIGNING_KEY
 
 This signs every player out; they sign in again automatically by install id.
