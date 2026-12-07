@@ -222,9 +222,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Key files: `Inventory/ProfileSync.cs`, `Inventory/ProfileController.cs`,
   `Progression/SaveData.cs`, `Progression/SaveSystem.cs`, `UI/ConnectionLostView.cs`,
   `UI/ConnectionLostModel.cs`.
-- Offline mode (browser build): `ServerSession` uses `Network/LocalServerClient` instead
-  of `ServerClient` when `UNITY_WEBGL` or the `DOOMSCROLLER_OFFLINE` define is set (logs
-  `[Server] Offline mode: local profile`); iOS keeps the server. Player id `"local"`;
+- Offline mode (`build-webgl.sh --offline` only): `ServerSession.CreateClient` uses
+  `Network/LocalServerClient` instead of `ServerClient` only when the `DOOMSCROLLER_OFFLINE`
+  define is set (logs `[Server] Offline mode: local profile`); every other build (iOS,
+  WebGL, Editor) uses the server. Player id `"local"`;
   the profile JSON and revision sit behind `ILocalProfileStore`
   (`PlayerPrefsLocalProfileStore`, own keys, `PlayerPrefs.Save()` on every write so the
   browser keeps it). Load/save always answer 200 (save never 409s; a write that throws
@@ -381,12 +382,16 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `Builds/WebGL/` + `Builds/WebGL.zip` (git-ignored). Template
   `Assets/WebGLTemplates/DoomScrollerFit` fits the 9:16 canvas to the window; Gzip +
   decompression fallback, data caching, no threads. Release build has no Debug panel.
-  No server: uses 028's `LocalServerClient` (`UNITY_WEBGL`), saves in browser storage
-  (a re-upload may reset them). itch.io upload steps in the script header; README has a
+  Online by default like iOS: `--release --server-url <https>` writes a temp
+  `Resources/ServerSettings.asset` for the build only (`--release` without https and
+  `--offline` with a URL exit 64); `--offline` adds `DOOMSCROLLER_OFFLINE` for that build
+  only (browser-storage saves). `UnityWebRequestTransport` polls per frame (`Task.Yield`)
+  and aborts after timeout+2 s, so it works on WebGL's single thread. Unity edits
+  `ProjectSettings.asset`/`UnityConnectSettings.asset` during WebGL builds: revert them. itch.io upload steps in the script header; README has a
   "Play in your browser" section (itch link placeholder). Build, local serve, itch play
   and phone touch verified by Miles; the merged build still runs offline and the iOS dev
   build still signs in to the live server.
-- Gap: the WebGL build is still offline-only; 037 points it at the live server.
+- Gap: the online web build isn't verified on itch.io yet (manual, after the 038–040 deploy).
 - `ResourcesNamingTests` guards asset names, GUIDs, identity fields and dangling GUID
   references in authored content (`Resources/**/*.asset`, scenes, prefabs).
 - Gap: `Assets/Settings/Renderer2D.asset` holds 7 dangling URP probe-volume debug GUIDs

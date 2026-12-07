@@ -2,7 +2,7 @@
 
 **Owner:** release-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#technical-strategy, #persistence-and-save-rules, #semester-scope (Must 3)
 **Depends on:** 035, 036
 
