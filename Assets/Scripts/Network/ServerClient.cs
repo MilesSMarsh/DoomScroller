@@ -7,8 +7,8 @@ namespace DoomScroller.Network
 {
     public class ServerClient : IServerClient
     {
-        [Serializable] class SignInRequest { public string installId; }
-        [Serializable] class SignInResponse { public string playerId; public string token; }
+        [Serializable] class AuthRequest { public string username; public string password; }
+        [Serializable] class AuthResponse { public string playerId; public string token; public string username; }
 
         readonly IServerTransport transport;
         readonly IServerCredentialStore store;
@@ -24,33 +24,59 @@ namespace DoomScroller.Network
         }
 
         public bool IsSignedIn => !string.IsNullOrEmpty(store.Token);
-        public string PlayerId => store.PlayerId;
+        public string PlayerId => IsSignedIn ? store.PlayerId : null;
+        public string Username => IsSignedIn ? store.Username : null;
 
-        public async Task<bool> SignInAsync()
+        public event Action LoginRequired;
+
+        public Task<AuthResult> RegisterAsync(string username, string password) => AuthAsync("/auth/register", username, password);
+        public Task<AuthResult> LoginAsync(string username, string password) => AuthAsync("/auth/login", username, password);
+
+        async Task<AuthResult> AuthAsync(string path, string username, string password)
         {
-            if (string.IsNullOrEmpty(store.InstallId)) store.InstallId = Guid.NewGuid().ToString();
-            var body = JsonUtility.ToJson(new SignInRequest { installId = store.InstallId });
-            var res = await transport.SendAsync("POST", baseUrl + "/auth/anonymous", body, null, timeout);
-            if (!res.Ok) return false;
-            SignInResponse parsed;
-            try { parsed = JsonUtility.FromJson<SignInResponse>(res.Body); }
-            catch (ArgumentException) { return false; }
-            if (parsed == null || string.IsNullOrEmpty(parsed.token)) return false;
+            var body = JsonUtility.ToJson(new AuthRequest { username = username, password = password });
+            var res = await transport.SendAsync("POST", baseUrl + path, body, null, timeout);
+            switch (res.Status)
+            {
+                case 409: return new AuthResult(AuthError.Taken);
+                case 400: return new AuthResult(AuthError.Invalid);
+                case 401: return new AuthResult(AuthError.WrongCredentials);
+                case 429: return new AuthResult(AuthError.RateLimited);
+            }
+            if (!res.Ok) return new AuthResult(AuthError.Offline);
+            AuthResponse parsed;
+            try { parsed = JsonUtility.FromJson<AuthResponse>(res.Body); }
+            catch (ArgumentException) { return new AuthResult(AuthError.Offline); }
+            if (parsed == null || string.IsNullOrEmpty(parsed.token)) return new AuthResult(AuthError.Offline);
+            var name = string.IsNullOrEmpty(parsed.username) ? username : parsed.username;
             store.Token = parsed.token;
             store.PlayerId = parsed.playerId;
-            return true;
+            store.Username = name;
+            return new AuthResult(AuthError.None, parsed.playerId, name);
+        }
+
+        public void Logout()
+        {
+            store.Token = null;
+            store.PlayerId = null;
+            store.Username = null;
         }
 
         public async Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null)
         {
-            if (!IsSignedIn && !await SignInAsync()) return new ServerResponse(0, null);
+            if (!IsSignedIn)
+            {
+                LoginRequired?.Invoke();
+                return new ServerResponse(401, null);
+            }
             var res = await transport.SendAsync(method, baseUrl + path, jsonBody, store.Token, timeout);
-            if (res.Status != 401) return res;
-
-            // Token rejected: one re-sign-in and one retry, then give up.
-            store.Token = null;
-            if (!await SignInAsync()) return res;
-            return await transport.SendAsync(method, baseUrl + path, jsonBody, store.Token, timeout);
+            if (res.Status == 401)
+            {
+                // Token rejected (expired or invalid): no silent retry, the player logs in again.
+                store.Token = null;
+                LoginRequired?.Invoke();
+            }
+            return res;
         }
 
         [Serializable]

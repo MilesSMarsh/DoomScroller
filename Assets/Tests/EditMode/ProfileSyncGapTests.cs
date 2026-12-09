@@ -23,7 +23,6 @@ namespace DoomScroller.Tests.EditMode
             public readonly List<int> SaveRevisions = new List<int>();
             public int Loads, Saves;
 
-            public Task<bool> SignInAsync() { IsSignedIn = true; return Task.FromResult(true); }
             public Task<ServerResponse> SendAsync(string m, string p, string b = null) =>
                 Task.FromResult(new ServerResponse(200, "{}"));
             public Task<ProfileResponse> LoadProfileAsync() { Loads++; return Task.FromResult(Load()); }

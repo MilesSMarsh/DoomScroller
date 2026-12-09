@@ -4,7 +4,7 @@ using DoomScroller.Network;
 
 namespace DoomScroller.Inventory
 {
-    public enum ProfileLoadOutcome { Failed, New, Existing }
+    public enum ProfileLoadOutcome { Failed, New, Existing, LoginRequired }
 
     // Plain C# load/save protocol between the game and the server profile. Debounced
     // saves: RequestSave marks dirty, Pump (called each frame) sends once the debounce
@@ -32,6 +32,10 @@ namespace DoomScroller.Inventory
 
         public event Action ConnectionLost;
 
+        // No token, or the server answered 401: the player must log in. Syncing halts without
+        // ConnectionLost; unsaved changes are kept.
+        public event Action LoginRequired;
+
         // Raised after a successful save (isReload false: only server-owned fields such
         // as current max HP need applying) or after a 409 forced a reload (isReload
         // true: the whole profile changed server-side and must be applied).
@@ -49,12 +53,17 @@ namespace DoomScroller.Inventory
         {
             try
             {
-                if (!_client.IsSignedIn && !await _client.SignInAsync())
+                if (!_client.IsSignedIn)
                 {
-                    return Fail();
+                    return NeedLogin();
                 }
 
                 var response = await _client.LoadProfileAsync();
+                if (response.Status == 401)
+                {
+                    return NeedLogin();
+                }
+
                 if (!response.Ok || (!response.IsNew && string.IsNullOrEmpty(response.Json)))
                 {
                     return Fail();
@@ -119,7 +128,36 @@ namespace DoomScroller.Inventory
             _ = SaveAsync();
         }
 
-        private async Task SaveAsync()
+        // Saves now and waits for it (logout). False when the changes could not be saved; that
+        // does not halt syncing or raise ConnectionLost, so the caller can report it itself.
+        public async Task<bool> FlushAsync()
+        {
+            if (!IsLoaded)
+            {
+                return !_dirty;
+            }
+
+            while (_inFlight)
+            {
+                await Task.Yield();
+            }
+
+            if (_dirty && !_halted)
+            {
+                await SaveAsync(true);
+            }
+
+            return !_dirty;
+        }
+
+        // Drops unsaved changes (a different account is about to load).
+        public void DiscardPending()
+        {
+            _dirty = false;
+            _flushPending = false;
+        }
+
+        private async Task SaveAsync(bool quiet = false)
         {
             _inFlight = true;
             _dirty = false;
@@ -128,6 +166,13 @@ namespace DoomScroller.Inventory
                 var json = _captureJson();
                 var response = await _client.SaveProfileAsync(json, _revision);
                 SaveCount++;
+                if (response.Status == 401)
+                {
+                    _dirty = true;
+                    NeedLogin();
+                    return;
+                }
+
                 if (response.Ok)
                 {
                     _revision = response.Revision;
@@ -140,7 +185,7 @@ namespace DoomScroller.Inventory
                     if (!reloaded.Ok || string.IsNullOrEmpty(reloaded.Json))
                     {
                         _dirty = true;
-                        Fail();
+                        Fail(quiet);
                         return;
                     }
 
@@ -151,7 +196,7 @@ namespace DoomScroller.Inventory
                 else
                 {
                     _dirty = true;
-                    Fail();
+                    Fail(quiet);
                     return;
                 }
             }
@@ -159,7 +204,7 @@ namespace DoomScroller.Inventory
             {
                 UnityEngine.Debug.LogWarning("[ProfileSync] Save failed: " + e);
                 _dirty = true;
-                Fail();
+                Fail(quiet);
                 return;
             }
             finally
@@ -174,8 +219,21 @@ namespace DoomScroller.Inventory
             }
         }
 
-        private ProfileLoadOutcome Fail()
+        private ProfileLoadOutcome NeedLogin()
         {
+            _halted = true;
+            UnityEngine.Debug.Log("[ProfileSync] Login required.");
+            LoginRequired?.Invoke();
+            return ProfileLoadOutcome.LoginRequired;
+        }
+
+        private ProfileLoadOutcome Fail(bool quiet = false)
+        {
+            if (quiet)
+            {
+                return ProfileLoadOutcome.Failed;
+            }
+
             _halted = true;
             UnityEngine.Debug.LogWarning("[ProfileSync] Connection lost.");
             ConnectionLost?.Invoke();

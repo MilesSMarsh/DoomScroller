@@ -24,7 +24,6 @@ namespace DoomScroller.Tests.EditMode
             public Func<string, int, ProfileResponse> Save = (json, rev) => new ProfileResponse(200, false, json, rev + 1, null);
             public readonly List<string> SaveJsons = new List<string>();
 
-            public Task<bool> SignInAsync() => Task.FromResult(true);
 
             public Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null) =>
                 Task.FromResult(new ServerResponse(200, "{}"));

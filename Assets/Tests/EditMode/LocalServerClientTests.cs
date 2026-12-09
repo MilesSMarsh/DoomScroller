@@ -38,9 +38,9 @@ namespace DoomScroller.Tests.EditMode
             JsonUtility.ToJson(new SaveData { healthTrueMax = 100, healthCurrentMax = currentMax });
 
         [Test]
-        public void SignIn_IsAlwaysTrue()
+        public void LocalClient_IsAlwaysLoggedInAsLocal()
         {
-            Assert.IsTrue(_client.SignInAsync().Result);
+            Assert.AreEqual("local", _client.Username);
             Assert.IsTrue(_client.IsSignedIn);
             Assert.AreEqual("local", _client.PlayerId);
         }

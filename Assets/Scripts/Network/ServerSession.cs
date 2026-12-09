@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace DoomScroller.Network
 {
-    // Creates the shared client at startup and signs in once, so every later request is
-    // authenticated. Runs without a scene object (RuntimeInitializeOnLoadMethod).
+    // Creates the shared client at startup. A stored token is used as is; with none the
+    // player must register or log in (ProfileController raises the login-required state). Runs without a scene object (RuntimeInitializeOnLoadMethod).
     public static class ServerSession
     {
         public static IServerClient Client { get; private set; }
@@ -20,17 +20,11 @@ namespace DoomScroller.Network
             offline ? new LocalServerClient(new PlayerPrefsLocalProfileStore()) : ServerClient.CreateDefault();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static async void Start()
+        static void Start()
         {
             Client = CreateClient(OfflineBuild);
             if (OfflineBuild) Debug.Log("[Server] Offline mode: local profile");
-            try
-            {
-                bool ok = await Client.SignInAsync();
-                if (ok) Debug.Log($"[Server] Signed in as player {Client.PlayerId}");
-                else Debug.LogWarning("[Server] Sign-in failed (is the dev server running?)");
-            }
-            catch (System.Exception e) { Debug.LogWarning("[Server] Sign-in error: " + e.Message); }
+            Debug.Log(Client.IsSignedIn ? $"[Server] Stored login for player {Client.PlayerId}" : "[Server] Login required");
         }
     }
 }

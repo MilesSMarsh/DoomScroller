@@ -18,12 +18,27 @@ namespace DoomScroller.Network
         Task<ServerResponse> SendAsync(string method, string url, string jsonBody, string bearerToken, TimeSpan timeout);
     }
 
-    // Device-local storage for the install id and token.
+    // Device-local storage for the install id, token, player id and username. The password
+    // is never stored.
     public interface IServerCredentialStore
     {
         string InstallId { get; set; }
         string Token { get; set; }
         string PlayerId { get; set; }
+        string Username { get; set; }
+    }
+
+    // Why register/login did not succeed. Offline = no response or an unexpected server error.
+    public enum AuthError { None, Taken, Invalid, WrongCredentials, RateLimited, Offline }
+
+    public readonly struct AuthResult
+    {
+        public readonly AuthError Error;
+        public readonly string PlayerId;
+        public readonly string Username;
+        public AuthResult(AuthError error, string playerId = null, string username = null)
+        { Error = error; PlayerId = playerId; Username = username; }
+        public bool Ok => Error == AuthError.None;
     }
 
     // Result of LoadProfile/SaveProfile. Json is the SaveData JSON (null when IsNew or on failure).
@@ -67,10 +82,26 @@ namespace DoomScroller.Network
 
     public interface IServerClient
     {
+        // True while a token is held. There is no anonymous sign-in: the player registers or logs in.
         bool IsSignedIn { get; }
         string PlayerId { get; }
-        Task<bool> SignInAsync();
-        // Authenticated request. On 401, signs in once more and retries once, then fails cleanly.
+        // Null when logged out.
+        string Username => null;
+
+        // Raised when a call needs a login: no token, or the server answered 401 (the token is
+        // cleared first). Not raised for network failures.
+        event Action LoginRequired { add { } remove { } }
+
+        // POST /auth/register and /auth/login. On success the token, player id and username are stored.
+        Task<AuthResult> RegisterAsync(string username, string password) =>
+            Task.FromResult(new AuthResult(AuthError.Offline));
+        Task<AuthResult> LoginAsync(string username, string password) =>
+            Task.FromResult(new AuthResult(AuthError.Offline));
+        // Forgets the token, player id and username. Flushing unsaved progress is the caller's job.
+        void Logout() { }
+
+        // Authenticated request. Without a token, or on 401, the token is cleared, LoginRequired
+        // is raised and the 401 is returned (no request is sent in the no-token case).
         Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null);
         // GET /profile. IsNew = first sign-in, no stored profile yet.
         Task<ProfileResponse> LoadProfileAsync();

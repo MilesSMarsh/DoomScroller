@@ -14,6 +14,7 @@ namespace DoomScroller.Tests.EditMode
             public string InstallId { get; set; }
             public string Token { get; set; }
             public string PlayerId { get; set; }
+            public string Username { get; set; }
         }
 
         class FakeTransport : IServerTransport
@@ -27,27 +28,82 @@ namespace DoomScroller.Tests.EditMode
             }
         }
 
-        static int signIns;
-        static ServerResponse SignInOk() =>
-            new ServerResponse(200, "{\"playerId\":\"p1\",\"token\":\"tok" + (++signIns) + "\"}");
+        static ServerResponse AuthOk(string player = "p1", string token = "tok", string user = "Miles") =>
+            new ServerResponse(200, "{\"playerId\":\"" + player + "\",\"token\":\"" + token + "\",\"username\":\"" + user + "\"}");
 
         static ServerClient Make(IServerTransport t, FakeStore s) =>
             new ServerClient(t, s, "http://x/", TimeSpan.FromSeconds(1));
 
         [Test]
-        public void SignIn_CreatesInstallIdOnce_AndStoresToken()
+        public void Login_PostsCredentials_AndStoresTokenPlayerAndUsername_NotPassword()
         {
-            var store = new FakeStore();
-            var t = new FakeTransport { Handler = (u, k) => SignInOk() };
+            var store = new FakeStore { InstallId = "install-1" };
+            string method = null, url = null, body = null;
+            var t = new CapturingTransport { Handler = (m, u, b) => { method = m; url = u; body = b; return AuthOk(); } };
             var c = Make(t, store);
-            Assert.IsTrue(c.SignInAsync().Result);
-            var install = store.InstallId;
-            Assert.IsNotEmpty(install);
-            Assert.IsTrue(c.SignInAsync().Result);
-            Assert.AreEqual(install, store.InstallId);
+            var r = c.LoginAsync("Miles", "hunter2hunter2").Result;
+            Assert.IsTrue(r.Ok);
+            Assert.AreEqual("POST", method);
+            Assert.AreEqual("http://x/auth/login", url);
+            StringAssert.Contains("\"username\":\"Miles\"", body);
+            StringAssert.Contains("\"password\":\"hunter2hunter2\"", body);
+            Assert.AreEqual("tok", store.Token);
+            Assert.AreEqual("p1", store.PlayerId);
+            Assert.AreEqual("Miles", store.Username);
+            Assert.AreEqual("install-1", store.InstallId, "install id is left alone");
             Assert.IsTrue(c.IsSignedIn);
             Assert.AreEqual("p1", c.PlayerId);
-            Assert.AreEqual("http://x/auth/anonymous", t.Calls[0].url);
+            Assert.AreEqual("Miles", c.Username);
+        }
+
+        [Test]
+        public void Register_PostsToRegister_AndSignsIn()
+        {
+            var store = new FakeStore();
+            var t = new FakeTransport { Handler = (u, k) => AuthOk("p2", "t2", "Neo") };
+            var r = Make(t, store).RegisterAsync("Neo", "password123").Result;
+            Assert.IsTrue(r.Ok);
+            Assert.AreEqual("p2", r.PlayerId);
+            Assert.AreEqual("Neo", r.Username);
+            Assert.AreEqual("http://x/auth/register", t.Calls[0].url);
+            Assert.IsNull(t.Calls[0].token, "no bearer on register");
+        }
+
+        [TestCase(409, AuthError.Taken)]
+        [TestCase(400, AuthError.Invalid)]
+        [TestCase(401, AuthError.WrongCredentials)]
+        [TestCase(429, AuthError.RateLimited)]
+        [TestCase(0, AuthError.Offline)]
+        [TestCase(500, AuthError.Offline)]
+        public void AuthErrors_MapFromStatus_AndStoreNothing(int status, AuthError expected)
+        {
+            var store = new FakeStore();
+            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(status, null) };
+            var c = Make(t, store);
+            Assert.AreEqual(expected, c.LoginAsync("a", "b").Result.Error);
+            Assert.AreEqual(expected, c.RegisterAsync("a", "b").Result.Error);
+            Assert.IsNull(store.Token);
+            Assert.IsFalse(c.IsSignedIn);
+        }
+
+        [Test]
+        public void Auth_OkButUnreadableOrTokenless_IsOffline()
+        {
+            var store = new FakeStore();
+            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(200, "not json {") };
+            Assert.AreEqual(AuthError.Offline, Make(t, store).LoginAsync("a", "b").Result.Error);
+            t.Handler = (u, k) => new ServerResponse(200, "{\"playerId\":\"p1\"}");
+            Assert.AreEqual(AuthError.Offline, Make(t, store).LoginAsync("a", "b").Result.Error);
+            Assert.IsNull(store.Token);
+        }
+
+        [Test]
+        public void FailedLogin_KeepsExistingToken()
+        {
+            var store = new FakeStore { Token = "existing", PlayerId = "p0", Username = "old" };
+            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(401, null) };
+            Make(t, store).LoginAsync("a", "b").Wait();
+            Assert.AreEqual("existing", store.Token);
         }
 
         [Test]
@@ -63,76 +119,51 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Send_Unauthorized_ReSignsInOnce_ThenFailsCleanly()
+        public void Send_Unauthorized_ClearsToken_RaisesLoginRequired_NoAnonymousCall_NoRetry()
         {
-            var store = new FakeStore { Token = "stale" };
-            var t = new FakeTransport
-            {
-                Handler = (u, k) => u.EndsWith("/auth/anonymous") ? SignInOk() : new ServerResponse(401, null)
-            };
-            var res = Make(t, store).SendAsync("GET", "/auth/me").Result;
+            var store = new FakeStore { Token = "stale", PlayerId = "p1", Username = "Miles" };
+            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(401, null) };
+            var c = Make(t, store);
+            int raised = 0;
+            c.LoginRequired += () => raised++;
+            var res = c.SendAsync("GET", "/auth/me").Result;
             Assert.AreEqual(401, res.Status);
-            // request, one sign-in, one retry — no loop
-            Assert.AreEqual(3, t.Calls.Count);
-            Assert.IsTrue(t.Calls[1].url.EndsWith("/auth/anonymous"));
-        }
-
-        [Test]
-        public void Send_Unauthorized_ThenRetrySucceeds()
-        {
-            var store = new FakeStore { Token = "stale" };
-            var t = new FakeTransport
-            {
-                Handler = (u, k) => u.EndsWith("/auth/anonymous") ? SignInOk()
-                    : k == "stale" ? new ServerResponse(401, null) : new ServerResponse(200, "{}")
-            };
-            Assert.IsTrue(Make(t, store).SendAsync("GET", "/auth/me").Result.Ok);
-        }
-
-        [Test]
-        public void Send_WhenSignInFails_ReturnsNoResponse()
-        {
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(0, null) };
-            var res = Make(t, new FakeStore()).SendAsync("GET", "/auth/me").Result;
-            Assert.AreEqual(0, res.Status);
-            Assert.AreEqual(1, t.Calls.Count);
-        }
-
-        [Test]
-        public void Send_WhenSignedOut_SignsInFirst_AndAttachesNewToken()
-        {
-            var store = new FakeStore();
-            var t = new FakeTransport
-            {
-                Handler = (u, k) => u.EndsWith("/auth/anonymous") ? SignInOk() : new ServerResponse(200, "{}")
-            };
-            var res = Make(t, store).SendAsync("GET", "/auth/me").Result;
-            Assert.IsTrue(res.Ok);
-            Assert.AreEqual(2, t.Calls.Count);
-            Assert.IsTrue(t.Calls[0].url.EndsWith("/auth/anonymous"));
-            Assert.IsNull(t.Calls[0].token);
-            Assert.AreEqual(store.Token, t.Calls[1].token);
-            Assert.IsNotEmpty(store.Token);
-        }
-
-        [Test]
-        public void Send_Unauthorized_WhenReSignInFails_FailsCleanlyWith401()
-        {
-            var store = new FakeStore { Token = "stale" };
-            var t = new FakeTransport
-            {
-                Handler = (u, k) => u.EndsWith("/auth/anonymous") ? new ServerResponse(500, null)
-                    : new ServerResponse(401, null)
-            };
-            var res = Make(t, store).SendAsync("GET", "/auth/me").Result;
-            Assert.AreEqual(401, res.Status);
-            // request, one failed sign-in, no retry of the protected request
-            Assert.AreEqual(2, t.Calls.Count);
+            Assert.AreEqual(1, t.Calls.Count, "no re-sign-in, no retry");
+            StringAssert.DoesNotContain("anonymous", t.Calls[0].url);
             Assert.IsNull(store.Token);
+            Assert.IsFalse(c.IsSignedIn);
+            Assert.IsNull(c.Username);
+            Assert.AreEqual(1, raised);
         }
 
         [Test]
-        public void Send_ServerError_DoesNotTriggerReSignIn()
+        public void Send_WithNoToken_SendsNothing_AndRaisesLoginRequired()
+        {
+            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(200, "{}") };
+            var c = Make(t, new FakeStore());
+            int raised = 0;
+            c.LoginRequired += () => raised++;
+            var res = c.SendAsync("GET", "/profile").Result;
+            Assert.AreEqual(401, res.Status);
+            Assert.AreEqual(0, t.Calls.Count);
+            Assert.AreEqual(1, raised);
+        }
+
+        [Test]
+        public void Send_NoResponse_IsStatusZero_KeepsTokenAndDoesNotRaiseLoginRequired()
+        {
+            var store = new FakeStore { Token = "stored" };
+            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(0, null) };
+            var c = Make(t, store);
+            bool raised = false;
+            c.LoginRequired += () => raised = true;
+            Assert.AreEqual(0, c.SendAsync("GET", "/auth/me").Result.Status);
+            Assert.AreEqual("stored", store.Token);
+            Assert.IsFalse(raised);
+        }
+
+        [Test]
+        public void Send_ServerError_KeepsToken()
         {
             var store = new FakeStore { Token = "stored" };
             var t = new FakeTransport { Handler = (u, k) => new ServerResponse(500, null) };
@@ -143,44 +174,26 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SignIn_SendsStoredInstallId_InJsonBody()
+        public void Logout_ClearsTokenPlayerAndUsername_KeepsInstallId()
         {
-            var store = new FakeStore { InstallId = "11111111-2222-3333-4444-555555555555" };
-            string sentBody = null;
-            var t = new BodyCapturingTransport(b => sentBody = b, (u, k) => SignInOk());
-            Assert.IsTrue(Make(t, store).SignInAsync().Result);
-            Assert.IsNotNull(sentBody);
-            StringAssert.Contains("\"installId\":\"11111111-2222-3333-4444-555555555555\"", sentBody);
-            Assert.AreEqual("11111111-2222-3333-4444-555555555555", store.InstallId);
-        }
-
-        [Test]
-        public void SignIn_ResponseWithoutToken_ReturnsFalse_AndStoresNothing()
-        {
-            var store = new FakeStore();
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(200, "{\"playerId\":\"p1\"}") };
-            Assert.IsFalse(Make(t, store).SignInAsync().Result);
+            var store = new FakeStore { InstallId = "i", Token = "t", PlayerId = "p", Username = "u" };
+            var c = Make(new FakeTransport(), store);
+            c.Logout();
             Assert.IsNull(store.Token);
             Assert.IsNull(store.PlayerId);
+            Assert.IsNull(store.Username);
+            Assert.AreEqual("i", store.InstallId);
+            Assert.IsFalse(c.IsSignedIn);
+            Assert.IsNull(c.PlayerId);
         }
 
         [Test]
-        public void SignIn_MalformedBody_ReturnsFalse()
+        public void StoredToken_IsSignedIn_WithStoredPlayerAndUsername()
         {
-            var store = new FakeStore();
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(200, "not json {") };
-            Assert.IsFalse(Make(t, store).SignInAsync().Result);
-            Assert.IsNull(store.Token);
-        }
-
-        [Test]
-        public void SignIn_NonSuccessStatus_ReturnsFalse_AndKeepsExistingToken()
-        {
-            var store = new FakeStore { Token = "existing", PlayerId = "p0" };
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(400, null) };
-            Assert.IsFalse(Make(t, store).SignInAsync().Result);
-            Assert.AreEqual("existing", store.Token);
-            Assert.AreEqual("p0", store.PlayerId);
+            var c = Make(new FakeTransport(), new FakeStore { Token = "t", PlayerId = "p9", Username = "Zed" });
+            Assert.IsTrue(c.IsSignedIn);
+            Assert.AreEqual("p9", c.PlayerId);
+            Assert.AreEqual("Zed", c.Username);
         }
 
         [Test]

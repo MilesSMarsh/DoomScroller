@@ -24,6 +24,7 @@ namespace DoomScroller.Tests.EditMode
             public string InstallId { get; set; }
             public string Token { get; set; }
             public string PlayerId { get; set; }
+            public string Username { get; set; }
         }
 
         class FakeTransport : IServerTransport
@@ -82,9 +83,7 @@ namespace DoomScroller.Tests.EditMode
         {
             var t = new FakeTransport
             {
-                Handler = (m, u, b, k) => u.EndsWith("/auth/anonymous")
-                    ? new ServerResponse(200, "{\"playerId\":\"p1\",\"token\":\"tok\"}")
-                    : new ServerResponse(401, "")
+                Handler = (m, u, b, k) => new ServerResponse(401, "")
             };
             var r = Make(t, new FakeStore { Token = "stale" }).GetPendingFightAsync().Result;
             Assert.AreEqual(401, r.Status);
@@ -123,7 +122,6 @@ namespace DoomScroller.Tests.EditMode
         {
             public bool IsSignedIn => false;
             public string PlayerId => null;
-            public Task<bool> SignInAsync() => Task.FromResult(false);
             public Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null) =>
                 Task.FromResult(new ServerResponse(0, null));
             public Task<ProfileResponse> LoadProfileAsync() => Task.FromResult(new ProfileResponse(0, false, null, 0, null));

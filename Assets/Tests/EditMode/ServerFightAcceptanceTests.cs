@@ -22,7 +22,6 @@ namespace DoomScroller.Tests.EditMode
             public readonly List<bool> ArmedFlags = new List<bool>();
             public readonly List<string> CommitIds = new List<string>();
 
-            public Task<bool> SignInAsync() => Task.FromResult(true);
             public Task<ServerResponse> SendAsync(string m, string p, string b = null) => Task.FromResult(new ServerResponse(200, "{}"));
             public Task<ProfileResponse> LoadProfileAsync() => Task.FromResult(new ProfileResponse(200, false, "{}", 1, null));
             public Task<ProfileResponse> SaveProfileAsync(string j, int r) => Task.FromResult(new ProfileResponse(200, false, "{}", 1, null));

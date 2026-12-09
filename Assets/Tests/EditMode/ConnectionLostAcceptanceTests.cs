@@ -25,7 +25,6 @@ namespace DoomScroller.Tests.EditMode
 
             public bool IsSignedIn => true;
             public string PlayerId => "qa-014-acceptance";
-            public Task<bool> SignInAsync() => Task.FromResult(true);
 
             public Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null) =>
                 Task.FromResult(new ServerResponse(ServerUp ? 200 : 503, "{}"));

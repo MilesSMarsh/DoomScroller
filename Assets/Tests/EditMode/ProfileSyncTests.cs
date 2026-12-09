@@ -14,14 +14,12 @@ namespace DoomScroller.Tests.EditMode
         {
             public bool IsSignedIn { get; set; } = true;
             public string PlayerId => "p";
-            public bool SignInOk = true;
             public ProfileResponse LoadResponse = new ProfileResponse(200, true, null, 0, null);
             public Func<ProfileResponse> SaveResponse = () => new ProfileResponse(200, false, "{}", 2, null);
             public TaskCompletionSource<ProfileResponse> PendingSave;
-            public int Loads, Saves, SignIns;
+            public int Loads, Saves;
             public List<int> SaveRevisions = new List<int>();
 
-            public Task<bool> SignInAsync() { SignIns++; IsSignedIn = SignInOk; return Task.FromResult(SignInOk); }
             public Task<ServerResponse> SendAsync(string m, string p, string b = null) => Task.FromResult(new ServerResponse(200, "{}"));
             public Task<ProfileResponse> LoadProfileAsync() { Loads++; return Task.FromResult(LoadResponse); }
             public Task<ProfileResponse> SaveProfileAsync(string json, int rev)
@@ -84,13 +82,78 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SignInFailure_RaisesConnectionLost()
+        public void NoToken_IsLoginRequired_NotConnectionLost_AndNoRequest()
         {
-            var c = new FakeClient { IsSignedIn = false, SignInOk = false };
+            var c = new FakeClient { IsSignedIn = false };
             var s = Make(c);
-            Assert.AreEqual(ProfileLoadOutcome.Failed, s.LoadAsync().Result);
-            Assert.AreEqual(1, _lost);
+            int login = 0;
+            s.LoginRequired += () => login++;
+            Assert.AreEqual(ProfileLoadOutcome.LoginRequired, s.LoadAsync().Result);
+            Assert.AreEqual(0, _lost);
+            Assert.AreEqual(1, login);
             Assert.AreEqual(0, c.Loads);
+        }
+
+        [Test]
+        public void Load401_IsLoginRequired_NotConnectionLost()
+        {
+            var c = new FakeClient { LoadResponse = new ProfileResponse(401, false, null, 0, null) };
+            var s = Make(c);
+            Assert.AreEqual(ProfileLoadOutcome.LoginRequired, s.LoadAsync().Result);
+            Assert.AreEqual(0, _lost);
+            Assert.IsFalse(s.IsLoaded);
+        }
+
+        [Test]
+        public void Save401_HaltsWithoutConnectionLost_AndKeepsChangesPending()
+        {
+            var c = new FakeClient();
+            var s = Make(c);
+            s.LoadAsync().Wait();
+            int login = 0;
+            s.LoginRequired += () => login++;
+            c.SaveResponse = () => new ProfileResponse(401, false, null, 0, null);
+            s.RequestSave();
+            s.Flush();
+            Assert.AreEqual(0, _lost);
+            Assert.AreEqual(1, login);
+            Assert.IsTrue(s.HasPendingSave);
+        }
+
+        [Test]
+        public void FlushAsync_SavesAndReportsTrue()
+        {
+            var c = new FakeClient();
+            var s = Make(c);
+            s.LoadAsync().Wait();
+            s.RequestSave();
+            Assert.IsTrue(s.FlushAsync().Result);
+            Assert.AreEqual(1, c.Saves);
+            Assert.IsFalse(s.HasPendingSave);
+        }
+
+        [Test]
+        public void FlushAsync_Failure_ReturnsFalse_WithoutConnectionLost()
+        {
+            var c = new FakeClient();
+            var s = Make(c);
+            s.LoadAsync().Wait();
+            c.SaveResponse = () => new ProfileResponse(0, false, null, 0, null);
+            s.RequestSave();
+            Assert.IsFalse(s.FlushAsync().Result);
+            Assert.AreEqual(0, _lost);
+            Assert.IsTrue(s.HasPendingSave);
+        }
+
+        [Test]
+        public void DiscardPending_DropsUnsavedChanges()
+        {
+            var c = new FakeClient();
+            var s = Make(c);
+            s.LoadAsync().Wait();
+            s.RequestSave();
+            s.DiscardPending();
+            Assert.IsFalse(s.HasPendingSave);
         }
 
         [Test]

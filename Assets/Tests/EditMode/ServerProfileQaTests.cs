@@ -18,6 +18,7 @@ namespace DoomScroller.Tests.EditMode
             public string InstallId { get; set; }
             public string Token { get; set; }
             public string PlayerId { get; set; }
+            public string Username { get; set; }
         }
 
         class ScriptedTransport : IServerTransport
@@ -41,7 +42,6 @@ namespace DoomScroller.Tests.EditMode
             public string profile;
         }
 
-        const string SignInBody = "{\"playerId\":\"p1\",\"token\":\"fresh\"}";
         const string Time = "2026-11-13T12:00:00Z";
 
         static ServerClient Make(IServerTransport t, IServerCredentialStore s) =>
@@ -95,24 +95,15 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void LoadProfile_Unauthorized_ReSignsInAndReturnsProfileOnRetry()
+        public void LoadProfile_Unauthorized_ReturnsStatus401_ClearsToken_NoRetry()
         {
             var store = new MemoryStore { Token = "stale" };
-            var profile = SaveDataJson();
-            var t = new ScriptedTransport
-            {
-                Handler = (m, u, b, k) =>
-                {
-                    if (u.EndsWith("/auth/anonymous")) return new ServerResponse(200, SignInBody);
-                    if (k == "stale") return new ServerResponse(401, null);
-                    return new ServerResponse(200, Envelope(false, 5, profile));
-                }
-            };
+            var t = new ScriptedTransport { Handler = (m, u, b, k) => new ServerResponse(401, null) };
             var r = Make(t, store).LoadProfileAsync().Result;
-            Assert.IsTrue(r.Ok);
-            Assert.AreEqual(5, r.Revision);
-            Assert.AreEqual(profile, r.Json);
-            Assert.AreEqual("fresh", store.Token);
+            Assert.AreEqual(401, r.Status);
+            Assert.IsFalse(r.Ok);
+            Assert.AreEqual(1, t.Calls.Count);
+            Assert.IsNull(store.Token);
         }
 
         [Test]
@@ -148,11 +139,11 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void LoadProfile_NoResponseWhileSignedOut_IsStatusZero_AndNoGet()
+        public void LoadProfile_WhileSignedOut_Is401_AndNoGet()
         {
             var t = new ScriptedTransport { Handler = (m, u, b, k) => new ServerResponse(0, null) };
             var r = Make(t, new MemoryStore()).LoadProfileAsync().Result;
-            Assert.AreEqual(0, r.Status);
+            Assert.AreEqual(401, r.Status);
             Assert.IsFalse(r.Ok);
             Assert.IsFalse(r.Conflict);
             foreach (var c in t.Calls) Assert.AreNotEqual("GET", c.method);
@@ -216,36 +207,23 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SaveProfile_WhenSignInFails_SendsNoPut()
+        public void SaveProfile_WhileSignedOut_Is401_SendsNoPut()
         {
             var t = new ScriptedTransport { Handler = (m, u, b, k) => new ServerResponse(0, null) };
             var r = Make(t, new MemoryStore()).SaveProfileAsync("{}", 1).Result;
-            Assert.AreEqual(0, r.Status);
+            Assert.AreEqual(401, r.Status);
             foreach (var c in t.Calls) Assert.AreNotEqual("PUT", c.method);
         }
 
         [Test]
-        public void SaveProfile_Unauthorized_ReSignsInAndRetriesSameBodyAndRevision()
+        public void SaveProfile_Unauthorized_ReturnsStatus401_ClearsToken_NoRetry()
         {
             var store = new MemoryStore { Token = "stale" };
-            var json = SaveDataJson();
-            var t = new ScriptedTransport
-            {
-                Handler = (m, u, b, k) =>
-                {
-                    if (u.EndsWith("/auth/anonymous")) return new ServerResponse(200, SignInBody);
-                    if (k == "stale") return new ServerResponse(401, null);
-                    return new ServerResponse(200, Envelope(false, 3, b));
-                }
-            };
-            var r = Make(t, store).SaveProfileAsync(json, 2).Result;
-            Assert.IsTrue(r.Ok);
-            Assert.AreEqual(3, r.Revision);
-            var puts = t.Calls.FindAll(c => c.method == "PUT");
-            Assert.AreEqual(2, puts.Count, "one rejected PUT, one retried PUT");
-            Assert.AreEqual(json, puts[1].body);
-            Assert.AreEqual("http://x/profile?revision=2", puts[1].url);
-            Assert.AreEqual("fresh", puts[1].token);
+            var t = new ScriptedTransport { Handler = (m, u, b, k) => new ServerResponse(401, null) };
+            var r = Make(t, store).SaveProfileAsync(SaveDataJson(), 2).Result;
+            Assert.AreEqual(401, r.Status);
+            Assert.AreEqual(1, t.Calls.FindAll(c => c.method == "PUT").Count);
+            Assert.IsNull(store.Token);
         }
 
         // Two devices load the same revision; the first save wins, the second is rejected
@@ -328,7 +306,6 @@ namespace DoomScroller.Tests.EditMode
 
             ServerResponse Handle(string method, string url, string body, string token)
             {
-                if (url.EndsWith("/auth/anonymous")) return new ServerResponse(200, SignInBody);
                 if (method == "GET")
                     return new ServerResponse(200, Envelope(revision == 0, revision, document));
                 if (method == "PUT")

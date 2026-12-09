@@ -16,6 +16,7 @@ namespace DoomScroller.Tests.EditMode
             public string InstallId { get; set; }
             public string Token { get; set; }
             public string PlayerId { get; set; }
+            public string Username { get; set; }
         }
 
         struct Call
@@ -60,7 +61,9 @@ namespace DoomScroller.Tests.EditMode
             var t = new ScriptedTransport().Enqueue(
                 new ServerResponse(200, SignInBody("p1", "tok-a")),
                 new ServerResponse(200, "{}"));
-            Make(t, new MemoryStore(), TimeSpan.FromSeconds(7)).SendAsync("GET", "/auth/me").Wait();
+            var c = Make(t, new MemoryStore(), TimeSpan.FromSeconds(7));
+            c.LoginAsync("Miles", "password1").Wait();
+            c.SendAsync("GET", "/auth/me").Wait();
             Assert.AreEqual(2, t.Calls.Count);
             foreach (var call in t.Calls) Assert.AreEqual(TimeSpan.FromSeconds(7), call.Timeout);
         }
@@ -77,32 +80,15 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Send_Unauthorized_RetryAttachesNewToken_NotStaleOne()
-        {
-            var store = new MemoryStore { Token = "stale" };
-            var t = new ScriptedTransport().Enqueue(
-                new ServerResponse(401, null),                       // protected call, stale token
-                new ServerResponse(200, SignInBody("p1", "fresh")),  // re-sign-in
-                new ServerResponse(200, "{\"ok\":true}"));           // retry
-            var res = Make(t, store).SendAsync("POST", "/auth/me", "{}").Result;
-            Assert.IsTrue(res.Ok);
-            Assert.AreEqual("{\"ok\":true}", res.Body);
-            Assert.AreEqual("stale", t.Calls[0].Token);
-            Assert.AreEqual("fresh", t.Calls[2].Token);
-            Assert.AreEqual("{}", t.Calls[2].Body, "retry must resend the original body");
-            Assert.AreEqual("fresh", store.Token);
-        }
-
-        [Test]
-        public void Send_Unauthorized_ReSignIn_UpdatesStoredPlayerId()
+        public void Send_Unauthorized_DoesNotRetry_AndClearsToken()
         {
             var store = new MemoryStore { Token = "stale", PlayerId = "old-player" };
-            var t = new ScriptedTransport().Enqueue(
-                new ServerResponse(401, null),
-                new ServerResponse(200, SignInBody("new-player", "fresh")),
-                new ServerResponse(200, "{}"));
-            Make(t, store).SendAsync("GET", "/auth/me").Wait();
-            Assert.AreEqual("new-player", store.PlayerId);
+            var t = new ScriptedTransport().Enqueue(new ServerResponse(401, null));
+            var res = Make(t, store).SendAsync("POST", "/auth/me", "{}").Result;
+            Assert.AreEqual(401, res.Status);
+            Assert.AreEqual(1, t.Calls.Count);
+            Assert.AreEqual("stale", t.Calls[0].Token);
+            Assert.IsNull(store.Token);
         }
 
         [Test]
@@ -119,13 +105,12 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Send_SignInTimesOut_ReturnsStatusZero_AndDoesNotSend()
+        public void Send_WithoutToken_SendsNoRequest()
         {
             var t = new ScriptedTransport().Enqueue(new ServerResponse(0, null));
             var res = Make(t, new MemoryStore()).SendAsync("GET", "/auth/me").Result;
-            Assert.AreEqual(0, res.Status);
-            Assert.AreEqual(1, t.Calls.Count, "only the sign-in attempt; the protected request is never sent");
-            Assert.IsTrue(t.Calls[0].Url.EndsWith("/auth/anonymous"));
+            Assert.AreEqual(401, res.Status);
+            Assert.AreEqual(0, t.Calls.Count);
         }
 
         [Test]
@@ -137,31 +122,16 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void InstallId_IsValidGuid_AndSurvivesNewClientInstance()
+        public void Login_SurvivesNewClientInstance_ViaStore()
         {
             // Simulates an app restart: same device store, new ServerClient.
-            var store = new MemoryStore();
+            var store = new MemoryStore { InstallId = "keep" };
             var first = new ScriptedTransport().Enqueue(new ServerResponse(200, SignInBody("p1", "t1")));
-            Assert.IsTrue(Make(first, store).SignInAsync().Result);
-            var install = store.InstallId;
-            Assert.IsTrue(Guid.TryParse(install, out var parsed));
-            Assert.AreNotEqual(Guid.Empty, parsed);
-
-            var second = new ScriptedTransport().Enqueue(new ServerResponse(200, SignInBody("p1", "t2")));
-            Assert.IsTrue(Make(second, store).SignInAsync().Result);
-            StringAssert.Contains("\"installId\":\"" + install + "\"", second.Calls[0].Body);
-            Assert.AreEqual(install, store.InstallId);
-        }
-
-        [Test]
-        public void InstallId_DifferentDevices_GetDifferentIds()
-        {
-            var a = new MemoryStore();
-            var b = new MemoryStore();
-            Make(new ScriptedTransport().Enqueue(new ServerResponse(200, SignInBody("p1", "t"))), a).SignInAsync().Wait();
-            Make(new ScriptedTransport().Enqueue(new ServerResponse(200, SignInBody("p2", "t"))), b).SignInAsync().Wait();
-            Assert.IsNotEmpty(a.InstallId);
-            Assert.AreNotEqual(a.InstallId, b.InstallId);
+            Assert.IsTrue(Make(first, store).LoginAsync("Miles", "password1").Result.Ok);
+            var restarted = Make(new ScriptedTransport(), store);
+            Assert.IsTrue(restarted.IsSignedIn);
+            Assert.AreEqual("p1", restarted.PlayerId);
+            Assert.AreEqual("keep", store.InstallId);
         }
 
         [Test]

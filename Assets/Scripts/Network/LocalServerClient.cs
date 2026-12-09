@@ -25,10 +25,9 @@ namespace DoomScroller.Network
 
         public bool IsSignedIn => true;
         public string PlayerId => LocalPlayerId;
+        public string Username => LocalPlayerId;
 
         string NowIso => _utcNow().ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
-
-        public Task<bool> SignInAsync() => Task.FromResult(true);
 
         public Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null) =>
             Task.FromResult(new ServerResponse(200, ""));

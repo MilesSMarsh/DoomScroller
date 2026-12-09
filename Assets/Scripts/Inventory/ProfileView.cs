@@ -22,6 +22,12 @@ namespace DoomScroller.Inventory
         private PlayerHealth _health;
         private GameSettings _settings;
         private RectTransform _root;
+        private Text _accountText;
+        private Text _accountMessage;
+        private GameObject _logoutButtonGo;
+        private GameObject _logoutConfirmGo;
+        private LogoutConfirmModel _logoutModel;
+        private Func<string> _username = () => null;
         private RectTransform _abilitiesContainer;
         private RectTransform _materialsContainer;
         private Text _progressionText;
@@ -202,6 +208,14 @@ namespace DoomScroller.Inventory
 
             CreateButton(rect, "CloseButton", "Close", () => view.CloseRequested?.Invoke());
 
+            // Account line + Log out (wired by ProfileController through ConfigureAccount).
+            view._accountText = CreateLabel(content, "AccountText", "", 34, FontStyle.Italic);
+            view._accountMessage = CreateLabel(content, "AccountMessage", "", 30, FontStyle.Normal);
+            view._accountMessage.color = new Color(1f, 0.55f, 0.55f, 1f);
+            view._logoutButtonGo = CreateButton(content, "LogoutButton", "Log out", () => view._logoutModel?.Request());
+            view._logoutConfirmGo = view.CreateLogoutConfirm(rect);
+            view._logoutButtonGo.SetActive(false);
+
             view._equipCluster.SlotTapped += slot => view.SlotTapped?.Invoke(slot);
 
             loadout.Changed += view.Refresh;
@@ -276,8 +290,66 @@ namespace DoomScroller.Inventory
             labelText.raycastTarget = false;
         }
 
+        // username: current account name; logout: flushes then logs out (false = refused).
+        // Pass canLogout=false for the offline build, which has no account.
+        public void ConfigureAccount(Func<string> username, Func<System.Threading.Tasks.Task<bool>> logout, bool canLogout)
+        {
+            _username = username;
+            _logoutModel = new LogoutConfirmModel(logout);
+            _logoutModel.Changed += RefreshAccount;
+            _logoutButtonGo.SetActive(canLogout);
+            if (!canLogout)
+            {
+                _accountText.gameObject.SetActive(false);
+            }
+        }
+
+        private void RefreshAccount()
+        {
+            var name = _username();
+            _accountText.text = string.IsNullOrEmpty(name) ? "" : "Logged in as " + name;
+            _accountMessage.text = _logoutModel?.Error ?? "";
+            _logoutConfirmGo.SetActive(_logoutModel != null && _logoutModel.ConfirmVisible);
+        }
+
+        private GameObject CreateLogoutConfirm(RectTransform root)
+        {
+            var go = new GameObject("LogoutConfirm", typeof(RectTransform));
+            go.transform.SetParent(root, false);
+            go.AddComponent<LayoutElement>().ignoreLayout = true;
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            go.AddComponent<Image>().color = new Color(0, 0, 0, 0.8f); // swallows taps
+
+            var layout = go.AddComponent<VerticalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 30;
+            layout.padding = new RectOffset(60, 60, 0, 0);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+
+            var label = CreateLabel(go.transform, "ConfirmText", LogoutConfirmModel.ConfirmText, 44, FontStyle.Bold);
+            label.GetComponent<LayoutElement>().preferredHeight = 200;
+            CreateButton(go.transform, "ConfirmLogoutButton", "Log out", async () =>
+            {
+                if (_logoutModel != null)
+                {
+                    await _logoutModel.ConfirmAsync();
+                }
+            });
+            CreateButton(go.transform, "CancelLogoutButton", "Cancel", () => _logoutModel?.Cancel());
+            go.SetActive(false);
+            return go;
+        }
+
         public void Show()
         {
+            RefreshAccount();
             Refresh();
             gameObject.SetActive(true);
         }
@@ -508,7 +580,7 @@ namespace DoomScroller.Inventory
             return text;
         }
 
-        private static void CreateButton(Transform parent, string name, string label, Action onClick)
+        private static GameObject CreateButton(Transform parent, string name, string label, Action onClick)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -537,6 +609,7 @@ namespace DoomScroller.Inventory
             labelText.alignment = TextAnchor.MiddleCenter;
             labelText.color = Color.white;
             labelText.text = label;
+            return go;
         }
     }
 }

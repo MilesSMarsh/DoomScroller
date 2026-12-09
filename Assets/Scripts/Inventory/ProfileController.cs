@@ -10,6 +10,9 @@ namespace DoomScroller.Inventory
     // profile screen itself. Opened via NavBarController, which lives directly on the
     // Canvas so it isn't subject to sibling-order races with whatever other screens
     // (Feed, EncounterFlow, ...) happen to build their own hierarchy in Awake().
+    // What the account screen (040) shows: Unknown until startup has decided, then one of the others.
+    public enum AccountState { Unknown, LoggedIn, LoginRequired }
+
     public class ProfileController : MonoBehaviour
     {
         [SerializeField] private List<ItemData> startingInventory = new();
@@ -64,11 +67,42 @@ namespace DoomScroller.Inventory
         // Gameplay input waits for this; raised once the server profile is applied.
         public event System.Action Loaded;
 
-        // Sign-in, load or save failed. The connection-lost screen (014) listens.
+        public AccountState AccountState { get; private set; } = AccountState.Unknown;
+        public string Username => ServerSession.Client?.Username;
+
+        // Raised when AccountState changes: once at startup (LoggedIn after the profile loads,
+        // or LoginRequired), then on logout, expiry (401) and a later login.
+        public event System.Action<AccountState> AccountStateChanged;
+
+        private string _loadedPlayerId;
+        private string _defaultJson; // the pre-load state, restored on logout
+
+        private void SetAccountState(AccountState state)
+        {
+            if (AccountState == state)
+            {
+                return;
+            }
+
+            AccountState = state;
+            AccountStateChanged?.Invoke(state);
+        }
+
+        // Load or save failed (network). The connection-lost screen (014) listens.
         public event System.Action ConnectionLost;
 
         // A fight commit failed to reach the server: show the connection-lost screen (014).
-        public void ReportConnectionLost() => ConnectionLost?.Invoke();
+        // When the failure was a 401 the account screen is already up (login required), so the
+        // connection-lost screen stays hidden; the caller resumes on Loaded after login.
+        public void ReportConnectionLost()
+        {
+            if (AccountState == AccountState.LoginRequired)
+            {
+                return;
+            }
+
+            ConnectionLost?.Invoke();
+        }
 
         // Revision after a server-resolved fight changed the stored profile.
         public void TakeServerRevision(int revision) => _sync?.SetRevision(revision);
@@ -76,6 +110,7 @@ namespace DoomScroller.Inventory
         private void Awake()
         {
             BuildDefaultState();
+            _defaultJson = CaptureJson();
 
             // Constitution's effect on future attribute-point spends.
             _attributes.Changed += RecomputeTrueMaxHealth;
@@ -86,6 +121,7 @@ namespace DoomScroller.Inventory
             var rect = (RectTransform)transform;
             _profileView = ProfileView.Create(rect, _loadout, _progression, _health, _attributes, _settings);
             _profileView.CloseRequested += Close;
+            _profileView.ConfigureAccount(() => Username, LogoutAsync, !ServerSession.OfflineBuild);
             _profileView.SlotTapped += OpenSlotDetail;
 
             _equipSlotDetailView = EquipSlotDetailView.Create(rect, _loadout);
@@ -112,6 +148,8 @@ namespace DoomScroller.Inventory
 
             _sync = new ProfileSync(ServerSession.Client, CaptureJson, () => Time.realtimeSinceStartupAsDouble);
             _sync.ConnectionLost += () => ConnectionLost?.Invoke();
+            _sync.LoginRequired += () => SetAccountState(AccountState.LoginRequired);
+            ServerSession.Client.LoginRequired += () => SetAccountState(AccountState.LoginRequired);
             _sync.ServerProfileApplied += OnServerProfileApplied;
             await RunStartupAsync();
         }
@@ -127,6 +165,12 @@ namespace DoomScroller.Inventory
             if (outcome == ProfileLoadOutcome.Failed)
             {
                 return; // never start a fresh profile over the server's
+            }
+
+            if (outcome == ProfileLoadOutcome.LoginRequired)
+            {
+                SetAccountState(AccountState.LoginRequired);
+                return;
             }
 
             _applying = true;
@@ -149,12 +193,71 @@ namespace DoomScroller.Inventory
                 _applying = false;
             }
 
+            _loadedPlayerId = ServerSession.Client.PlayerId;
+            SetAccountState(AccountState.LoggedIn);
             Loaded?.Invoke();
             if (outcome == ProfileLoadOutcome.New)
             {
                 _sync.RequestSave();
                 _sync.Flush();
             }
+        }
+
+        // Register: the server's new-player response starts a fresh profile.
+        public async System.Threading.Tasks.Task<AuthResult> RegisterAsync(string username, string password)
+        {
+            var result = await ServerSession.Client.RegisterAsync(username, password);
+            if (result.Ok)
+            {
+                _sync.DiscardPending();
+                await RunStartupAsync();
+            }
+
+            return result;
+        }
+
+        // Login: loads that player's profile. Unsaved changes made as another player are dropped.
+        public async System.Threading.Tasks.Task<AuthResult> LoginAsync(string username, string password)
+        {
+            var result = await ServerSession.Client.LoginAsync(username, password);
+            if (result.Ok)
+            {
+                if (result.PlayerId != _loadedPlayerId)
+                {
+                    _sync.DiscardPending();
+                }
+
+                await RunStartupAsync();
+            }
+
+            return result;
+        }
+
+        // Saves pending progress first; false (and still logged in) when that save fails.
+        public async System.Threading.Tasks.Task<bool> LogoutAsync()
+        {
+            if (!await _sync.FlushAsync())
+            {
+                return false;
+            }
+
+            ServerSession.Client.Logout();
+            _sync.DiscardPending();
+            _sync.Reset();
+            _loadedPlayerId = null;
+            _applying = true;
+            try
+            {
+                ApplyProfile(_defaultJson);
+                NotifyLoaded();
+            }
+            finally
+            {
+                _applying = false;
+            }
+
+            SetAccountState(AccountState.LoginRequired);
+            return true;
         }
 
         // Objects are created once so views and the feed keep valid references; loading

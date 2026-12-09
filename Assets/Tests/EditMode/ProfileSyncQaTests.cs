@@ -23,20 +23,12 @@ namespace DoomScroller.Tests.EditMode
         {
             public bool IsSignedIn { get; set; } = true;
             public string PlayerId => "qa";
-            public Func<Task<bool>> SignIn = () => Task.FromResult(true);
             public Func<ProfileResponse> Load = () => new ProfileResponse(200, true, null, 0, null);
             public Func<string, int, ProfileResponse> Save = (json, rev) => new ProfileResponse(200, false, json, rev + 1, null);
             public TaskCompletionSource<ProfileResponse> PendingSave;
             public readonly List<int> SaveRevisions = new List<int>();
             public readonly List<string> SaveJsons = new List<string>();
             public int Loads, Saves;
-
-            public Task<bool> SignInAsync()
-            {
-                var t = SignIn();
-                IsSignedIn = t.IsCompleted && t.Status == TaskStatus.RanToCompletion && t.Result;
-                return t;
-            }
 
             public Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null) =>
                 Task.FromResult(new ServerResponse(200, "{}"));
@@ -133,16 +125,12 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SignInThrows_IsFailure_AndRaisesConnectionLost()
+        public void NotSignedIn_IsLoginRequired_AndSendsNoRequest()
         {
-            var c = new QaClient
-            {
-                IsSignedIn = false,
-                SignIn = () => Task.FromException<bool>(new Exception("boom")),
-            };
+            var c = new QaClient { IsSignedIn = false };
             var s = Make(c);
-            Assert.AreEqual(ProfileLoadOutcome.Failed, s.LoadAsync().Result);
-            Assert.AreEqual(1, _lost);
+            Assert.AreEqual(ProfileLoadOutcome.LoginRequired, s.LoadAsync().Result);
+            Assert.AreEqual(0, _lost);
             Assert.AreEqual(0, c.Loads);
         }
 
