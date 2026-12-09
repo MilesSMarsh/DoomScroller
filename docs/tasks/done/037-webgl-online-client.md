@@ -30,10 +30,10 @@ server, rules and saves as the iOS build; the offline demo stays buildable on re
       non-offline define set (via a factory method, not the `#if` alone).
 - [x] Full `tools/run-editmode-tests.sh` passes; `tools/build-webgl.sh --release
       --server-url https://api.fealtygames.net` and `--offline` both build.
-- [ ] (manual, Miles) Locally served build (`python3 -m http.server 8000` in
+- [x] (manual, Miles) Locally served build (`python3 -m http.server 8000` in
       `Builds/WebGL/`) against the dev server (`tools/run-server-dev.sh`): signs in, fights
       resolve on the server, a reload keeps progress.
-- [ ] (manual, Miles) After deploying 036: the itch.io page signs in to the live server;
+- [x] (manual, Miles) After deploying 036: the itch.io page signs in to the live server;
       a reload keeps progress; stopping the network shows the connection-lost screen
       and Retry recovers; the iOS TestFlight build is unaffected.
 

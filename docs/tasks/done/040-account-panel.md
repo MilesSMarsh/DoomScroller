@@ -2,7 +2,7 @@
 
 **Owner:** ui-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 3)
 **Depends on:** 039
 

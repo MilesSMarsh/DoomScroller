@@ -2,7 +2,7 @@
 
 **Owner:** gameplay-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#persistence-and-save-rules, #semester-scope (Must 3)
 **Depends on:** 037, 038
 

@@ -199,14 +199,25 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 
 ## Save and persistence
 - Profile lives on the server as `SaveData` JSON (`JsonUtility`). At startup
-  `ProfileController` signs in, then `ProfileSync.LoadAsync`: existing → `LoadFromSave`,
+  `ProfileController` needs a stored login (else `AccountState` = login required and the
+  account screen shows), then `ProfileSync.LoadAsync`: existing → `LoadFromSave`,
   new player → `StartFresh`. Items re-link to their definitions by id via `Resources.LoadAll`.
 - Saves: each `Changed` requests a debounced `PUT /profile` (1 s, at most one in flight,
   a change mid-save queues one more); `OnApplicationPause`/`Quit` flush. A 409 reloads
   the server profile, never overwrites. Server `healthCurrentMax` and time are applied
   after load and every save.
-- Sign-in/load/save failure logs a `[ProfileSync]` console warning and raises
-  `ProfileController.ConnectionLost`; never starts fresh over the server profile.
+- Load/save failure logs a `[ProfileSync]` console warning and raises
+  `ProfileController.ConnectionLost`; never starts fresh over the server profile. A 401
+  returns `LoginRequired` instead (account screen, not connection-lost;
+  `ReportConnectionLost` is ignored while login is required; a fight-commit loop waits
+  for `Loaded` and resumes after login).
+- Account screen: `UI/AccountScreenView.cs` builds a greybox blocker on the canvas at
+  runtime, shown only while login is required: Username + masked Password (UGUI
+  `InputField`, no TMP yet), Create account / Log in, busy state, one error line per
+  `AuthError`, a "no password reset" line. Logic in `UI/AccountScreenModel.cs`. Profile
+  shows "Logged in as <name>" and Log out (confirm via `UI/LogoutConfirmModel.cs`;
+  hidden offline). `ProfileController.RegisterAsync`/`LoginAsync`/`LogoutAsync`; logout
+  flushes pending saves first (`ProfileSync.FlushAsync`) and refuses if that fails.
 - Connection-lost screen: `UI/ConnectionLostView.cs` builds a greybox full-screen blocker
   on the canvas at runtime (`RuntimeInitializeOnLoadMethod`, no scene edit), hooked to
   `ProfileController.ConnectionLost`. It covers the feed (scroll kept) and swallows taps;
@@ -215,13 +226,13 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - A failed save keeps its local changes (`ProfileSync.HasPendingSave`; `Reset` keeps the
   dirty flag): the retry reloads but doesn't apply the server copy, and re-sends them.
 - No local save: `SaveSystem` disk read/write is unused and an old `savegame.json` is
-  ignored. Identity is the PlayerPrefs install id; on the Linux Editor PlayerPrefs
+  ignored. The login token is in PlayerPrefs; on the Linux Editor PlayerPrefs
   (`prefs`) sit in the persistentDataPath folder
-  (`~/.config/unity3d/DefaultCompany/DoomScroller/`), so deleting that folder signs in as
-  a new player.
+  (`~/.config/unity3d/DefaultCompany/DoomScroller/`), so deleting that folder (or Edit →
+  Clear All PlayerPrefs) shows the account screen again.
 - Key files: `Inventory/ProfileSync.cs`, `Inventory/ProfileController.cs`,
   `Progression/SaveData.cs`, `Progression/SaveSystem.cs`, `UI/ConnectionLostView.cs`,
-  `UI/ConnectionLostModel.cs`.
+  `UI/ConnectionLostModel.cs`, `UI/AccountScreenView.cs`, `UI/AccountScreenModel.cs`.
 - Offline mode (`build-webgl.sh --offline` only): `ServerSession.CreateClient` uses
   `Network/LocalServerClient` instead of `ServerClient` only when the `DOOMSCROLLER_OFFLINE`
   define is set (logs `[Server] Offline mode: local profile`); every other build (iOS,
@@ -248,8 +259,16 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Data: Postgres (in a container on the server box, not managed, to stay free); profile = today's `SaveData` as one JSONB document per player
   (with revision) plus a `fight_records` table. Docker Postgres for local dev. Proper
   tables come after the economy table.
-- Identity: anonymous sign-in by install id, on in production too (the only identity).
-  Game Center linking (024–027) is on hold.
+- Identity: username + password accounts, login mandatory on iOS and web (no guest play).
+  A saved token skips the account screen; no token or a 401 clears it and shows the
+  screen. `/auth/anonymous` exists only for server tests/dev (`AUTH_ALLOW_ANONYMOUS`, off
+  in prod compose). Game Center sign-in on iPhone later as an extra method (026 on hold).
+- Gap: accounts (038–040) are committed but NOT deployed; the live server still runs
+  anonymous sign-in. Deploy 038–040 together. No password reset during testing
+  (forgotten password = lost account); email reset is needed before soft launch.
+- Gap (accounts client): `ProfileController` register/login/logout has no direct EditMode
+  test (covered via `ProfileSync`/`ServerClient`); logging in as a different account
+  mid-fight resumes the old fight id; mobile keyboard on iOS/WebGL unchecked.
 - Hosting: LIVE at https://api.fealtygames.net (Let's Encrypt via Caddy, auto-renew) on
   one AWS EC2 t3.small (x86_64, 2 GB + 2 GB swap), Ubuntu 26.04 LTS, us-east-2 (Ohio),
   Elastic IP, Postgres on the same box. New-experience AWS account on the free credits
@@ -269,9 +288,13 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   the token (401), e.g. `GET /auth/me`. Env-var config, SQL migrations in
   `Server/src/DoomScroller.Server/Migrations/`, xUnit tests; `tools/run-server-dev.sh`
   (port 8088; rebuild the image after server changes), `tools/run-server-tests.sh`.
-- Built (client): `Network/ServerSession` signs in at startup (no scene object) and
-  exposes `ServerSession.Client` (`IServerClient`). `ServerClient` keeps install id,
-  token and player id in PlayerPrefs, re-signs in once on a 401, then fails. Base URL
+- Built (client): `Network/ServerSession` creates the client at startup (no scene object;
+  `CreateClient(offline)`) and exposes `ServerSession.Client` (`IServerClient`), which
+  has `RegisterAsync`/`LoginAsync` (typed `AuthError`), `Logout()`, `Username` and a
+  `LoginRequired` event. `ServerClient` keeps token, player id and username in
+  PlayerPrefs (`PlayerPrefsCredentialStore`); a missing token or a 401 clears the token
+  and raises `LoginRequired` (no retry). `LocalServerClient` is always logged in as
+  "local". Base URL
   and timeout from `ServerSettings` (`Resources/ServerSettings`; none authored, so it
   falls back to http://localhost:8088, 10 s). Key files: `Network/ServerClient.cs`,
   `Network/IServerClient.cs`, `Network/UnityWebRequestTransport.cs`,
