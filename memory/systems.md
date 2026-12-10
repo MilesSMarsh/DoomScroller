@@ -352,6 +352,23 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Gap: `POST /fights` resolves only Enemy encounters in `encounters.json`; Ambush,
   missing encounters, dungeon and resource-node fights stay on the device.
 
+## UI kit
+- In-house kit (no third-party kits): `Assets/UI/Kit/` (9-sliced generated sprites in
+  `Sprites/<shape>/`, Noto Sans/Serif/Mono fonts with `OFL.txt`, prefabs Button, Panel,
+  Card, InputField, Header). Generator: menu Doom Scroller > UI Kit > Regenerate
+  (`Assets/UI/Kit/Editor/UiKitGenerator.cs`). Theme switching steps in `Assets/UI/Kit/THEMES.md`.
+- `UI/UiKit.cs` (`Resources/UI/UiKit.asset`: prefab refs + `activeTheme`), `UI/UiKitTheme.cs`
+  (colour tokens, rarity colours, font sizes, corners, sprite set), `UI/UiKitElement.cs`.
+  Views build UI at runtime and read the active theme. Themes in `Resources/UI/Themes/`:
+  Hearth (active, Miles's pick 2026-12-09), Moonlit, Wildwood, Greybox (old look).
+- Applied to: feed card (`FeedCardView`), Profile (`ProfileView`), account screen.
+  Tests: `UiKitTests`, `UiKitLookAcceptanceTests`, `UiKitPrefabApplyTests`.
+- Gap: other screens (nav bar, equip slots, potions, attributes inside Profile,
+  inventory, shops, Village, connection-lost, combat) are still greybox, and Miles wants
+  Profile's sub-views included in the restyle. The unused themes (Moonlit, Wildwood) are
+  not removed yet. Damage numbers and hold-to-commit aren't covered by the kit.
+  `memory/ui-style.md` isn't filled in yet (draft Hearth values are in `THEMES.md`).
+
 ## Debug tools (Editor + development builds only)
 - In-game Debug panel: `UI/DebugPanelController.cs` self-installs on scene load (no scene
   edit) as a "Debug" button on the root canvas; placeholder UI, all under

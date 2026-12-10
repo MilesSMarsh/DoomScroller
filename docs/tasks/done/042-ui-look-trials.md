@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** L
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #executive-summary (tone)
 **Depends on:** 040 (the account screen must exist to be styled)
 
