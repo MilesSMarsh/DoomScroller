@@ -380,13 +380,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   enemyHpFill, barOutline, barTrack, chestClosed, chestOpen, goldText). In Hearth the
   player and enemy HP bars are the same red (open: Miles's "yes" didn't say keep or change).
   Dungeon run and room pages (`DungeonView`, `DungeonStepPageView`, 047; existing tokens only).
+  Resource node (`ResourceEncounterView`) and message board (`Social/MessageBoardView`,
+  inside the Tavern) (048; existing tokens, so Greybox drifts slightly there).
   Theme tokens for these: navBar, hpLow, rowSurface, surfaceRaised, slotLocked(Icon),
   captionText, statText, descriptionText. Restyled screens tint rarity from the theme
   (Hearth = ui-style.md palette); `ItemRarityInfo` colours remain in Greybox and unstyled
   screens. HP is shown in red (danger) when low.
   Tests: `UiKitTests`, `UiKitLookAcceptanceTests`, `UiKitPrefabApplyTests`,
   `RemoveUnusedThemesTests`, `UiKitRestyle044Tests`, `UiKitRestyle044ThemeTests`.
-- Gap: other screens are still greybox; restyle specs 048 (resource node, message board), 049 (damage numbers). Hold-to-commit
+- Gap: damage numbers aren't styled yet (spec 049). Hold-to-commit
   styling waits until that feature is specced.
 
 ## Debug tools (Editor + development builds only)
