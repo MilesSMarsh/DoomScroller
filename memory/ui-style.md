@@ -3,20 +3,37 @@
 **Owner: Miles.** The single source of truth for the game's look. The UI Stylist applies
 changes made here across every screen; the UI Engineer never picks colors or fonts.
 
-> Not written yet. Until it is, screens stay greybox and the UI Stylist has nothing to
-> apply.
+**Theme: Hearth** (picked by Miles, 2026-12-09). It's built from the in-house kit in
+`Assets/UI/Kit/`; the values live in `Assets/Resources/UI/Themes/Hearth.asset`, which is
+the active theme on `Assets/Resources/UI/UiKit.asset`. Screens read colours, fonts and
+sprites from the theme and never hardcode them. `Greybox` is the old look and stays only
+for comparison.
 
 ## Palette
-<!-- e.g. background, surface, primary, accent, rarity colors (Common … Legendary), HP, XP -->
+- Background #1B1410, surface #3A2C22.
+- Primary #8A5A24, accent (titles) #F2C46D.
+- Text #FBF3E4, muted text #D6C6AE.
+- Danger #FF9C8A, HP / reward #C6E58B.
+- Rarity: Plain #B3B3B3, Tempered #59BF66, Runed #4D8CF2, Relic #A666E6, Exalted #F2A633.
 
 ## Fonts
-<!-- family, sizes for title / body / button / damage numbers -->
+- Titles: Noto Serif Bold. Body and bold: Noto Sans (OFL); Noto Sans Mono supplies the arrow.
+- Sizes: title 64, card title 52, prompt 44, button 40, stat 38, label 34, body 32,
+  caption 30, badge chip 26.
+- Damage numbers: not in the kit yet.
 
 ## Spacing
-<!-- base unit, card padding, gutters, safe-area margins -->
+- Card caption padding 24. Row heights are never below the old ones and grow to fit
+  wrapped text. Other padding and gutters are unchanged from greybox.
 
 ## Cards
-<!-- feed card layout, corner radius, badge styles (Likely / Risky / Long shot) -->
+- Full-bleed art, a themed caption panel at 84% opacity, a tinted action banner and odds
+  chip, and a near-black gap between cards.
+- Cut corners with a 3px rim.
+- Odds chips: Likely #2F7A3A, Risky #8F6410, Long shot #A3302A.
 
 ## Buttons
-<!-- primary, secondary, hold-to-commit progress style, disabled state -->
+- Primary fill with a lighter rim; separate pressed, disabled and hover art. Cut corners,
+  3px rim.
+- Tabs use the selected / unselected tab colours.
+- Hold-to-commit progress style: not designed yet (cards commit on a tap).

@@ -31,3 +31,4 @@ in with a platform account, and that install-id players are linked, never reset.
 ## Notes
 - Run the two suites one after the other; only one Unity process per project.
 - On hold (Miles, 2026-12-02): server deploy (031–034) goes first; account sign-in waits until after the testing phase.
+- Superseded (Miles, 2026-12-06): accounts are now username + password on our server (038–041, iOS and web). Game Center returns later as an extra iOS-only sign-in method linking to the same player; rewrite this spec against 038's `accounts` model before building.

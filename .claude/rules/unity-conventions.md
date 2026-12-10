@@ -14,9 +14,10 @@
   archetype `WeaponGenerator.Generate`.
 - UI is a single Screen Space - Overlay canvas (UGUI). No world-space rendering;
   animation/VFX are UGUI tweens, not ParticleSystem/Animator.
-- UI is built from an existing UI kit (its prefabs, sprites and components), never from
-  scratch; the chosen kit is recorded in `memory/ui-style.md`. Check its licence and
-  `.gitattributes` (LFS) before importing.
+- UI is built from the project's own Doom Scroller kit (`Assets/UI/Kit/`: 9-sliced
+  sprites, font, `UiKitTheme` colour tokens, prefabs), never ad hoc per screen; the active
+  theme is recorded in `memory/ui-style.md`. No third-party UI kits. Check
+  `.gitattributes` (LFS) before adding new binary types.
 - New game visuals (non-UI art) start as greybox/placeholder primitives. No final art before a mechanic
   is proven.
 - Every asset and script has a committed `.meta` file. Binary assets go through Git LFS

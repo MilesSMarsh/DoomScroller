@@ -8,8 +8,8 @@ Oct 20, 2026 · Miles
 
 ## Executive Summary
 
-**Doom Scroller** is a mobile RPG for iPhone that plays like a social media
-feed: every post is an encounter, and you scroll, tap in, and watch your character fight
+**Doom Scroller** is a mobile RPG for iPhone and the web browser that plays like a
+social media feed: every post is an encounter, and you scroll, tap in, and watch your character fight
 a simulated battle decided by the gear you equipped.
 
 **Core loop:** scroll the feed → tap into an encounter (or swipe past it) → watch the
@@ -273,7 +273,7 @@ online at the same moment, except for live world and raid boss fights.
 
 **Payouts (raid and world bosses):** a player must deal a minimum amount of damage to
 qualify for any reward. Above that, damage tiers unlock better prizes, and a group-size
-bonus applies up to a cap, so tag-alongs can't inflate payouts. Because platform sign-in
+bonus applies up to a cap, so tag-alongs can't inflate payouts. Because account sign-in
 doesn't stop alt accounts, only accounts above a minimum level count toward the group
 bonus, and only one account per device earns boss rewards. Fights already in progress
 when the boss dies still count toward tiers; players who tap in after the kill see the
@@ -358,15 +358,20 @@ The agents run as Claude Code subagents inside the Unity project, one feature at
 with Miles approving every merge. Estimated cost: about 10.5M tokens for the semester,
 with each feature sized small, medium or large.
 
-**Stack:** Unity 6, C#, one Screen Space - Overlay canvas, targeting iOS. The
-game is online-only. The server resolves every fight, and the device shows it (see
+**Stack:** Unity 6, C#, one Screen Space - Overlay canvas, targeting two equal
+platforms: iOS and the web (WebGL build, hosted on itch.io). Both are online clients of
+the same server, with the same rules and saves. The game is online-only. The server resolves every fight, and the device shows it (see
 [Where combat runs](#where-combat-runs)). A backend server (chosen by week 2) owns the
 player profile: the save, gold and gear, max HP and its regen clock, dungeon run state,
 and the daily reset. It draws each fight's seed, runs the fight simulation and records
 the result before the replay starts, and it also stores Tavern chat, Boss HP pools,
-participant lists and payouts. Players sign in with Game Center, which supports chat
-blocking. Sign-in alone doesn't stop alt accounts, so boss rewards add a level gate and a per-device limit. The prototype has no network
-code yet.
+participant lists and payouts. Login is required on every platform: on first launch the
+player registers a username + password account on our server or logs in to one, which
+works the same on iOS and web, so one player can continue on either. There is no guest
+play. Sign in with Game Center on iPhone comes later as an extra sign-in method for the
+same account. Sign-in alone doesn't stop alt accounts, so boss rewards add a level gate
+and a per-device limit. The server is live and the iOS client plays against it; an
+offline browser demo for itch.io runs without it.
 
 ### Where combat runs
 
@@ -576,12 +581,14 @@ context small and cached.
 2. Economy table: prices, drop rates, potion values and pacing targets, set before the
    server data model is designed
 3. Backend and persistence, built together as one workstream (service chosen by week 2;
-   it must support live streamed boss fights). It may start before item 2 by storing the
-   current save as one document; the proper data model still waits for item 2
+   it must support live streamed boss fights), serving the iOS and web (WebGL) clients
+   equally, with mandatory username + password accounts so one player's save works on both. It
+   may start before item 2 by storing the current save as one document; the proper
+   data model still waits for item 2
 4. Simulator-based win% badge
 5. Feed generator with two regions, swipe pressure, first-session rules and solo bosses
 6. Live boss system: sharded world bosses and the final raid boss
-7. Soft launch on the App Store in a few countries, with in-app
+7. Soft launch on the App Store in a few countries and on the web (itch.io), with in-app
    purchases for convenience items and store compliance (account deletion, privacy
    disclosures, age rating)
 8. Tavern player chat with filter, reporting, blocking and a moderation queue
