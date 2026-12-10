@@ -52,7 +52,4 @@ loop (card → fight → reward) looks consistent end to end.
 ## Notes
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
-- Question for Miles: Should the dungeon screens (`DungeonView`, `DungeonStepPageView`), the resource encounter screen and the message board get a Hearth restyle spec too? They weren't in the restyle list and stay greybox after 044–046. (answered below)
-  - Answered (Miles, 2026-12-10): yes they should
-- Question for Miles: Do you want damage numbers and hold-to-commit added to the kit (new theme tokens, and building hold-to-commit per GDD "Second to second") as a later spec, or leave them as they are? (answered below)
-  - Answered (Miles, 2026-12-10): yes
+- Answered (Miles, 2026-12-10): yes to both; follow-up specs 047, 048, 049

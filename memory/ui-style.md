@@ -36,4 +36,4 @@ for comparison.
 - Primary fill with a lighter rim; separate pressed, disabled and hover art. Cut corners,
   3px rim.
 - Tabs use the selected / unselected tab colours.
-- Hold-to-commit progress style: not designed yet (cards commit on a tap).
+- Hold-to-commit progress style: designed when hold-to-commit is specced (not built; cards commit on a tap).
