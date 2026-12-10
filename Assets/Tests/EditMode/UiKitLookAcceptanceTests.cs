@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace DoomScroller.Tests.EditMode
 {
     // Acceptance coverage for docs/tasks/042-ui-look-trials.md: kit layout and import settings,
-    // font licence, the four themes (Greybox + three variants), readable contrast, text sizes and
+    // font licence, the two themes (Greybox + Hearth), readable contrast, text sizes and
     // row heights no smaller than today's, prefab roles, and the views reading the kit.
     public class UiKitLookAcceptanceTests
     {
@@ -17,7 +17,7 @@ namespace DoomScroller.Tests.EditMode
         private const string KitPrefabs = "Assets/UI/Kit/Prefabs";
         private const string ThemesFolder = "Assets/Resources/UI/Themes";
 
-        private static readonly string[] SpriteSets = { "Carved", "Chamfer", "Rounded", "Square" };
+        private static readonly string[] SpriteSets = { "Chamfer", "Square" };
 
         private static readonly string[] RequiredSpriteNames =
         {
@@ -126,12 +126,12 @@ namespace DoomScroller.Tests.EditMode
         // ---- Themes ----
 
         [Test]
-        public void Themes_GreyboxPlusTwoOrThreeVariants()
+        public void Themes_AreGreyboxAndHearth()
         {
             var guids = AssetDatabase.FindAssets("t:UiKitTheme", new[] { ThemesFolder });
             Assert.IsNotNull(LoadTheme("Greybox"));
-            var variants = guids.Length - 1;
-            Assert.That(variants, Is.InRange(2, 3), "variant count (excluding Greybox)");
+            Assert.IsNotNull(LoadTheme("Hearth"));
+            Assert.AreEqual(2, guids.Length, "theme count");
         }
 
         [Test]
@@ -156,21 +156,14 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Variants_HaveDistinctBackgrounds()
+        public void Hearth_DiffersFromGreyboxInBackgroundAndPrimary()
         {
-            var names = new[] { "Hearth", "Moonlit", "Wildwood" };
-            for (var i = 0; i < names.Length; i++)
-            {
-                for (var j = i + 1; j < names.Length; j++)
-                {
-                    var a = LoadTheme(names[i]);
-                    var b = LoadTheme(names[j]);
-                    Assert.IsNotNull(a, names[i]);
-                    Assert.IsNotNull(b, names[j]);
-                    Assert.IsFalse(SameColor(a.background, b.background), $"{names[i]} vs {names[j]}");
-                    Assert.IsFalse(SameColor(a.primary, b.primary), $"{names[i]} vs {names[j]}");
-                }
-            }
+            var greybox = LoadTheme("Greybox");
+            var hearth = LoadTheme("Hearth");
+            Assert.IsNotNull(greybox);
+            Assert.IsNotNull(hearth);
+            Assert.IsFalse(SameColor(hearth.background, greybox.background), "background");
+            Assert.IsFalse(SameColor(hearth.primary, greybox.primary), "primary");
         }
 
         [Test]

@@ -16,7 +16,7 @@ namespace DoomScroller.UI.Kit
         private const int Size = 96;
         private const int Border = 32;
 
-        private enum Shape { Square, Chamfer, Rounded, Carved }
+        private enum Shape { Square, Chamfer }
 
         private struct Look
         {
@@ -68,64 +68,6 @@ namespace DoomScroller.UI.Kit
                 t.village = Hex("7A5230");
                 t.gather = Hex("4D7032");
                 t.ambush = Hex("C0261A");
-            });
-            CreateTheme("Moonlit", Shape.Rounded, t =>
-            {
-                UseFonts(t, "NotoSans-Bold");
-                t.background = Hex("0E1424");
-                t.surface = Hex("222E4A");
-                t.primary = Hex("2D5FA8");
-                t.accent = Hex("8FD3E8");
-                t.text = Hex("F1F5FF");
-                t.mutedText = Hex("B4C0DA");
-                t.placeholderText = Hex("97A5C4");
-                t.danger = Hex("FF9AA2");
-                t.reward = Hex("9FE6C4");
-                t.hp = Hex("FF9AA2");
-                t.input = Hex("2A3757");
-                t.tabSelected = Hex("3874C8");
-                t.tabUnselected = Hex("222E4A");
-                t.scrim = Hex("0E1424", 0.84f);
-                t.overlay = Hex("060A14", 0.9f);
-                t.cardGap = Hex("060A14");
-                t.likely = Hex("1F7A5C");
-                t.risky = Hex("8A650F");
-                t.longShot = Hex("A8324A");
-                t.fight = Hex("A93A48");
-                t.collect = Hex("8A6A18");
-                t.dungeon = Hex("5648A0");
-                t.village = Hex("6E5440");
-                t.gather = Hex("2F6E58");
-                t.ambush = Hex("C22038");
-            });
-            CreateTheme("Wildwood", Shape.Carved, t =>
-            {
-                UseFonts(t, "NotoSerif-Bold");
-                t.background = Hex("101A14");
-                t.surface = Hex("24362A");
-                t.primary = Hex("3F6B46");
-                t.accent = Hex("DDB778");
-                t.text = Hex("F4F1E6");
-                t.mutedText = Hex("C2CBB8");
-                t.placeholderText = Hex("9FAD98");
-                t.danger = Hex("FFA38F");
-                t.reward = Hex("D5E88F");
-                t.hp = Hex("FFA38F");
-                t.input = Hex("2C4033");
-                t.tabSelected = Hex("4E8256");
-                t.tabUnselected = Hex("24362A");
-                t.scrim = Hex("101A14", 0.84f);
-                t.overlay = Hex("080E0A", 0.9f);
-                t.cardGap = Hex("080E0A");
-                t.likely = Hex("37763A");
-                t.risky = Hex("866316");
-                t.longShot = Hex("9E3B2C");
-                t.fight = Hex("9E4430");
-                t.collect = Hex("866718");
-                t.dungeon = Hex("55497C");
-                t.village = Hex("72522F");
-                t.gather = Hex("46702F");
-                t.ambush = Hex("B82C1C");
             });
 
             var kit = AssetDatabase.LoadAssetAtPath<UiKit>(KitPath);
@@ -230,27 +172,9 @@ namespace DoomScroller.UI.Kit
         {
             var dx = Mathf.Min(x, Size - x);
             var dy = Mathf.Min(y, Size - y);
-            switch (shape)
-            {
-                case Shape.Chamfer:
-                    return Mathf.Min(Mathf.Min(dx, dy), (dx + dy - 20f) * 0.7071f);
-                case Shape.Rounded:
-                    return RoundedDepth(dx, dy, 28f);
-                case Shape.Carved:
-                    return RoundedDepth(dx, dy, 10f);
-                default:
-                    return Mathf.Min(dx, dy);
-            }
-        }
-
-        private static float RoundedDepth(float dx, float dy, float radius)
-        {
-            if (dx >= radius || dy >= radius)
-            {
-                return Mathf.Min(dx, dy);
-            }
-
-            return radius - new Vector2(radius - dx, radius - dy).magnitude;
+            return shape == Shape.Chamfer
+                ? Mathf.Min(Mathf.Min(dx, dy), (dx + dy - 20f) * 0.7071f)
+                : Mathf.Min(dx, dy);
         }
 
         private static void Write(Shape shape, string name, Look look, bool innerMark = false, bool hollow = false)
@@ -263,12 +187,6 @@ namespace DoomScroller.UI.Kit
                     var depth = Depth(shape, x + 0.5f, y + 0.5f);
                     var coverage = Mathf.Clamp01(depth + 0.5f);
                     var rimMix = look.RimWidth > 0f ? Mathf.Clamp01(look.RimWidth - depth + 0.5f) : 0f;
-                    // Carved adds a second thin line inside the rim.
-                    if (shape == Shape.Carved && look.RimWidth > 0f)
-                    {
-                        rimMix = Mathf.Max(rimMix, Mathf.Clamp01(1.5f - Mathf.Abs(depth - look.RimWidth - 6f)));
-                    }
-
                     var lum = Mathf.Lerp(look.Fill, look.Rim, rimMix);
                     var alpha = look.Alpha * coverage * (hollow ? rimMix : 1f);
                     // The mark is stretched with the centre slice, so it stays proportional.

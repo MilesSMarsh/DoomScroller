@@ -181,7 +181,7 @@ namespace DoomScroller.Tests.EditMode
         private static UiKitTheme[] LoadAllThemes()
         {
             var guids = AssetDatabase.FindAssets("t:UiKitTheme", new[] { ThemesFolder });
-            Assert.GreaterOrEqual(guids.Length, 4);
+            Assert.GreaterOrEqual(guids.Length, 2);
             return guids
                 .Select(g => AssetDatabase.LoadAssetAtPath<UiKitTheme>(AssetDatabase.GUIDToAssetPath(g)))
                 .ToArray();

@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** S
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`)
 **Depends on:** 042 (done)
 
@@ -26,7 +26,7 @@ keep two themes working.
 - [ ] `Assets/UI/Kit/THEMES.md` describes Hearth (active) and Greybox only: switching steps,
       regenerate steps, Hearth's values; the Moonlit/Wildwood columns are gone.
 - [ ] Full `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Press Play: feed card, Profile and account screen look as before
+- [x] (manual, Miles) Press Play: feed card, Profile and account screen look as before
       with Hearth.
 
 ## Context
@@ -46,3 +46,4 @@ keep two themes working.
 ## Notes
 - Run before 044–046 so new theme tokens only need adding to two themes; it touches the
   same tests, so don't run it alongside them.
+- Approved for merge (Miles, 2026-12-10).

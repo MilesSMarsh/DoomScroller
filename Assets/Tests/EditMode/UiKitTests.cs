@@ -25,7 +25,7 @@ namespace DoomScroller.Tests
         public void EveryTheme_HasFontAndSlicedSprites()
         {
             var guids = AssetDatabase.FindAssets("t:UiKitTheme");
-            Assert.GreaterOrEqual(guids.Length, 3);
+            Assert.GreaterOrEqual(guids.Length, 2);
 
             foreach (var guid in guids)
             {
