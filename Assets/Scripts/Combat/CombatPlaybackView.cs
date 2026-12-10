@@ -36,7 +36,6 @@ namespace DoomScroller.Combat
         // Sickly green — the common "poison/bleed" read — so a DoT tick's projectile
         // and damage number both visually say "ongoing effect chipping away," distinct
         // from either a real swing or a fresh ability cast.
-        private static readonly Color DotTickColor = new(0.55f, 0.85f, 0.35f, 1f);
         private const float FlashDuration = 0.15f;
         private const float DamageNumberDuration = 0.6f;
         private const float DamageNumberRise = 90f;
@@ -403,7 +402,7 @@ namespace DoomScroller.Combat
                 if (timeline[i].Revived)
                 {
                     UpdateHealthBar(_playerHealthFill, _playerHealthLabel, timeline[i].PlayerHpAfterRevive, playerMaxHp);
-                    SpawnPopup(_playerAnchor, "REVIVED!", new Color(0.4f, 0.9f, 1f), 44);
+                    SpawnPopup(_playerAnchor, "REVIVED!", PopupKind.Status);
                     yield return new WaitForSeconds(BeatPause);
                 }
             }
@@ -452,7 +451,7 @@ namespace DoomScroller.Combat
             // sickly-green bolt so it doesn't read as a fresh attack landing; a plain
             // ranged basic attack keeps the generic side-colored bolt.
             image.color = isAbility ? abilityColor
-                : isDotTick ? DotTickColor
+                : isDotTick ? UiKit.Theme.damageDotTick
                 : isPlayerCast ? new Color(0.4f, 0.8f, 1f, 1f)
                 : new Color(1f, 0.4f, 0.3f, 1f);
 
@@ -475,7 +474,7 @@ namespace DoomScroller.Combat
         {
             if (beat.WasMiss)
             {
-                SpawnPopup(defenderAnchor, "MISS", new Color(1f, 1f, 1f, 0.7f), 36);
+                SpawnPopup(defenderAnchor, "MISS", PopupKind.Miss);
                 return;
             }
 
@@ -486,12 +485,12 @@ namespace DoomScroller.Combat
                 // Smaller and tinted green — reads as chip damage from an ongoing
                 // effect rather than a real hit landing, same distinction the
                 // projectile above already makes.
-                SpawnPopup(defenderAnchor, beat.DisplayDamage.ToString(), DotTickColor, 32);
+                SpawnPopup(defenderAnchor, beat.DisplayDamage.ToString(), PopupKind.DotTick);
                 return;
             }
 
-            var color = isPlayerAttacker ? Color.white : new Color(1f, 0.35f, 0.3f);
-            SpawnPopup(defenderAnchor, beat.DisplayDamage.ToString(), color, 50);
+            SpawnPopup(defenderAnchor, beat.DisplayDamage.ToString(),
+                isPlayerAttacker ? PopupKind.PlayerHit : PopupKind.EnemyHit);
         }
 
         private IEnumerator Flash(Image image)
@@ -510,12 +509,30 @@ namespace DoomScroller.Combat
             image.color = baseColor;
         }
 
-        private void SpawnPopup(RectTransform anchor, string text, Color color, int fontSize)
+        public enum PopupKind { PlayerHit, EnemyHit, Miss, DotTick, Status }
+
+        // Font, size and colour of each pop-up kind come from the active theme.
+        public static void StylePopup(Text label, PopupKind kind) => StylePopup(label, kind, UiKit.Theme);
+
+        public static void StylePopup(Text label, PopupKind kind, UiKitTheme theme)
         {
-            StartCoroutine(PopupRoutine(anchor, text, color, fontSize));
+            var (size, color) = kind switch
+            {
+                PopupKind.PlayerHit => (theme.damageHitSize, theme.damagePlayerHit),
+                PopupKind.EnemyHit => (theme.damageHitSize, theme.damageEnemyHit),
+                PopupKind.Miss => (theme.damageMissSize, theme.damageMiss),
+                PopupKind.DotTick => (theme.damageDotSize, theme.damageDotTick),
+                _ => (theme.damageStatusSize, theme.damageStatus)
+            };
+            theme.StyleDamageNumber(label, size, color);
         }
 
-        private IEnumerator PopupRoutine(RectTransform anchor, string text, Color color, int fontSize)
+        private void SpawnPopup(RectTransform anchor, string text, PopupKind kind)
+        {
+            StartCoroutine(PopupRoutine(anchor, text, kind));
+        }
+
+        private IEnumerator PopupRoutine(RectTransform anchor, string text, PopupKind kind)
         {
             var go = new GameObject("DamagePopup", typeof(RectTransform));
             var rect = (RectTransform)go.transform;
@@ -523,14 +540,11 @@ namespace DoomScroller.Combat
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(220, 70);
+            rect.sizeDelta = new Vector2(300, 70);
 
             var label = go.AddComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontSize = fontSize;
-            label.fontStyle = FontStyle.Bold;
+            StylePopup(label, kind);
             label.alignment = TextAnchor.MiddleCenter;
-            label.color = color;
             label.text = text;
 
             var startPoint = LocalPointIn(_effectsLayer, anchor);

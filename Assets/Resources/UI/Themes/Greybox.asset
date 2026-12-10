@@ -67,6 +67,16 @@ MonoBehaviour:
   chestClosed: {r: 0.45, g: 0.28, b: 0.12, a: 1}
   chestOpen: {r: 0.85, g: 0.65, b: 0.2, a: 1}
   goldText: {r: 1, g: 0.85, b: 0.4, a: 1}
+  damageFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+  damageHitSize: 50
+  damageMissSize: 36
+  damageDotSize: 32
+  damageStatusSize: 44
+  damagePlayerHit: {r: 1, g: 1, b: 1, a: 1}
+  damageEnemyHit: {r: 1, g: 0.35, b: 0.3, a: 1}
+  damageMiss: {r: 1, g: 1, b: 1, a: 0.7}
+  damageDotTick: {r: 0.55, g: 0.85, b: 0.35, a: 1}
+  damageStatus: {r: 0.4, g: 0.9, b: 1, a: 1}
   rarityPlain: {r: 0.7, g: 0.7, b: 0.7, a: 1}
   rarityTempered: {r: 0.3, g: 0.75, b: 0.3, a: 1}
   rarityRuned: {r: 0.25, g: 0.55, b: 0.9, a: 1}

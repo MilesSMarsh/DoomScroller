@@ -23,7 +23,9 @@ built-in font). Hearth (`Hearth.asset`, `Chamfer` sprites):
   (in the theme assets; no restyled screen reads them yet).
 - **Fonts:** Noto Sans body and bold (OFL; Noto Sans Mono supplies the arrow). Sizes: title 64,
   card title 52, prompt 44, button 40, stat 38, label 34, body 32, caption 30, badge chip 26.
-  Damage numbers: not covered by the kit yet.
+  Damage numbers (tokens `damageFont`, `damage{Hit,Miss,Dot,Status}Size`, `damagePlayerHit`,
+  `damageEnemyHit`, `damageMiss`, `damageDotTick`, `damageStatus`): Hearth uses Noto Sans Bold, sizes
+  54 / 40 / 34 / 44; player hit text, enemy hit danger, miss muted, DoT tick reward, status accent.
 - **Spacing:** card caption padding 24; row heights never below the old ones and grow to fit
   wrapped text. Other padding and gutters are unchanged from greybox.
 - **Cards:** full-bleed art, themed caption panel at 84% opacity, tinted action banner and

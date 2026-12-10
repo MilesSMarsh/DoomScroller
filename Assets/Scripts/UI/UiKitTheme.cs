@@ -73,6 +73,18 @@ namespace DoomScroller.UI
         public Color chestOpen = new(0.85f, 0.65f, 0.2f, 1f);
         public Color goldText = new(1f, 0.85f, 0.4f, 1f);
 
+        [Header("Damage numbers")]
+        public Font damageFont; // empty = Unity's built-in font, synthetic bold
+        public int damageHitSize = 50;
+        public int damageMissSize = 36;
+        public int damageDotSize = 32;
+        public int damageStatusSize = 44;
+        public Color damagePlayerHit = Color.white;
+        public Color damageEnemyHit = new(1f, 0.35f, 0.3f, 1f);
+        public Color damageMiss = new(1f, 1f, 1f, 0.7f);
+        public Color damageDotTick = new(0.55f, 0.85f, 0.35f, 1f);
+        public Color damageStatus = new(0.4f, 0.9f, 1f, 1f);
+
         [Header("Rarity")]
         public Color rarityPlain = new(0.7f, 0.7f, 0.7f, 1f);
         public Color rarityTempered = new(0.35f, 0.75f, 0.4f, 1f);
@@ -144,6 +156,16 @@ namespace DoomScroller.UI
             label.font = face;
             label.fontSize = size;
             label.fontStyle = style;
+            label.color = color;
+        }
+
+        public void StyleDamageNumber(Text label, int size, Color color)
+        {
+            var face = damageFont != null ? damageFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.font = face;
+            label.fontSize = size;
+            // A real bold face replaces Unity's synthetic bold.
+            label.fontStyle = damageFont != null ? FontStyle.Normal : FontStyle.Bold;
             label.color = color;
         }
 

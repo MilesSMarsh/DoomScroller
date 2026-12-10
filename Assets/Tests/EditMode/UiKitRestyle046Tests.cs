@@ -41,12 +41,61 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Playback_KeepsLegacyFontOnlyForDamageNumberPopups()
+        public void Playback_HasNoLegacyFontOrColourLiteralsInPopupCode()
         {
             var source = Read("Combat", "CombatPlaybackView.cs");
-            Assert.AreEqual(1, source.Split(new[] { "LegacyRuntime.ttf" }, StringSplitOptions.None).Length - 1);
-            var popup = source.Substring(source.IndexOf("PopupRoutine(RectTransform", StringComparison.Ordinal));
-            Assert.IsTrue(popup.Contains("LegacyRuntime.ttf"));
+            Assert.IsFalse(source.Contains("LegacyRuntime.ttf"));
+            var popup = source.Substring(source.IndexOf("enum PopupKind", StringComparison.Ordinal));
+            var styling = popup.Substring(0, popup.IndexOf("private IEnumerator PopupRoutine", StringComparison.Ordinal));
+            Assert.IsFalse(styling.Contains("new Color("));
+        }
+
+        [TestCase("Hearth")]
+        [TestCase("Greybox")]
+        public void PopupKinds_UseThemeFontSizeAndColour(string themeName)
+        {
+            var theme = Resources.Load<UiKitTheme>("UI/Themes/" + themeName);
+            Assert.IsNotNull(theme);
+            var go = new GameObject("Popup", typeof(RectTransform));
+            try
+            {
+                var label = go.AddComponent<UnityEngine.UI.Text>();
+                var expectedFont = theme.damageFont != null
+                    ? theme.damageFont
+                    : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                var cases = new (DoomScroller.Combat.CombatPlaybackView.PopupKind Kind, int Size, Color Color)[]
+                {
+                    (DoomScroller.Combat.CombatPlaybackView.PopupKind.PlayerHit, theme.damageHitSize, theme.damagePlayerHit),
+                    (DoomScroller.Combat.CombatPlaybackView.PopupKind.EnemyHit, theme.damageHitSize, theme.damageEnemyHit),
+                    (DoomScroller.Combat.CombatPlaybackView.PopupKind.Miss, theme.damageMissSize, theme.damageMiss),
+                    (DoomScroller.Combat.CombatPlaybackView.PopupKind.DotTick, theme.damageDotSize, theme.damageDotTick),
+                    (DoomScroller.Combat.CombatPlaybackView.PopupKind.Status, theme.damageStatusSize, theme.damageStatus),
+                };
+                foreach (var c in cases)
+                {
+                    DoomScroller.Combat.CombatPlaybackView.StylePopup(label, c.Kind, theme);
+                    Assert.AreEqual(expectedFont, label.font, c.Kind.ToString());
+                    Assert.AreEqual(c.Size, label.fontSize, c.Kind.ToString());
+                    Assert.AreEqual(c.Color, label.color, c.Kind.ToString());
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void GreyboxPopupTokens_EqualTodaysValues()
+        {
+            var t = Resources.Load<UiKitTheme>("UI/Themes/Greybox");
+            Assert.AreEqual(new[] { 50, 36, 32, 44 },
+                new[] { t.damageHitSize, t.damageMissSize, t.damageDotSize, t.damageStatusSize });
+            Assert.AreEqual(Color.white, t.damagePlayerHit);
+            Assert.AreEqual(new Color(1f, 0.35f, 0.3f), t.damageEnemyHit);
+            Assert.AreEqual(new Color(1f, 1f, 1f, 0.7f), t.damageMiss);
+            Assert.AreEqual(new Color(0.55f, 0.85f, 0.35f), t.damageDotTick);
+            Assert.AreEqual(new Color(0.4f, 0.9f, 1f), t.damageStatus);
         }
 
         [Test]

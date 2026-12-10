@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** S
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #combat
 **Depends on:** 043, 046
 
@@ -28,7 +28,7 @@ the Hearth game.
 - [ ] EditMode test: with each of Hearth and Greybox active, a pop-up of each kind built
       by the playback view uses the theme's font, size and colour for that kind.
       Existing combat/replay tests pass; full `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor Game view, iPhone 9:16, Hearth: one feed fight replayed,
+- [x] (manual, Miles) Editor Game view, iPhone 9:16, Hearth: one feed fight replayed,
       showing player and enemy hit numbers and a MISS. DoT and REVIVED! styles are covered
       by the EditMode test. Agent attaches Unity MCP screenshots if available.
 
@@ -52,3 +52,5 @@ the Hearth game.
 ## Notes
 - If 047/048 are building at the same time, add tokens after theirs merge so
   `UiKitTheme.cs` and the theme assets don't conflict.
+- [ ] (manual, Miles) Hearth pop-up look not screenshotted (Unity MCP unavailable); widened pop-up box 220 to 300 so "REVIVED!" does not wrap in Noto Sans Bold.
+- Approved for merge (Miles, 2026-12-10).
