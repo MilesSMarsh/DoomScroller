@@ -263,12 +263,17 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   A saved token skips the account screen; no token or a 401 clears it and shows the
   screen. `/auth/anonymous` exists only for server tests/dev (`AUTH_ALLOW_ANONYMOUS`, off
   in prod compose). Game Center sign-in on iPhone later as an extra method (026 on hold).
-- Gap: accounts (038–040) are committed but NOT deployed; the live server still runs
-  anonymous sign-in. Deploy 038–040 together. No password reset during testing
-  (forgotten password = lost account); email reset is needed before soft launch.
-- Gap (accounts client): `ProfileController` register/login/logout has no direct EditMode
-  test (covered via `ProfileSync`/`ServerClient`); logging in as a different account
-  mid-fight resumes the old fight id; mobile keyboard on iOS/WebGL unchecked.
+- Accounts LIVE since 2026-12-10 (live check: anonymous 404, register/login same player,
+  wrong password 401, itch.io origin allowed). QA 041 passed (EditMode, server tests,
+  curl against the dev server, both WebGL builds). Cross-device play (iPhone ↔ itch.io,
+  same account and save) verified by Miles. Old anonymous test saves are orphaned on the server (no
+  account can reach them); a test account `deploycheck14694` exists.
+- Gap: no password reset during testing (forgotten password = lost account); email reset
+  is needed before soft launch.
+- Accounts client logic (startup, register, login, logout) lives in plain
+  `Inventory/AccountSession.cs` (EditMode-tested); `ProfileController` wraps it. A fight
+  commit interrupted by a 401 resumes after login only for the same player; a different
+  player drops it and returns to the feed (`Encounters/FightAccountGuard.cs`).
 - Hosting: LIVE at https://api.fealtygames.net (Let's Encrypt via Caddy, auto-renew) on
   one AWS EC2 t3.small (x86_64, 2 GB + 2 GB swap), Ubuntu 26.04 LTS, us-east-2 (Ohio),
   Elastic IP, Postgres on the same box. New-experience AWS account on the free credits
@@ -281,7 +286,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   armed toggle exists.
 - Authority: server owns fights, seeds, HP loss, Revive use and the regen clock; client
   owns rewards, shops and crafting (see Gap above).
-- Built (server, NOT deployed yet: ships with 039/040): accounts — `POST /auth/register`/`/auth/login` (username+password, PBKDF2, `accounts` table via `004_accounts.sql`), rate limits (per IP, per username failed logins → 429); `/auth/anonymous` only when `AUTH_ALLOW_ANONYMOUS` (false in prod compose). `Server/src/DoomScroller.Server/Accounts.cs`, tests `AccountTests.cs`.
+- Built (server, deployed): accounts — `POST /auth/register`/`/auth/login` (username+password, PBKDF2, `accounts` table via `004_accounts.sql`), rate limits (per IP, per username failed logins → 429); `/auth/anonymous` only when `AUTH_ALLOW_ANONYMOUS` (false in prod compose). `Server/src/DoomScroller.Server/Accounts.cs`, tests `AccountTests.cs`.
 - Built (server): `GET /health` (version, UTC time, DB reachable); `POST /auth/anonymous`
   (install id -> player id in Postgres `players`, nullable platform columns reserved for
   later linking) issuing a JWT signed with `JWT_SIGNING_KEY`; every other endpoint needs
