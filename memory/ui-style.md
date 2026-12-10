@@ -23,7 +23,8 @@ for comparison.
 - Titles: Noto Serif Bold. Body and bold: Noto Sans (OFL); Noto Sans Mono supplies the arrow.
 - Sizes: title 64, card title 52, prompt 44, button 40, stat 38, label 34, body 32,
   caption 30, badge chip 26.
-- Damage numbers: not in the kit yet.
+- Damage numbers: Noto Sans Bold; hit 54, miss 40, DoT tick 34, status 44. Colours: player
+  hit #FBF3E4, enemy hit #FF9C8A, miss #D6C6AE, DoT tick #C6E58B, status / REVIVED! #F2C46D.
 
 ## Spacing
 - Card caption padding 24. Row heights are never below the old ones and grow to fit

@@ -26,7 +26,7 @@ Hearth kit, so no encounter screen is left in greybox.
       set in Hearth and Greybox; listed in the report).
 - [ ] EditMode test: neither file references `LegacyRuntime.ttf`; `MessageBoardView.Create`
       built headless uses the active theme's font. Full `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth: a
+- [x] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth: a
       resource card played through to its reward, and the Tavern with its message board.
       Agent attaches Unity MCP screenshots if available. If a resource card isn't
       reliably in the feed, add a Debug panel button that puts one there (ui-engineer
@@ -57,5 +57,5 @@ Hearth kit, so no encounter screen is left in greybox.
   `UiKitTheme.cs` and the theme assets don't conflict.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
-- [ ] (manual, Miles) Hearth and Greybox look in the Editor; no screenshots (Unity MCP unavailable). Minor Greybox drift: resource background and Post button/placeholder use the nearest existing tokens (combatBackground, primary, placeholderText), differing by under 0.05 alpha/channel.
+- [x] (manual, Miles) Hearth and Greybox look in the Editor; no screenshots (Unity MCP unavailable). Minor Greybox drift: resource background and Post button/placeholder use the nearest existing tokens (combatBackground, primary, placeholderText), differing by under 0.05 alpha/channel.
 - Approved for merge (Miles, 2026-12-10).

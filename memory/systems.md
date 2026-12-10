@@ -388,8 +388,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   screens. HP is shown in red (danger) when low.
   Tests: `UiKitTests`, `UiKitLookAcceptanceTests`, `UiKitPrefabApplyTests`,
   `RemoveUnusedThemesTests`, `UiKitRestyle044Tests`, `UiKitRestyle044ThemeTests`.
-- Gap: damage numbers aren't styled yet (spec 049). Hold-to-commit
-  styling waits until that feature is specced.
+- Damage-number pop-ups in `CombatPlaybackView` use theme tokens via `StylePopup`/`PopupKind`
+  (049; damageFont, hit/miss/DoT/status sizes and colours). The first UI pass is complete.
+- Gap: hold-to-commit styling waits until that feature is specced; projectile and hit-flash
+  colours in `CombatPlaybackView` are still literals.
 
 ## Debug tools (Editor + development builds only)
 - In-game Debug panel: `UI/DebugPanelController.cs` self-installs on scene load (no scene
