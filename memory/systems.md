@@ -371,14 +371,18 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `Sprites/Square/`). Look values are recorded in `memory/ui-style.md`.
 - Applied to: feed card (`FeedCardView`), Profile (`ProfileView`) and its sub-views
   (`EquipSlotView`, `EquipSlotDetailView`, `PotionInventoryView`, `AttributesPanelView`,
-  `GearRowFactory` rows), nav bar (`NavBarController`), connection-lost, account screen.
+  `GearRowFactory` rows), nav bar (`NavBarController`), connection-lost, account screen,
+  Village hub and buildings (`Village*View`) and the Wandering Merchant (045; tokens
+  villageBackground, merchantBackground, establishmentStrip, stripText, stripCurrentText,
+  subtitleText, statusText, buyButton, sellButton, rowLocked). Views style text with
+  `StyleText` and buttons with `StyleButton`.
   Theme tokens for these: navBar, hpLow, rowSurface, surfaceRaised, slotLocked(Icon),
   captionText, statText, descriptionText. Restyled screens tint rarity from the theme
   (Hearth = ui-style.md palette); `ItemRarityInfo` colours remain in Greybox and unstyled
   screens. HP is shown in red (danger) when low.
   Tests: `UiKitTests`, `UiKitLookAcceptanceTests`, `UiKitPrefabApplyTests`,
   `RemoveUnusedThemesTests`, `UiKitRestyle044Tests`, `UiKitRestyle044ThemeTests`.
-- Gap: other screens are still greybox; restyle specs 045 (Village, shops, merchant), 046 (combat, reward),
+- Gap: other screens are still greybox; restyle specs 046 (combat, reward),
   047 (dungeon), 048 (resource node, message board), 049 (damage numbers). Hold-to-commit
   styling waits until that feature is specced.
 
