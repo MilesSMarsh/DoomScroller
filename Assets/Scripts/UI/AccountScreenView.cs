@@ -43,7 +43,7 @@ namespace DoomScroller.UI
         {
             Stretch((RectTransform)transform);
             _background = gameObject.AddComponent<Image>();
-            _background.color = new Color(0.08f, 0.08f, 0.1f, 1f);
+            _background.color = UiKit.Theme.background;
             _background.raycastTarget = true; // swallows taps meant for the feed
 
             // Content lives inside the safe area, anchored to the upper part so a phone
@@ -64,14 +64,17 @@ namespace DoomScroller.UI
             layout.childForceExpandHeight = false;
 
             var root = (RectTransform)contentGo.transform;
-            CreateLabel(root, "Title", "Doom Scroller", 64, FontStyle.Bold, 110);
+            var theme = UiKit.Theme;
+            var title = CreateLabel(root, "Title", "Doom Scroller", theme.titleSize, FontStyle.Bold, 110);
+            theme.StyleText(title, theme.titleSize, FontStyle.Bold, theme.accent, true);
             _username = CreateInput(root, "UsernameField", "Username", false);
             _password = CreateInput(root, "PasswordField", "Password", true);
-            _error = CreateLabel(root, "ErrorText", "", 34, FontStyle.Normal, 100);
-            _error.color = new Color(1f, 0.55f, 0.55f, 1f);
+            _error = CreateLabel(root, "ErrorText", "", theme.labelSize, FontStyle.Normal, 100);
+            _error.color = theme.danger;
             _registerButton = CreateButton(root, "RegisterButton", "Create account", Register);
             _loginButton = CreateButton(root, "LoginButton", "Log in", Login);
-            CreateLabel(root, "NoticeText", "Password reset isn't available during testing. Remember your password.", 30, FontStyle.Italic, 110);
+            var notice = CreateLabel(root, "NoticeText", "Password reset isn't available during testing. Remember your password.", theme.captionSize, FontStyle.Italic, 110);
+            notice.color = theme.mutedText;
 
             _model = new AccountScreenModel(profile.RegisterAsync, profile.LoginAsync);
             _model.Changed += Refresh;
@@ -116,21 +119,17 @@ namespace DoomScroller.UI
             rect.offsetMax = Vector2.zero;
         }
 
-        private static Font DefaultFont => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
         private static Text CreateLabel(Transform parent, string name, string content, int fontSize, FontStyle style, float height)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var text = go.AddComponent<Text>();
-            text.font = DefaultFont;
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, fontSize, style, theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            go.AddComponent<LayoutElement>().preferredHeight = height;
+            theme.FitRow(go.AddComponent<LayoutElement>(), height);
             return text;
         }
 
@@ -138,11 +137,12 @@ namespace DoomScroller.UI
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            go.AddComponent<Image>().color = new Color(1, 1, 1, 0.12f);
+            var theme = UiKit.Theme;
+            UiKitTheme.StyleSliced(go.AddComponent<Image>(), theme.inputField, theme.input);
             go.AddComponent<LayoutElement>().preferredHeight = 120;
 
-            var textRect = CreateChildText(go.transform, "Text", "", Color.white, FontStyle.Normal);
-            var placeholderRect = CreateChildText(go.transform, "Placeholder", placeholder, new Color(1, 1, 1, 0.45f), FontStyle.Italic);
+            var textRect = CreateChildText(go.transform, "Text", "", theme.text, FontStyle.Normal);
+            var placeholderRect = CreateChildText(go.transform, "Placeholder", placeholder, theme.placeholderText, FontStyle.Italic);
 
             var field = go.AddComponent<InputField>();
             field.textComponent = textRect;
@@ -170,11 +170,9 @@ namespace DoomScroller.UI
             rect.offsetMin = new Vector2(24, 8);
             rect.offsetMax = new Vector2(-24, -8);
             var text = go.AddComponent<Text>();
-            text.font = DefaultFont;
-            text.fontSize = 40;
-            text.fontStyle = style;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, theme.buttonSize, style, color);
             text.alignment = TextAnchor.MiddleLeft;
-            text.color = color;
             text.text = content;
             text.supportRichText = false;
             return text;
@@ -184,20 +182,19 @@ namespace DoomScroller.UI
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            go.AddComponent<Image>().color = new Color(1, 1, 1, 0.15f);
+            var image = go.AddComponent<Image>();
             go.AddComponent<LayoutElement>().preferredHeight = 120;
             var button = go.AddComponent<Button>();
+            var theme = UiKit.Theme;
+            theme.StyleButton(button, image, theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
             labelGo.transform.SetParent(go.transform, false);
             Stretch((RectTransform)labelGo.transform);
             var text = labelGo.AddComponent<Text>();
-            text.font = DefaultFont;
-            text.fontSize = 40;
-            text.fontStyle = FontStyle.Bold;
+            theme.StyleText(text, theme.buttonSize, FontStyle.Bold, theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = label;
             return button;
         }

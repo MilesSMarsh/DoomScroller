@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4579862e69e98921a33ee72dd0dcd8b, type: 3}
+  m_Name: Moonlit
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.UI.UiKitTheme
+  background: {r: 0.05490196, g: 0.078431375, b: 0.14117648, a: 1}
+  surface: {r: 0.13333334, g: 0.18039216, b: 0.2901961, a: 1}
+  primary: {r: 0.1764706, g: 0.37254903, b: 0.65882355, a: 1}
+  accent: {r: 0.56078434, g: 0.827451, b: 0.9098039, a: 1}
+  text: {r: 0.94509804, g: 0.9607843, b: 1, a: 1}
+  mutedText: {r: 0.7058824, g: 0.7529412, b: 0.85490197, a: 1}
+  placeholderText: {r: 0.5921569, g: 0.64705884, b: 0.76862746, a: 1}
+  danger: {r: 1, g: 0.6039216, b: 0.63529414, a: 1}
+  reward: {r: 0.62352943, g: 0.9019608, b: 0.76862746, a: 1}
+  hp: {r: 1, g: 0.6039216, b: 0.63529414, a: 1}
+  input: {r: 0.16470589, g: 0.21568628, b: 0.34117648, a: 1}
+  tabSelected: {r: 0.21960784, g: 0.45490196, b: 0.78431374, a: 1}
+  tabUnselected: {r: 0.13333334, g: 0.18039216, b: 0.2901961, a: 1}
+  scrim: {r: 0.05490196, g: 0.078431375, b: 0.14117648, a: 0.84}
+  overlay: {r: 0.023529412, g: 0.039215688, b: 0.078431375, a: 0.9}
+  cardGap: {r: 0.023529412, g: 0.039215688, b: 0.078431375, a: 1}
+  rarityPlain: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  rarityTempered: {r: 0.35, g: 0.75, b: 0.4, a: 1}
+  rarityRuned: {r: 0.3, g: 0.55, b: 0.95, a: 1}
+  rarityRelic: {r: 0.65, g: 0.4, b: 0.9, a: 1}
+  rarityExalted: {r: 0.95, g: 0.65, b: 0.2, a: 1}
+  likely: {r: 0.12156863, g: 0.47843137, b: 0.36078432, a: 1}
+  risky: {r: 0.5411765, g: 0.39607844, b: 0.05882353, a: 1}
+  longShot: {r: 0.65882355, g: 0.19607843, b: 0.2901961, a: 1}
+  fight: {r: 0.6627451, g: 0.22745098, b: 0.28235295, a: 1}
+  collect: {r: 0.5411765, g: 0.41568628, b: 0.09411765, a: 1}
+  dungeon: {r: 0.3372549, g: 0.28235295, b: 0.627451, a: 1}
+  village: {r: 0.43137255, g: 0.32941177, b: 0.2509804, a: 1}
+  gather: {r: 0.18431373, g: 0.43137255, b: 0.34509805, a: 1}
+  ambush: {r: 0.7607843, g: 0.1254902, b: 0.21960784, a: 1}
+  titleSize: 64
+  cardTitleSize: 52
+  promptSize: 44
+  buttonSize: 40
+  statSize: 38
+  labelSize: 34
+  bodySize: 32
+  captionSize: 30
+  chipSize: 26
+  captionPadding: 24
+  autoRowHeight: 1
+  bodyFont: {fileID: 12800000, guid: c88d0368598f6914f83515580be700ba, type: 3}
+  boldFont: {fileID: 12800000, guid: e603fee8e812d6ea880e50be79afba17, type: 3}
+  titleFont: {fileID: 12800000, guid: e603fee8e812d6ea880e50be79afba17, type: 3}
+  panel: {fileID: 21300000, guid: 2df7e34d205c84e78ac576a62a95b3e4, type: 3}
+  card: {fileID: 21300000, guid: 0450c655524fe70acaf6969509823627, type: 3}
+  button: {fileID: 21300000, guid: fd969eed648c488658c74f8389c1a971, type: 3}
+  buttonPressed: {fileID: 21300000, guid: 4af04d8a978a4fde99a59030e85f2694, type: 3}
+  buttonDisabled: {fileID: 21300000, guid: 02d2ce2e6d8e0e347999ef81651883aa, type: 3}
+  buttonSelected: {fileID: 21300000, guid: 46c75cb4f7cd294a6b520d1ca8368f4e, type: 3}
+  inputField: {fileID: 21300000, guid: aad0686a7c6c9a15ab8443f4cbd02534, type: 3}
+  toggleOn: {fileID: 21300000, guid: 2bac8950cb8d86ac4ad6938facc592f4, type: 3}
+  toggleOff: {fileID: 21300000, guid: acc7394892204ce5db13aa51c7371f66, type: 3}
+  divider: {fileID: 21300000, guid: 595cda59675f63eccb356b3eb2a1f48c, type: 3}
+  iconFrame: {fileID: 21300000, guid: 9e08cc042158cd2d98ed89ab53f8b7c0, type: 3}

@@ -63,7 +63,7 @@ namespace DoomScroller.Inventory
             rect.offsetMax = Vector2.zero;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.08f, 0.08f, 0.1f, 1f);
+            background.color = UiKit.Theme.background;
 
             var layoutGroup = go.AddComponent<VerticalLayoutGroup>();
             // Left/right/bottom padding moves onto the scroll Content below — only the
@@ -90,10 +90,13 @@ namespace DoomScroller.Inventory
             // clipping. Close stays pinned below, outside the scroll area.
             var content = ScrollAreaFactory.Create(rect, new RectOffset(40, 40, 0, 40), 12);
 
-            CreateLabel(content, "Title", "Profile", 64, FontStyle.Bold);
+            var theme = UiKit.Theme;
+            var title = CreateLabel(content, "Title", "Profile", theme.titleSize, FontStyle.Bold);
+            theme.StyleText(title, theme.titleSize, FontStyle.Bold, theme.accent, true);
             CreatePortrait(content, "PlayerPortrait", loadout.PlayerSprite, 220);
-            view._progressionText = CreateLabel(content, "Progression", "", 38, FontStyle.Italic);
-            view._healthText = CreateLabel(content, "Health", "", 38, FontStyle.Italic);
+            view._progressionText = CreateLabel(content, "Progression", "", theme.statSize, FontStyle.Italic);
+            view._healthText = CreateLabel(content, "Health", "", theme.statSize, FontStyle.Italic);
+            view._healthText.color = theme.hp;
 
             // Three tabs sharing everything above (title/portrait/progression/health):
             // Inventory (equip cluster), Abilities (its own tab now — the equip cluster
@@ -168,7 +171,7 @@ namespace DoomScroller.Inventory
             materialsPanelLayout.childControlWidth = true;
             materialsPanelLayout.childControlHeight = true;
 
-            CreateLabel(materialsPanelGo.transform, "MaterialsHeader", "Crafting Materials", 32, FontStyle.Italic);
+            CreateLabel(materialsPanelGo.transform, "MaterialsHeader", "Crafting Materials", theme.bodySize, FontStyle.Italic);
 
             var materialsGo = new GameObject("Materials", typeof(RectTransform));
             view._materialsContainer = (RectTransform)materialsGo.transform;
@@ -192,7 +195,7 @@ namespace DoomScroller.Inventory
 
             CreateLabel(abilitiesPanelGo.transform, "AbilitiesHeader",
                 "Weapon Abilities (every ability on your equipped weapons fights alongside you)",
-                32, FontStyle.Italic);
+                theme.bodySize, FontStyle.Italic);
 
             var abilitiesGo = new GameObject("Abilities", typeof(RectTransform));
             view._abilitiesContainer = (RectTransform)abilitiesGo.transform;
@@ -209,9 +212,10 @@ namespace DoomScroller.Inventory
             CreateButton(rect, "CloseButton", "Close", () => view.CloseRequested?.Invoke());
 
             // Account line + Log out (wired by ProfileController through ConfigureAccount).
-            view._accountText = CreateLabel(content, "AccountText", "", 34, FontStyle.Italic);
-            view._accountMessage = CreateLabel(content, "AccountMessage", "", 30, FontStyle.Normal);
-            view._accountMessage.color = new Color(1f, 0.55f, 0.55f, 1f);
+            view._accountText = CreateLabel(content, "AccountText", "", theme.labelSize, FontStyle.Italic);
+            view._accountText.color = theme.mutedText;
+            view._accountMessage = CreateLabel(content, "AccountMessage", "", theme.captionSize, FontStyle.Normal);
+            view._accountMessage.color = theme.danger;
             view._logoutButtonGo = CreateButton(content, "LogoutButton", "Log out", () => view._logoutModel?.Request());
             view._logoutConfirmGo = view.CreateLogoutConfirm(rect);
             view._logoutButtonGo.SetActive(false);
@@ -258,8 +262,8 @@ namespace DoomScroller.Inventory
             _materialsTabImage.color = index == 2 ? SelectedTabColor : UnselectedTabColor;
         }
 
-        private static readonly Color SelectedTabColor = new(1f, 1f, 1f, 0.25f);
-        private static readonly Color UnselectedTabColor = new(1f, 1f, 1f, 0.08f);
+        private static Color SelectedTabColor => UiKit.Theme.tabSelected;
+        private static Color UnselectedTabColor => UiKit.Theme.tabUnselected;
 
         private static void CreateTabButton(Transform parent, string name, string label, Action onClick, out Image image)
         {
@@ -267,9 +271,9 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             image = go.AddComponent<Image>();
-            image.color = UnselectedTabColor;
-
             var button = go.AddComponent<Button>();
+            var theme = UiKit.Theme;
+            UiKitTheme.StyleSliced(image, theme.button, UnselectedTabColor);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -281,11 +285,8 @@ namespace DoomScroller.Inventory
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 34;
-            labelText.fontStyle = FontStyle.Bold;
+            theme.StyleText(labelText, theme.labelSize, FontStyle.Bold, theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
         }
@@ -322,7 +323,7 @@ namespace DoomScroller.Inventory
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
-            go.AddComponent<Image>().color = new Color(0, 0, 0, 0.8f); // swallows taps
+            go.AddComponent<Image>().color = UiKit.Theme.overlay; // swallows taps
 
             var layout = go.AddComponent<VerticalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleCenter;
@@ -333,7 +334,7 @@ namespace DoomScroller.Inventory
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            var label = CreateLabel(go.transform, "ConfirmText", LogoutConfirmModel.ConfirmText, 44, FontStyle.Bold);
+            var label = CreateLabel(go.transform, "ConfirmText", LogoutConfirmModel.ConfirmText, UiKit.Theme.promptSize, FontStyle.Bold);
             label.GetComponent<LayoutElement>().preferredHeight = 200;
             CreateButton(go.transform, "ConfirmLogoutButton", "Log out", async () =>
             {
@@ -403,8 +404,6 @@ namespace DoomScroller.Inventory
             RefreshMaterials();
         }
 
-        private static readonly Color PassiveIconColor = new(0.5f, 0.55f, 0.6f, 1f);
-
         private void RefreshAbilities()
         {
             for (var i = _abilitiesContainer.childCount - 1; i >= 0; i--)
@@ -416,7 +415,7 @@ namespace DoomScroller.Inventory
             var passives = _loadout.GetEquippedPassiveEffects().ToList();
             if (abilities.Count == 0 && passives.Count == 0)
             {
-                CreateLabel(_abilitiesContainer, "NoWeapon", "No weapon equipped", 32, FontStyle.Normal);
+                CreateLabel(_abilitiesContainer, "NoWeapon", "No weapon equipped", UiKit.Theme.bodySize, FontStyle.Normal);
                 return;
             }
 
@@ -441,7 +440,7 @@ namespace DoomScroller.Inventory
                 var label = !string.IsNullOrEmpty(passive.passiveName)
                     ? $"{passive.passiveName} — {passive.description} ({passive.DescribePassive()})"
                     : $"Passive — {passive.DescribePassive()}";
-                CreateAbilityIconRow(_abilitiesContainer, PassiveIconColor, null, label);
+                CreateAbilityIconRow(_abilitiesContainer, UiKit.Theme.passiveIcon, null, label);
             }
         }
 
@@ -459,7 +458,7 @@ namespace DoomScroller.Inventory
             var groups = _loadout.GetMaterials().GroupBy(m => (m.materialSource, m.rarity)).ToList();
             if (groups.Count == 0)
             {
-                CreateLabel(_materialsContainer, "NoMaterials", "No crafting materials yet", 32, FontStyle.Normal);
+                CreateLabel(_materialsContainer, "NoMaterials", "No crafting materials yet", UiKit.Theme.bodySize, FontStyle.Normal);
                 return;
             }
 
@@ -492,7 +491,7 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.08f);
+            UiKitTheme.StyleSliced(image, UiKit.Theme.panel, UiKit.Theme.surface);
 
             var layoutElement = go.AddComponent<LayoutElement>();
             // Tall enough for two wrapped lines at this row's font size (ability
@@ -527,10 +526,9 @@ namespace DoomScroller.Inventory
             textLayout.flexibleWidth = 1;
 
             var text = textGo.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 32;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, theme.bodySize, FontStyle.Normal, theme.text);
             text.alignment = TextAnchor.MiddleLeft;
-            text.color = Color.white;
             text.text = label;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -556,7 +554,7 @@ namespace DoomScroller.Inventory
 
             var image = imageGo.AddComponent<Image>();
             image.sprite = sprite;
-            image.color = sprite != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
+            image.color = sprite != null ? Color.white : UiKit.Theme.portraitPlaceholder;
             image.preserveAspect = true;
         }
 
@@ -566,16 +564,14 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, fontSize, style, theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             var layoutElement = go.AddComponent<LayoutElement>();
-            layoutElement.preferredHeight = fontSize + 24;
+            theme.FitRow(layoutElement, fontSize + 24);
 
             return text;
         }
@@ -586,13 +582,13 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
-
             var layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredHeight = 120;
 
             var button = go.AddComponent<Button>();
             button.onClick.AddListener(() => onClick());
+            var theme = UiKit.Theme;
+            theme.StyleButton(button, image, theme.primary);
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
             labelGo.transform.SetParent(go.transform, false);
@@ -603,11 +599,8 @@ namespace DoomScroller.Inventory
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 40;
-            labelText.fontStyle = FontStyle.Bold;
+            theme.StyleText(labelText, theme.buttonSize, FontStyle.Bold, theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             return go;
         }

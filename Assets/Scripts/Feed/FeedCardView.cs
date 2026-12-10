@@ -1,5 +1,6 @@
 using System;
 using DoomScroller.Combat;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -75,6 +76,7 @@ namespace DoomScroller.Feed
             outerLayout.preferredHeight = height;
             outerLayout.minHeight = height;
 
+            var theme = UiKit.Theme;
             var background = go.AddComponent<Image>();
 
             // Sits behind the caption text, above the artwork, so captions stay legible
@@ -82,7 +84,7 @@ namespace DoomScroller.Feed
             // matches CaptionArea's own bounds below.
             var scrimRect = CreateStretchChild(rect, "Scrim", new Vector2(0, 0), new Vector2(1, CaptionAreaFraction));
             var scrim = scrimRect.gameObject.AddComponent<Image>();
-            scrim.color = new Color(0f, 0f, 0f, 0.55f);
+            UiKitTheme.StyleSliced(scrim, theme.panel, theme.scrim);
             scrimRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
             var view = go.AddComponent<FeedCardView>();
@@ -114,7 +116,7 @@ namespace DoomScroller.Feed
             var captionLayout = captionAreaGo.AddComponent<VerticalLayoutGroup>();
             // Bottom padding clears the BottomBuffer strip (drawn on top, at the very
             // bottom edge), so the caption text doesn't render partly hidden behind it.
-            captionLayout.padding = new RectOffset(24, 24, 16, 16 + (int)BufferHeight);
+            captionLayout.padding = new RectOffset(theme.captionPadding, theme.captionPadding, 16, 16 + (int)BufferHeight);
             captionLayout.spacing = 10;
             captionLayout.childAlignment = TextAnchor.UpperLeft;
             captionLayout.childForceExpandWidth = true;
@@ -164,13 +166,12 @@ namespace DoomScroller.Feed
 
             view._actionBannerImage = bannerGo.AddComponent<Image>();
 
+            UiKitTheme.StyleSliced(view._actionBannerImage, theme.button, Color.white); // tinted in Bind
+
             var bannerTextRect = CreateStretchChild(bannerGo.transform, "Text", Vector2.zero, Vector2.one);
             view._actionBannerText = bannerTextRect.gameObject.AddComponent<Text>();
-            view._actionBannerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            view._actionBannerText.fontSize = 30;
-            view._actionBannerText.fontStyle = FontStyle.Bold;
+            theme.StyleText(view._actionBannerText, theme.captionSize, FontStyle.Bold, theme.text);
             view._actionBannerText.alignment = TextAnchor.MiddleCenter;
-            view._actionBannerText.color = Color.white;
 
             // Simulated win-odds tier word (Likely / Risky / Long shot); hidden on non-fight cards.
             var badgeGo = new GameObject("ChanceBadge", typeof(RectTransform));
@@ -181,25 +182,23 @@ namespace DoomScroller.Feed
 
             view._chanceBadge = badgeGo.AddComponent<Image>();
 
+            UiKitTheme.StyleSliced(view._chanceBadge, theme.button, Color.white); // tinted in SetOdds
+
             var chanceTextRect = CreateStretchChild(badgeGo.transform, "Text", Vector2.zero, Vector2.one);
             view._chanceText = chanceTextRect.gameObject.AddComponent<Text>();
-            view._chanceText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            view._chanceText.fontSize = 26;
-            view._chanceText.fontStyle = FontStyle.Bold;
+            theme.StyleText(view._chanceText, theme.chipSize, FontStyle.Bold, theme.text);
             view._chanceText.alignment = TextAnchor.MiddleCenter;
-            view._chanceText.color = Color.white;
 
-            view._titleText = CreateLabel(captionAreaRect, "Title", 52, FontStyle.Bold);
-            view._badgeText = CreateLabel(captionAreaRect, "Badge", 34, FontStyle.Italic);
-            view._rewardText = CreateLabel(captionAreaRect, "Reward", 38, FontStyle.Normal);
-            view._rewardDetailText = CreateLabel(captionAreaRect, "RewardDetail", 30, FontStyle.Bold);
-            view._rewardDetailText.color = new Color(0.75f, 0.95f, 0.6f, 0.9f);
+            view._titleText = CreateLabel(captionAreaRect, "Title", theme.cardTitleSize, FontStyle.Bold, theme.accent, true);
+            view._badgeText = CreateLabel(captionAreaRect, "Badge", theme.labelSize, FontStyle.Italic, theme.mutedText);
+            view._rewardText = CreateLabel(captionAreaRect, "Reward", theme.statSize, FontStyle.Normal, theme.text);
+            view._rewardDetailText = CreateLabel(captionAreaRect, "RewardDetail", theme.captionSize, FontStyle.Bold, theme.reward);
 
             // Added last so it renders on top of the artwork/scrim/badge beneath it.
             var bufferRect = CreateStretchChild(rect, "BottomBuffer", Vector2.zero, new Vector2(1, 0));
             bufferRect.pivot = new Vector2(0.5f, 0f);
             bufferRect.sizeDelta = new Vector2(0, BufferHeight);
-            bufferRect.gameObject.AddComponent<Image>().color = Color.black;
+            bufferRect.gameObject.AddComponent<Image>().color = theme.cardGap;
             bufferRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
             view.Bind(data);
@@ -266,18 +265,19 @@ namespace DoomScroller.Feed
 
         private static Color ActionColor(EncounterType type)
         {
+            var theme = UiKit.Theme;
             return type switch
             {
-                EncounterType.Enemy => new Color(0.7f, 0.25f, 0.2f, 0.9f),
-                EncounterType.Treasure => new Color(0.8f, 0.65f, 0.15f, 0.9f),
-                EncounterType.Dungeon => new Color(0.4f, 0.3f, 0.65f, 0.9f),
-                EncounterType.Tavern => new Color(0.5f, 0.35f, 0.2f, 0.9f),
-                EncounterType.Resource => new Color(0.35f, 0.55f, 0.25f, 0.9f),
-                EncounterType.Landing => new Color(1f, 1f, 1f, 0.08f),
+                EncounterType.Enemy => theme.fight,
+                EncounterType.Treasure => theme.collect,
+                EncounterType.Dungeon => theme.dungeon,
+                EncounterType.Tavern => theme.village,
+                EncounterType.Resource => theme.gather,
+                EncounterType.Landing => theme.surface,
                 // More saturated/urgent than Enemy's own combat red — a warning color,
                 // distinct at a glance before the player even tries to scroll past it.
-                EncounterType.Ambush => new Color(0.85f, 0.15f, 0.1f, 0.95f),
-                _ => new Color(1f, 1f, 1f, 0.15f)
+                EncounterType.Ambush => theme.ambush,
+                _ => theme.primary
             };
         }
 
@@ -319,19 +319,23 @@ namespace DoomScroller.Feed
             var dim = locked ? 0.4f : 1f;
             _background.color = (_data.artwork != null ? Color.white : _data.cardColor) * new Color(dim, dim, dim, 1f);
 
+            var theme = UiKit.Theme;
             var textAlpha = locked ? 0.35f : 1f;
-            _titleText.color = new Color(1, 1, 1, textAlpha);
-            _rewardText.color = new Color(1, 1, 1, textAlpha);
-            _rewardDetailText.color = new Color(0.75f, 0.95f, 0.6f, locked ? 0.35f : 0.9f);
-            _badgeText.color = new Color(1, 1, 1, textAlpha);
+            var fade = new Color(1f, 1f, 1f, textAlpha);
+            _titleText.color = theme.accent * fade;
+            _rewardText.color = theme.text * fade;
+            var rewardColor = theme.reward;
+            rewardColor.a = locked ? 0.35f : theme.reward.a;
+            _rewardDetailText.color = rewardColor;
+            _badgeText.color = theme.mutedText * fade;
             _badgeText.text = locked
                 ? $"{BaseBadgeText(_data)} · {reasonLabel}"
                 : BaseBadgeText(_data);
-            _chanceText.color = new Color(1, 1, 1, textAlpha);
+            _chanceText.color = theme.text * fade;
             SetOdds(new WinOddsResult(0f, _tier));
 
             _actionBannerImage.color = ActionColor(_data.type) * new Color(1f, 1f, 1f, locked ? 0.4f : 1f);
-            _actionBannerText.color = new Color(1, 1, 1, textAlpha);
+            _actionBannerText.color = theme.text * fade;
         }
 
         public void OnPointerClick(PointerEventData eventData)
@@ -356,21 +360,20 @@ namespace DoomScroller.Feed
             }
         }
 
-        private static Text CreateLabel(Transform parent, string name, int fontSize, FontStyle style)
+        private static Text CreateLabel(Transform parent, string name, int fontSize, FontStyle style, Color color,
+            bool title = false)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
-            text.color = Color.white;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, fontSize, style, color, title);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
 
             var layoutElement = go.AddComponent<LayoutElement>();
-            layoutElement.preferredHeight = fontSize + 16;
+            theme.FitRow(layoutElement, fontSize + 16);
 
             return text;
         }
@@ -407,14 +410,15 @@ namespace DoomScroller.Feed
         // Badge shows only on cards the estimator actually simulates.
         public static bool IsVisible(EncounterType type) => !WinOddsEstimator.IsNonFight(type);
 
-        // Placeholder per-tier colours; final palette is for ui-stylist.
+        // Per-tier colours come from the active UI theme.
         public static UnityEngine.Color ColorFor(WinOddsTier tier)
         {
+            var theme = DoomScroller.UI.UiKit.Theme;
             return tier switch
             {
-                WinOddsTier.Likely => new UnityEngine.Color(0.2f, 0.68f, 0.3f, 0.9f),
-                WinOddsTier.Risky => new UnityEngine.Color(0.8f, 0.68f, 0.15f, 0.9f),
-                _ => new UnityEngine.Color(0.75f, 0.2f, 0.18f, 0.9f)
+                WinOddsTier.Likely => theme.likely,
+                WinOddsTier.Risky => theme.risky,
+                _ => theme.longShot
             };
         }
     }

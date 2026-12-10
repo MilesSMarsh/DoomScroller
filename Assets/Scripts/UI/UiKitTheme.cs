@@ -1,0 +1,139 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DoomScroller.UI
+{
+    // One look: colour tokens, font sizes, fonts and a sprite set. The field defaults are the
+    // greybox look. Views read the active one through UiKit.Theme; appearance only.
+    [CreateAssetMenu(menuName = "Doom Scroller/UI Kit Theme", fileName = "UiKitTheme")]
+    public class UiKitTheme : ScriptableObject
+    {
+        [Header("Colours")]
+        public Color background = new(0.08f, 0.08f, 0.1f, 1f);
+        public Color surface = new(1f, 1f, 1f, 0.08f);
+        public Color primary = new(1f, 1f, 1f, 0.15f);
+        public Color accent = Color.white; // titles
+        public Color text = Color.white;
+        public Color mutedText = Color.white;
+        public Color placeholderText = new(1f, 1f, 1f, 0.45f);
+        public Color danger = new(1f, 0.55f, 0.55f, 1f);
+        public Color reward = new(0.75f, 0.95f, 0.6f, 0.9f);
+        public Color hp = Color.white;
+        public Color input = new(1f, 1f, 1f, 0.12f);
+        public Color tabSelected = new(1f, 1f, 1f, 0.25f);
+        public Color tabUnselected = new(1f, 1f, 1f, 0.08f);
+        public Color scrim = new(0f, 0f, 0f, 0.55f);
+        public Color overlay = new(0f, 0f, 0f, 0.8f);
+        public Color cardGap = Color.black;
+        public Color portraitPlaceholder = new(1f, 1f, 1f, 0.15f); // no player sprite
+        public Color passiveIcon = new(0.5f, 0.55f, 0.6f, 1f);
+
+        [Header("Rarity")]
+        public Color rarityPlain = new(0.7f, 0.7f, 0.7f, 1f);
+        public Color rarityTempered = new(0.35f, 0.75f, 0.4f, 1f);
+        public Color rarityRuned = new(0.3f, 0.55f, 0.95f, 1f);
+        public Color rarityRelic = new(0.65f, 0.4f, 0.9f, 1f);
+        public Color rarityExalted = new(0.95f, 0.65f, 0.2f, 1f);
+
+        [Header("Win-odds badge")]
+        public Color likely = new(0.2f, 0.68f, 0.3f, 0.9f);
+        public Color risky = new(0.8f, 0.68f, 0.15f, 0.9f);
+        public Color longShot = new(0.75f, 0.2f, 0.18f, 0.9f);
+
+        [Header("Card action banner")]
+        public Color fight = new(0.7f, 0.25f, 0.2f, 0.9f);
+        public Color collect = new(0.8f, 0.65f, 0.15f, 0.9f);
+        public Color dungeon = new(0.4f, 0.3f, 0.65f, 0.9f);
+        public Color village = new(0.5f, 0.35f, 0.2f, 0.9f);
+        public Color gather = new(0.35f, 0.55f, 0.25f, 0.9f);
+        public Color ambush = new(0.85f, 0.15f, 0.1f, 0.95f);
+
+        [Header("Font sizes")]
+        public int titleSize = 64;
+        public int cardTitleSize = 52;
+        public int promptSize = 44;
+        public int buttonSize = 40;
+        public int statSize = 38;
+        public int labelSize = 34;
+        public int bodySize = 32;
+        public int captionSize = 30;
+        public int chipSize = 26;
+
+        [Header("Spacing")]
+        public int captionPadding = 24;
+        // Let text rows grow to the font's own line height (never below the greybox height).
+        public bool autoRowHeight;
+
+        [Header("Fonts (empty = Unity's built-in font)")]
+        public Font bodyFont;
+        public Font boldFont;
+        public Font titleFont;
+
+        [Header("Sprites (9-sliced)")]
+        public Sprite panel;
+        public Sprite card;
+        public Sprite button;
+        public Sprite buttonPressed;
+        public Sprite buttonDisabled;
+        public Sprite buttonSelected;
+        public Sprite inputField;
+        public Sprite toggleOn;
+        public Sprite toggleOff;
+        public Sprite divider;
+        public Sprite iconFrame;
+
+        public void StyleText(Text label, int size, FontStyle style, Color color, bool title = false)
+        {
+            var bold = style == FontStyle.Bold || style == FontStyle.BoldAndItalic;
+            var face = title && titleFont != null ? titleFont : bold && boldFont != null ? boldFont : null;
+            if (face != null)
+            {
+                // A real bold face replaces Unity's synthetic bold.
+                style = style == FontStyle.BoldAndItalic || style == FontStyle.Italic ? FontStyle.Italic : FontStyle.Normal;
+            }
+            else
+            {
+                face = bodyFont != null ? bodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+
+            label.font = face;
+            label.fontSize = size;
+            label.fontStyle = style;
+            label.color = color;
+        }
+
+        public void FitRow(LayoutElement row, float height)
+        {
+            row.minHeight = autoRowHeight ? height : -1f;
+            row.preferredHeight = autoRowHeight ? -1f : height;
+        }
+
+        public static void StyleSliced(Image image, Sprite sprite, Color color)
+        {
+            image.sprite = sprite;
+            image.type = sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+            image.color = color;
+        }
+
+        // Sets look only. Sprite swap is used only when the set has distinct state art;
+        // otherwise the button keeps Unity's default colour tint.
+        public void StyleButton(Button target, Image image, Color color)
+        {
+            StyleSliced(image, button, color);
+            target.targetGraphic = image;
+            if (buttonPressed == null || buttonPressed == button)
+            {
+                target.transition = Selectable.Transition.ColorTint;
+                return;
+            }
+
+            target.transition = Selectable.Transition.SpriteSwap;
+            target.spriteState = new SpriteState
+            {
+                highlightedSprite = buttonSelected,
+                pressedSprite = buttonPressed,
+                disabledSprite = buttonDisabled
+            };
+        }
+    }
+}
