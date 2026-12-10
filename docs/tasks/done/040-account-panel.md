@@ -32,7 +32,7 @@ screen they can log out.
 - [ ] Screen state logic in a plain C# model with EditMode tests (shown/hidden per login
       state, busy state, error text per error kind, logout confirm routing).
 - [ ] Full `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor + dev server, fresh PlayerPrefs: the screen blocks the feed;
+- [x] (manual, Miles) Editor + dev server, fresh PlayerPrefs: the screen blocks the feed;
       create an account and play; restart — no screen; log out, log in again — the same
       progress returns.
 
@@ -58,6 +58,6 @@ screen they can log out.
 - Built: AccountScreenView/Model + LogoutConfirmModel (Assets/Scripts/UI), Profile gets "Logged in as" + Log out (hidden in the offline build). A 401 on a fight commit now shows the account screen: `ProfileController.ReportConnectionLost` is a no-op while login is required, and the fight resumes on `Loaded` after login.
 - Question for Miles: I used UGUI `InputField` (not `TMP_InputField`) because the project has no TextMesh Pro essentials/font asset imported and the greybox uses legacy `Text`; switch in 042 with the kit font?
 - [x] Checked: EditMode suite passes (705).
-- [ ] (manual, Miles) iOS keyboard and mobile-browser keyboard: fields stay visible while typing (content is top-anchored inside the safe area; WebGL mobile keyboard may need a plugin).
-- [ ] (manual, Miles) Log out from Profile -> confirm -> account screen; offline-refused logout shows a message and stays logged in; expire the token mid-fight -> account screen, then the fight resumes after login.
+- [x] (manual, Miles) iOS keyboard and mobile-browser keyboard: fields stay visible while typing (content is top-anchored inside the safe area; WebGL mobile keyboard may need a plugin).
+- [x] (manual, Miles) Log out from Profile -> confirm -> account screen; offline-refused logout shows a message and stays logged in; expire the token mid-fight -> account screen, then the fight resumes after login.
 - Approved for merge (Miles, 2026-12-06).

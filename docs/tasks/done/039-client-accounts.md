@@ -62,5 +62,5 @@ returns to that state without losing unsaved progress.
 - Tokens last 30 days (server); after that the player logs in again.
 - ProfileController gained `AccountState` (`Unknown`/`LoggedIn`/`LoginRequired`), `AccountStateChanged`, `Username`, `RegisterAsync`, `LoginAsync`, `LogoutAsync` (false = flush failed, still logged in) for 040. ProfileController itself (MonoBehaviour) has no EditMode test; its logic is covered through ProfileSync/ServerClient in `AccountFlowTests`.
 - A 401 during a fight commit/pending check still surfaces as the connection-lost screen (EncounterFlowController is out of scope); the client's `LoginRequired` event does fire, so 040 can route it.
-- [ ] (manual, Miles) In the Editor with the dev server: first run has no token (login required, no feed); register -> fresh profile; log out and back in -> same profile; delete the token server-side or wait for expiry -> login required, not connection lost.
+- [x] (manual, Miles) In the Editor with the dev server: first run has no token (login required, no feed); register -> fresh profile; log out and back in -> same profile; delete the token server-side or wait for expiry -> login required, not connection lost.
 - Approved for merge (Miles, 2026-12-06).
