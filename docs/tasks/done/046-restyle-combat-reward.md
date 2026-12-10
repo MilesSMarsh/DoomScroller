@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #combat
 **Depends on:** 044; the uncommitted account-guard change in `CombatResolutionView.cs`
 (041 work) merged first
