@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** M
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #encounter-types
 **Depends on:** 043
 
@@ -57,3 +57,5 @@ Hearth kit, so no encounter screen is left in greybox.
   `UiKitTheme.cs` and the theme assets don't conflict.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
+- [ ] (manual, Miles) Hearth and Greybox look in the Editor; no screenshots (Unity MCP unavailable). Minor Greybox drift: resource background and Post button/placeholder use the nearest existing tokens (combatBackground, primary, placeholderText), differing by under 0.05 alpha/channel.
+- Approved for merge (Miles, 2026-12-10).

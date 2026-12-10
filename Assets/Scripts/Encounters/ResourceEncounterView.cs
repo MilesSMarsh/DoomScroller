@@ -71,7 +71,7 @@ namespace DoomScroller.Encounters
             rect.offsetMax = Vector2.zero;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.05f, 0.06f, 0.05f, 1f);
+            background.color = UiKit.Theme.combatBackground;
 
             var layoutGroup = go.AddComponent<VerticalLayoutGroup>();
             layoutGroup.padding = new RectOffset(0, 0, NavBarController.Height, 0);
@@ -150,7 +150,7 @@ namespace DoomScroller.Encounters
 
             view._outcomeText = CreateLabel(gatherPageGo.transform, "Outcome", "", 40, FontStyle.Bold, 60);
             view._hintText = CreateLabel(gatherPageGo.transform, "SwipeHint", "◂ Swipe left for your reward", 28, FontStyle.Bold, 50);
-            view._hintText.color = new Color(0.4f, 0.85f, 1f, 0.95f);
+            view._hintText.color = UiKit.Theme.hintText;
             view._hintText.gameObject.SetActive(false);
 
             view._playback = CombatPlaybackView.Create(gatherPageGo.transform, rect);
@@ -187,10 +187,10 @@ namespace DoomScroller.Encounters
             linesLayout.childControlHeight = true;
 
             view._returnButtonGo = CreateActionButton(rewardPageGo.transform, "ReturnButton", "Return", 120,
-                new Color(1, 1, 1, 0.15f), () => view.ReturnToFeedRequested?.Invoke());
+                UiKit.Theme.primary, () => view.ReturnToFeedRequested?.Invoke());
 
             view._leaveButtonGo = CreateActionButton(rect, "LeaveButton", "Leave", 120,
-                new Color(1, 1, 1, 0.15f), () => view.OnLeaveClicked());
+                UiKit.Theme.primary, () => view.OnLeaveClicked());
 
             go.SetActive(false);
             return view;
@@ -421,16 +421,13 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text, fontSize >= 44);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             var layoutElement = go.AddComponent<LayoutElement>();
-            layoutElement.preferredHeight = preferredHeight;
+            UiKit.Theme.FitRow(layoutElement, preferredHeight);
 
             return text;
         }
@@ -442,12 +439,12 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = backgroundColor;
 
             var layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredHeight = height;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, backgroundColor);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -459,11 +456,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 40;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 40, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
 
             return go;

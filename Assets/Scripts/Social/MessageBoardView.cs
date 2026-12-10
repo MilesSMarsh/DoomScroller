@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DoomScroller.Feed;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -118,15 +119,13 @@ namespace DoomScroller.Social
                 rowGo.transform.SetParent(_commentsContainer, false);
 
                 var rowText = rowGo.AddComponent<Text>();
-                rowText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                rowText.fontSize = 28;
-                rowText.color = Color.white;
+                UiKit.Theme.StyleText(rowText, 28, FontStyle.Normal, UiKit.Theme.text);
                 rowText.horizontalOverflow = HorizontalWrapMode.Wrap;
                 rowText.verticalOverflow = VerticalWrapMode.Overflow;
                 rowText.text = $"<b>{comment.Author}:</b> {comment.Text}";
 
                 var rowLayout = rowGo.AddComponent<LayoutElement>();
-                rowLayout.preferredHeight = 42;
+                UiKit.Theme.FitRow(rowLayout, 42);
             }
         }
 
@@ -136,14 +135,11 @@ namespace DoomScroller.Social
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 32;
-            text.fontStyle = FontStyle.Bold;
-            text.color = Color.white;
+            UiKit.Theme.StyleText(text, 32, FontStyle.Bold, UiKit.Theme.accent, true);
             text.text = label;
 
             var layoutElement = go.AddComponent<LayoutElement>();
-            layoutElement.preferredHeight = 44;
+            UiKit.Theme.FitRow(layoutElement, 44);
         }
 
         private static InputField CreateReplyRow(Transform parent, Action onPost)
@@ -172,7 +168,7 @@ namespace DoomScroller.Social
             inputGo.transform.SetParent(rowGo.transform, false);
 
             var inputImage = inputGo.AddComponent<Image>();
-            inputImage.color = new Color(1, 1, 1, 0.08f);
+            UiKitTheme.StyleSliced(inputImage, UiKit.Theme.inputField, UiKit.Theme.surface);
 
             var inputLayout = inputGo.AddComponent<LayoutElement>();
             inputLayout.flexibleWidth = 1;
@@ -186,19 +182,14 @@ namespace DoomScroller.Social
 
             var inputTextRect = CreateStretchChild(inputGo.transform, "Text", new Vector2(16, 6), new Vector2(-16, -6));
             var inputText = inputTextRect.gameObject.AddComponent<Text>();
-            inputText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            inputText.fontSize = 30;
-            inputText.color = Color.white;
+            UiKit.Theme.StyleText(inputText, 30, FontStyle.Normal, UiKit.Theme.text);
             inputText.alignment = TextAnchor.MiddleLeft;
             inputText.horizontalOverflow = HorizontalWrapMode.Overflow;
             inputText.verticalOverflow = VerticalWrapMode.Truncate;
 
             var placeholderRect = CreateStretchChild(inputGo.transform, "Placeholder", new Vector2(16, 6), new Vector2(-16, -6));
             var placeholderText = placeholderRect.gameObject.AddComponent<Text>();
-            placeholderText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            placeholderText.fontSize = 30;
-            placeholderText.fontStyle = FontStyle.Italic;
-            placeholderText.color = new Color(1, 1, 1, 0.4f);
+            UiKit.Theme.StyleText(placeholderText, 30, FontStyle.Italic, UiKit.Theme.placeholderText);
             placeholderText.alignment = TextAnchor.MiddleLeft;
             placeholderText.text = "Add a comment...";
 
@@ -209,22 +200,19 @@ namespace DoomScroller.Social
             buttonGo.transform.SetParent(rowGo.transform, false);
 
             var buttonImage = buttonGo.AddComponent<Image>();
-            buttonImage.color = new Color(1, 1, 1, 0.18f);
 
             var buttonLayout = buttonGo.AddComponent<LayoutElement>();
             buttonLayout.preferredWidth = 170;
             buttonLayout.preferredHeight = 88;
 
             var button = buttonGo.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, buttonImage, UiKit.Theme.primary);
             button.onClick.AddListener(() => onPost());
 
             var buttonLabelRect = CreateStretchChild(buttonGo.transform, "Label", Vector2.zero, Vector2.zero);
             var buttonLabelText = buttonLabelRect.gameObject.AddComponent<Text>();
-            buttonLabelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            buttonLabelText.fontSize = 30;
-            buttonLabelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(buttonLabelText, 30, FontStyle.Bold, UiKit.Theme.text);
             buttonLabelText.alignment = TextAnchor.MiddleCenter;
-            buttonLabelText.color = Color.white;
             buttonLabelText.text = "Post";
 
             return inputField;
