@@ -1,3 +1,4 @@
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -74,19 +75,18 @@ namespace DoomScroller.Inventory
             textColumnLayout.childControlWidth = true;
             textColumnLayout.childControlHeight = true;
 
-            var caption = CreateText(textColumnGo.transform, captionSize, FontStyle.Bold, new Color(1f, 1f, 1f, 0.55f));
-            var title = CreateText(textColumnGo.transform, titleSize, FontStyle.Bold, Color.white);
-            var stat = CreateText(textColumnGo.transform, statSize, FontStyle.Normal, new Color(1f, 1f, 1f, 0.7f));
+            var caption = CreateText(textColumnGo.transform, captionSize, FontStyle.Bold, UiKit.Theme.captionText);
+            var title = CreateText(textColumnGo.transform, titleSize, FontStyle.Bold, UiKit.Theme.text);
+            var stat = CreateText(textColumnGo.transform, statSize, FontStyle.Normal, UiKit.Theme.statText);
 
             // Hidden by default (SetWeaponDetail reveals it for weapons) — a distinct
             // pale-blue tint so it doesn't read as another damage number, and allowed to
             // wrap to two lines (a longer ability list) instead of Truncate's single-line
             // clip, since this is the one line that can genuinely run long.
-            var detail = CreateText(textColumnGo.transform, statSize, FontStyle.Italic, new Color(0.75f, 0.9f, 1f, 0.85f));
+            var detail = CreateText(textColumnGo.transform, statSize, FontStyle.Italic, UiKit.Theme.detailText);
             detail.verticalOverflow = VerticalWrapMode.Overflow;
             var detailLayout = detail.GetComponent<LayoutElement>();
-            detailLayout.minHeight = statSize * 2 + 4;
-            detailLayout.preferredHeight = statSize * 2 + 4;
+            FitTextRow(detailLayout, statSize * 2 + 4, statSize * 2);
             detail.gameObject.SetActive(false);
 
             return new Row(icon, border, caption, title, stat, detail);
@@ -106,6 +106,7 @@ namespace DoomScroller.Inventory
             SetFixedLayout(iconFrameGo.AddComponent<LayoutElement>(), squareSize, squareSize);
             var border = iconFrameGo.AddComponent<Image>();
             border.raycastTarget = false;
+            UiKitTheme.StyleSliced(border, UiKit.Theme.iconFrame, Color.white);
 
             var iconGo = new GameObject("Icon", typeof(RectTransform));
             var iconRect = (RectTransform)iconGo.transform;
@@ -140,8 +141,46 @@ namespace DoomScroller.Inventory
 
         public static void SetRarityBorder(Image border, ItemRarity? rarity)
         {
-            border.color = rarity.HasValue ? ItemRarityInfo.ColorFor(rarity.Value) : Color.clear;
+            border.color = rarity.HasValue ? RarityColor(rarity.Value) : Color.clear;
         }
+
+        private static Color RarityColor(ItemRarity rarity)
+        {
+            var theme = UiKit.Theme;
+            return rarity switch
+            {
+                ItemRarity.Tempered => theme.rarityTempered,
+                ItemRarity.Runed => theme.rarityRuned,
+                ItemRarity.Relic => theme.rarityRelic,
+                ItemRarity.Exalted => theme.rarityExalted,
+                _ => theme.rarityPlain
+            };
+        }
+
+        // Height of a layout element holding text. Greybox keeps the fixed height. Themes
+        // with autoRowHeight never go below the font's line height (a truncated Text would
+        // vanish) and may grow to fit wrapped text. textSize covers every line expected.
+        internal static void FitTextRow(LayoutElement row, float height, int textSize)
+        {
+            var theme = UiKit.Theme;
+            if (!theme.autoRowHeight)
+            {
+                row.minHeight = height;
+                row.preferredHeight = height;
+                return;
+            }
+
+            theme.FitRow(row, Mathf.Max(height, Mathf.Ceil(textSize * 1.4f)));
+        }
+
+        // Row heights that hold a whole gear row need extra room for the theme's taller
+        // fonts; greybox keeps the original height.
+        internal static float RowHeight(float greybox, float themed) =>
+            UiKit.Theme.autoRowHeight ? themed : greybox;
+
+        // Kit button chrome for an action button; look only.
+        internal static void StyleActionButton(Button button, Image image, Color color) =>
+            UiKit.Theme.StyleButton(button, image, color);
 
         // Shows attack speed + this weapon's actual rolled abilities (ItemData.
         // WeaponDetailSummary) on rows that can display a real weapon instance —
@@ -174,19 +213,15 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, color);
             text.alignment = TextAnchor.MiddleLeft;
-            text.color = color;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             // The row itself (not individual text lines) handles taps.
             text.raycastTarget = false;
 
             var layoutElement = go.AddComponent<LayoutElement>();
-            layoutElement.minHeight = fontSize + 10;
-            layoutElement.preferredHeight = fontSize + 10;
+            FitTextRow(layoutElement, fontSize + 10, fontSize);
             layoutElement.flexibleHeight = 0;
 
             return text;

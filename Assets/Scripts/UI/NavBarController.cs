@@ -34,14 +34,14 @@ namespace DoomScroller.UI
             rect.anchoredPosition = Vector2.zero;
 
             var background = gameObject.AddComponent<Image>();
-            background.color = new Color(0.05f, 0.05f, 0.07f, 0.95f);
+            UiKitTheme.StyleSliced(background, UiKit.Theme.panel, UiKit.Theme.navBar);
 
             _progressionText = CreateLabel(rect, "Progression", "", TextAnchor.MiddleLeft, new Vector2(0, 0.5f),
                 new Vector2(0.6f, 1), new Vector2(32, 0), Vector2.zero);
 
             _healthText = CreateLabel(rect, "Health", "", TextAnchor.MiddleLeft, new Vector2(0, 0),
                 new Vector2(0.6f, 0.5f), new Vector2(32, 0), Vector2.zero);
-            _healthText.fontSize = 30;
+            _healthText.fontSize = UiKit.Theme.captionSize;
 
             CreateButton(rect, "ProfileButton", "Profile", () => profileController.Open(), 0);
 
@@ -97,12 +97,12 @@ namespace DoomScroller.UI
             {
                 var seconds = Mathf.CeilToInt(health.SecondsUntilFullHealth());
                 text = $"HP {percent}% · full in {seconds / 60}:{seconds % 60:D2}";
-                color = new Color(0.95f, 0.4f, 0.35f);
+                color = UiKit.Theme.hpLow;
             }
             else
             {
                 text = $"HP {percent}%";
-                color = Color.white;
+                color = UiKit.Theme.text;
             }
 
             // This runs every Update() (the countdown needs to tick live) — but Text.text/
@@ -131,11 +131,11 @@ namespace DoomScroller.UI
             rect.offsetMax = offsetMax;
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 36;
-            text.fontStyle = FontStyle.Bold;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, 36, FontStyle.Bold, theme.text);
             text.alignment = alignment;
-            text.color = Color.white;
+            // A wider face must never drop the line in these fixed-height halves of the bar.
+            text.verticalOverflow = VerticalWrapMode.Overflow;
             text.text = content;
             return text;
         }
@@ -158,9 +158,9 @@ namespace DoomScroller.UI
             rect.sizeDelta = new Vector2(width, 104);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
-
             var button = go.AddComponent<Button>();
+            var theme = UiKit.Theme;
+            theme.StyleButton(button, image, theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -172,11 +172,8 @@ namespace DoomScroller.UI
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 34;
-            labelText.fontStyle = FontStyle.Bold;
+            theme.StyleText(labelText, theme.labelSize, FontStyle.Bold, theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
         }
     }

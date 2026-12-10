@@ -1,4 +1,5 @@
 using System;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -28,7 +29,7 @@ namespace DoomScroller.Inventory
             view.SlotType = slotType;
 
             view._background = go.AddComponent<Image>();
-            view._background.color = EmptyBackgroundColor;
+            UiKitTheme.StyleSliced(view._background, UiKit.Theme.panel, EmptyBackgroundColor);
 
             view._row = GearRowFactory.Create(rect, IconSize, 24, 32, 26);
             view._row.CaptionText.text = ItemCategoryInfo.SlotLabel(slotType);
@@ -37,10 +38,10 @@ namespace DoomScroller.Inventory
             return view;
         }
 
-        private static readonly Color EmptyBackgroundColor = new(1f, 1f, 1f, 0.08f);
-        private static readonly Color EmptyIconColor = new(1f, 1f, 1f, 0.15f);
-        private static readonly Color LockedBackgroundColor = new(0f, 0f, 0f, 0.35f);
-        private static readonly Color LockedIconColor = new(1f, 1f, 1f, 0.06f);
+        private static Color EmptyBackgroundColor => UiKit.Theme.surface;
+        private static Color EmptyIconColor => UiKit.Theme.portraitPlaceholder;
+        private static Color LockedBackgroundColor => UiKit.Theme.slotLocked;
+        private static Color LockedIconColor => UiKit.Theme.slotLockedIcon;
 
         // lockedBy is the two-handed weapon equipped in the OTHER hand, if any — non-null
         // means this slot can't hold anything right now (see PlayerLoadout.GetLockingTwoHandedWeapon).
@@ -67,7 +68,9 @@ namespace DoomScroller.Inventory
                 _row.StatText.text = equipped.isTwoHanded
                     ? $"{equipped.StatLabel} {equipped.powerValue} (2H)"
                     : $"{equipped.StatLabel} {equipped.powerValue}";
-                _background.color = new Color(equipped.itemColor.r, equipped.itemColor.g, equipped.itemColor.b, 0.25f);
+                var tint = equipped.itemColor;
+                tint.a = 0.25f;
+                _background.color = tint;
             }
         }
 

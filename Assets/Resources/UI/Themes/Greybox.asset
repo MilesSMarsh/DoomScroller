@@ -28,11 +28,29 @@ MonoBehaviour:
   scrim: {r: 0, g: 0, b: 0, a: 0.55}
   overlay: {r: 0, g: 0, b: 0, a: 0.8}
   cardGap: {r: 0, g: 0, b: 0, a: 1}
+  navBar: {r: 0.05, g: 0.05, b: 0.07, a: 0.95}
+  hpLow: {r: 0.95, g: 0.4, b: 0.35, a: 1}
+  rowSurface: {r: 1, g: 1, b: 1, a: 0.06}
+  surfaceRaised: {r: 1, g: 1, b: 1, a: 0.1}
+  slotLocked: {r: 0, g: 0, b: 0, a: 0.35}
+  slotLockedIcon: {r: 1, g: 1, b: 1, a: 0.06}
+  captionText: {r: 1, g: 1, b: 1, a: 0.55}
+  statText: {r: 1, g: 1, b: 1, a: 0.7}
+  descriptionText: {r: 1, g: 1, b: 1, a: 0.65}
+  detailText: {r: 0.75, g: 0.9, b: 1, a: 0.85}
+  pointsText: {r: 0.6, g: 0.9, b: 1, a: 1}
+  allocateButton: {r: 0.25, g: 0.6, b: 0.3, a: 0.85}
+  drinkButton: {r: 0.2, g: 0.55, b: 0.3, a: 0.7}
+  unequipButton: {r: 0.5, g: 0.2, b: 0.2, a: 0.5}
+  deleteButton: {r: 0.5, g: 0.15, b: 0.15, a: 0.6}
+  confirmDeleteButton: {r: 0.55, g: 0.15, b: 0.15, a: 0.85}
+  dialogScrim: {r: 0, g: 0, b: 0, a: 0.75}
+  dialog: {r: 0.14, g: 0.14, b: 0.16, a: 1}
   rarityPlain: {r: 0.7, g: 0.7, b: 0.7, a: 1}
-  rarityTempered: {r: 0.35, g: 0.75, b: 0.4, a: 1}
-  rarityRuned: {r: 0.3, g: 0.55, b: 0.95, a: 1}
-  rarityRelic: {r: 0.65, g: 0.4, b: 0.9, a: 1}
-  rarityExalted: {r: 0.95, g: 0.65, b: 0.2, a: 1}
+  rarityTempered: {r: 0.3, g: 0.75, b: 0.3, a: 1}
+  rarityRuned: {r: 0.25, g: 0.55, b: 0.9, a: 1}
+  rarityRelic: {r: 0.6, g: 0.35, b: 0.85, a: 1}
+  rarityExalted: {r: 0.95, g: 0.8, b: 0.25, a: 1}
   likely: {r: 0.2, g: 0.68, b: 0.3, a: 0.9}
   risky: {r: 0.8, g: 0.68, b: 0.15, a: 0.9}
   longShot: {r: 0.75, g: 0.2, b: 0.18, a: 0.9}

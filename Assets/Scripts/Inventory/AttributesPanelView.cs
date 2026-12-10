@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -45,7 +46,7 @@ namespace DoomScroller.Inventory
             layout.childControlHeight = true;
 
             view._unspentPointsText = CreateLabel(rect, "UnspentPoints", "", 34, FontStyle.Bold);
-            view._unspentPointsText.color = new Color(0.6f, 0.9f, 1f);
+            view._unspentPointsText.color = UiKit.Theme.pointsText;
 
             foreach (PlayerAttribute attribute in Enum.GetValues(typeof(PlayerAttribute)))
             {
@@ -63,8 +64,9 @@ namespace DoomScroller.Inventory
             var rowGo = new GameObject($"Attribute_{attribute}", typeof(RectTransform));
             rowGo.transform.SetParent(parent, false);
             var rowLayoutElement = rowGo.AddComponent<LayoutElement>();
-            rowLayoutElement.preferredHeight = RowHeight;
-            rowGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.06f);
+            // Themed fonts need a little more than the original height for two-line descriptions.
+            rowLayoutElement.preferredHeight = GearRowFactory.RowHeight(RowHeight, 140);
+            UiKitTheme.StyleSliced(rowGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.rowSurface);
 
             var rowLayout = rowGo.AddComponent<HorizontalLayoutGroup>();
             rowLayout.padding = new RectOffset(20, 20, 10, 10);
@@ -93,7 +95,7 @@ namespace DoomScroller.Inventory
             titleText.alignment = TextAnchor.MiddleLeft;
             var descText = CreateLabel(infoGo.transform, "Description", Descriptions[attribute], 22, FontStyle.Normal);
             descText.alignment = TextAnchor.MiddleLeft;
-            descText.color = new Color(1f, 1f, 1f, 0.65f);
+            descText.color = UiKit.Theme.descriptionText;
 
             var valueGo = new GameObject("Value", typeof(RectTransform));
             valueGo.transform.SetParent(rowGo.transform, false);
@@ -101,11 +103,8 @@ namespace DoomScroller.Inventory
             valueLayout.preferredWidth = 70;
             valueLayout.flexibleWidth = 0;
             var valueText = valueGo.AddComponent<Text>();
-            valueText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            valueText.fontSize = 40;
-            valueText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(valueText, 40, FontStyle.Bold, UiKit.Theme.text);
             valueText.alignment = TextAnchor.MiddleCenter;
-            valueText.color = Color.white;
             _valueTexts[attribute] = valueText;
 
             _addButtons[attribute] = CreateAddButton(rowGo.transform, () => _attributes.Allocate(attribute));
@@ -137,9 +136,8 @@ namespace DoomScroller.Inventory
             layoutElement.flexibleWidth = 0;
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(0.25f, 0.6f, 0.3f, 0.85f);
-
             var button = go.AddComponent<Button>();
+            GearRowFactory.StyleActionButton(button, image, UiKit.Theme.allocateButton);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -151,11 +149,8 @@ namespace DoomScroller.Inventory
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 44;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, UiKit.Theme.promptSize, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = "+";
             labelText.raycastTarget = false;
 
@@ -168,16 +163,13 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             var layoutElement = go.AddComponent<LayoutElement>();
-            layoutElement.preferredHeight = fontSize + 14;
+            UiKit.Theme.FitRow(layoutElement, fontSize + 14);
 
             return text;
         }

@@ -28,6 +28,26 @@ namespace DoomScroller.UI
         public Color portraitPlaceholder = new(1f, 1f, 1f, 0.15f); // no player sprite
         public Color passiveIcon = new(0.5f, 0.55f, 0.6f, 1f);
 
+        [Header("Profile, gear rows, nav bar")]
+        public Color navBar = new(0.05f, 0.05f, 0.07f, 0.95f);
+        public Color hpLow = new(0.95f, 0.4f, 0.35f, 1f);
+        public Color rowSurface = new(1f, 1f, 1f, 0.06f);
+        public Color surfaceRaised = new(1f, 1f, 1f, 0.1f);
+        public Color slotLocked = new(0f, 0f, 0f, 0.35f);
+        public Color slotLockedIcon = new(1f, 1f, 1f, 0.06f);
+        public Color captionText = new(1f, 1f, 1f, 0.55f);
+        public Color statText = new(1f, 1f, 1f, 0.7f);
+        public Color descriptionText = new(1f, 1f, 1f, 0.65f);
+        public Color detailText = new(0.75f, 0.9f, 1f, 0.85f);
+        public Color pointsText = new(0.6f, 0.9f, 1f, 1f);
+        public Color allocateButton = new(0.25f, 0.6f, 0.3f, 0.85f);
+        public Color drinkButton = new(0.2f, 0.55f, 0.3f, 0.7f);
+        public Color unequipButton = new(0.5f, 0.2f, 0.2f, 0.5f);
+        public Color deleteButton = new(0.5f, 0.15f, 0.15f, 0.6f);
+        public Color confirmDeleteButton = new(0.55f, 0.15f, 0.15f, 0.85f);
+        public Color dialogScrim = new(0f, 0f, 0f, 0.75f);
+        public Color dialog = new(0.14f, 0.14f, 0.16f, 1f);
+
         [Header("Rarity")]
         public Color rarityPlain = new(0.7f, 0.7f, 0.7f, 1f);
         public Color rarityTempered = new(0.35f, 0.75f, 0.4f, 1f);

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -49,7 +50,8 @@ namespace DoomScroller.Inventory
             var settingsRowGo = new GameObject("SettingsRow", typeof(RectTransform));
             settingsRowGo.transform.SetParent(content, false);
             SetFixedHeight(settingsRowGo.AddComponent<LayoutElement>(), 100);
-            settingsRowGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.08f);
+            var settingsImage = settingsRowGo.AddComponent<Image>();
+            UiKitTheme.StyleSliced(settingsImage, UiKit.Theme.panel, UiKit.Theme.surface);
             var settingsButton = settingsRowGo.AddComponent<Button>();
             settingsButton.onClick.AddListener(() =>
             {
@@ -65,11 +67,8 @@ namespace DoomScroller.Inventory
             settingsTextRect.offsetMin = new Vector2(24, 0);
             settingsTextRect.offsetMax = new Vector2(-24, 0);
             view._settingsToggleText = settingsTextGo.AddComponent<Text>();
-            view._settingsToggleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            view._settingsToggleText.fontSize = 28;
-            view._settingsToggleText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(view._settingsToggleText, 28, FontStyle.Bold, UiKit.Theme.text);
             view._settingsToggleText.alignment = TextAnchor.MiddleLeft;
-            view._settingsToggleText.color = Color.white;
             view._settingsToggleText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             CreateLabel(content, "ListHeader", "Owned Potions", 28, FontStyle.Italic);
@@ -127,7 +126,8 @@ namespace DoomScroller.Inventory
         {
             var rowGo = new GameObject($"Potion_{potion.title}", typeof(RectTransform));
             rowGo.transform.SetParent(_listContainer, false);
-            SetFixedHeight(rowGo.AddComponent<LayoutElement>(), 150);
+            var rowHeight = GearRowFactory.RowHeight(150, 160);
+            SetFixedHeight(rowGo.AddComponent<LayoutElement>(), rowHeight);
             var rowLayout = rowGo.AddComponent<HorizontalLayoutGroup>();
             rowLayout.spacing = 12;
             rowLayout.childForceExpandWidth = false;
@@ -137,13 +137,13 @@ namespace DoomScroller.Inventory
 
             var infoGo = new GameObject("Info", typeof(RectTransform));
             infoGo.transform.SetParent(rowGo.transform, false);
-            infoGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.06f);
+            UiKitTheme.StyleSliced(infoGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.rowSurface);
             var infoLayout = infoGo.AddComponent<LayoutElement>();
             infoLayout.minWidth = 0;
             infoLayout.preferredWidth = 0;
             infoLayout.flexibleWidth = 1;
-            infoLayout.minHeight = 150;
-            infoLayout.preferredHeight = 150;
+            infoLayout.minHeight = rowHeight;
+            infoLayout.preferredHeight = rowHeight;
             infoLayout.flexibleHeight = 0;
 
             var row = GearRowFactory.Create(infoGo.transform, IconSize, 24, 32, 28);
@@ -160,8 +160,8 @@ namespace DoomScroller.Inventory
                 // reference, so which "instance" is consumed is meaningless; the row's
                 // count (and, once it hits zero, the row itself) updates via the
                 // Refresh() this triggers regardless.
-                CreateActionButton(rowGo.transform, "DrinkButton", "Drink", 200, 150,
-                    new Color(0.2f, 0.55f, 0.3f, 0.7f), () =>
+                CreateActionButton(rowGo.transform, "DrinkButton", "Drink", 200, rowHeight,
+                    UiKit.Theme.drinkButton, () =>
                     {
                         _loadout.ConsumeMaxHealthPotion(potion, _health);
                         Refresh();
@@ -185,15 +185,12 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            SetFixedHeight(go.AddComponent<LayoutElement>(), fontSize + 24);
+            GearRowFactory.FitTextRow(go.AddComponent<LayoutElement>(), fontSize + 24, fontSize);
 
             return text;
         }
@@ -213,9 +210,8 @@ namespace DoomScroller.Inventory
             layoutElement.flexibleHeight = 0;
 
             var image = go.AddComponent<Image>();
-            image.color = backgroundColor;
-
             var button = go.AddComponent<Button>();
+            GearRowFactory.StyleActionButton(button, image, backgroundColor);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -227,11 +223,8 @@ namespace DoomScroller.Inventory
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 28;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 28, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
         }

@@ -39,7 +39,7 @@ namespace DoomScroller.Inventory
             rect.offsetMax = Vector2.zero;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.08f, 0.08f, 0.1f, 1f);
+            background.color = UiKit.Theme.background;
 
             var layoutGroup = go.AddComponent<VerticalLayoutGroup>();
             // Left/right/bottom padding moves onto the scroll Content below — only the
@@ -62,12 +62,15 @@ namespace DoomScroller.Inventory
             var content = ScrollAreaFactory.Create(rect, new RectOffset(40, 40, 0, 40), 12);
 
             view._titleText = CreateLabel(content, "Title", "", 60, FontStyle.Bold);
+            UiKit.Theme.StyleText(view._titleText, 60, FontStyle.Bold, UiKit.Theme.accent, true);
+
+            var equippedHeight = GearRowFactory.RowHeight(208, 244);
 
             CreateLabel(content, "EquippedHeader", "Equipped", 30, FontStyle.Italic);
 
             var equippedRowGo = new GameObject("EquippedRow", typeof(RectTransform));
             equippedRowGo.transform.SetParent(content, false);
-            SetFixedSize(equippedRowGo.AddComponent<LayoutElement>(), -1, 208);
+            SetFixedSize(equippedRowGo.AddComponent<LayoutElement>(), -1, equippedHeight);
             var equippedRowLayout = equippedRowGo.AddComponent<HorizontalLayoutGroup>();
             equippedRowLayout.spacing = 12;
             equippedRowLayout.childForceExpandWidth = false;
@@ -77,18 +80,18 @@ namespace DoomScroller.Inventory
 
             var equippedContentGo = new GameObject("EquippedContent", typeof(RectTransform));
             equippedContentGo.transform.SetParent(equippedRowGo.transform, false);
-            equippedContentGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.1f);
+            UiKitTheme.StyleSliced(equippedContentGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.surfaceRaised);
             var equippedContentLayout = equippedContentGo.AddComponent<LayoutElement>();
             equippedContentLayout.minWidth = 0;
             equippedContentLayout.preferredWidth = 0;
             equippedContentLayout.flexibleWidth = 1;
-            equippedContentLayout.minHeight = 208;
-            equippedContentLayout.preferredHeight = 208;
+            equippedContentLayout.minHeight = equippedHeight;
+            equippedContentLayout.preferredHeight = equippedHeight;
             equippedContentLayout.flexibleHeight = 0;
             view._equippedRow = GearRowFactory.Create(equippedContentGo.transform, IconSize, 26, 40, 32);
 
-            view._unequipButton = CreateActionButton(equippedRowGo.transform, "UnequipButton", "Unequip", 200, 208,
-                new Color(0.5f, 0.2f, 0.2f, 0.5f), () =>
+            view._unequipButton = CreateActionButton(equippedRowGo.transform, "UnequipButton", "Unequip", 200, equippedHeight,
+                UiKit.Theme.unequipButton, () =>
                 {
                     view._loadout.Unequip(view._slotType);
                     view.Refresh();
@@ -138,14 +141,14 @@ namespace DoomScroller.Inventory
 
             if (lockedBy != null)
             {
-                GearRowFactory.SetIcon(_equippedRow, null, new Color(1f, 1f, 1f, 0.06f), null);
+                GearRowFactory.SetIcon(_equippedRow, null, UiKit.Theme.slotLockedIcon, null);
                 _equippedRow.TitleText.text = "Locked";
                 _equippedRow.StatText.text = $"{lockedBy.title} needs both hands";
                 _unequipButton.SetActive(false);
             }
             else if (equipped == null)
             {
-                GearRowFactory.SetIcon(_equippedRow, null, new Color(1f, 1f, 1f, 0.15f), null);
+                GearRowFactory.SetIcon(_equippedRow, null, UiKit.Theme.portraitPlaceholder, null);
                 _equippedRow.TitleText.text = "Empty";
                 _equippedRow.StatText.text = "pick one below";
                 _unequipButton.SetActive(false);
@@ -201,7 +204,8 @@ namespace DoomScroller.Inventory
         {
             var rowGo = new GameObject($"Option_{item.title}", typeof(RectTransform));
             rowGo.transform.SetParent(parent, false);
-            SetFixedSize(rowGo.AddComponent<LayoutElement>(), -1, 186);
+            var optionHeight = GearRowFactory.RowHeight(186, 222);
+            SetFixedSize(rowGo.AddComponent<LayoutElement>(), -1, optionHeight);
             var rowLayout = rowGo.AddComponent<HorizontalLayoutGroup>();
             rowLayout.spacing = 12;
             rowLayout.childForceExpandWidth = false;
@@ -215,13 +219,13 @@ namespace DoomScroller.Inventory
             // no-ops via RemoveFromInventory's own "refuse if equipped anywhere" guard.
             var equipAreaGo = new GameObject("EquipArea", typeof(RectTransform));
             equipAreaGo.transform.SetParent(rowGo.transform, false);
-            equipAreaGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.06f);
+            UiKitTheme.StyleSliced(equipAreaGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.rowSurface);
             var equipAreaLayout = equipAreaGo.AddComponent<LayoutElement>();
             equipAreaLayout.minWidth = 0;
             equipAreaLayout.preferredWidth = 0;
             equipAreaLayout.flexibleWidth = 1;
-            equipAreaLayout.minHeight = 186;
-            equipAreaLayout.preferredHeight = 186;
+            equipAreaLayout.minHeight = optionHeight;
+            equipAreaLayout.preferredHeight = optionHeight;
             equipAreaLayout.flexibleHeight = 0;
             var equipButton = equipAreaGo.AddComponent<Button>();
             equipButton.onClick.AddListener(() =>
@@ -250,8 +254,8 @@ namespace DoomScroller.Inventory
                 ? $"{item.StatLabel} {item.powerValue} (2H) — tap to equip"
                 : $"{item.StatLabel} {item.powerValue} — tap to equip";
 
-            CreateActionButton(rowGo.transform, "DeleteButton", "Delete", 160, 186,
-                new Color(0.5f, 0.15f, 0.15f, 0.6f), () => ShowDeleteConfirm(item));
+            CreateActionButton(rowGo.transform, "DeleteButton", "Delete", 160, optionHeight,
+                UiKit.Theme.deleteButton, () => ShowDeleteConfirm(item));
         }
 
         private void ShowDeleteConfirm(ItemData item)
@@ -287,7 +291,7 @@ namespace DoomScroller.Inventory
             overlayGo.AddComponent<LayoutElement>().ignoreLayout = true;
             // Opaque enough to read as a modal, and its own raycastTarget blocks taps on
             // whatever's behind it while the dialog is up.
-            overlayGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
+            overlayGo.AddComponent<Image>().color = UiKit.Theme.dialogScrim;
 
             var boxGo = new GameObject("Box", typeof(RectTransform));
             var boxRect = (RectTransform)boxGo.transform;
@@ -296,7 +300,7 @@ namespace DoomScroller.Inventory
             boxRect.anchorMax = new Vector2(0.5f, 0.5f);
             boxRect.pivot = new Vector2(0.5f, 0.5f);
             boxRect.sizeDelta = new Vector2(760, 340);
-            boxGo.AddComponent<Image>().color = new Color(0.14f, 0.14f, 0.16f, 1f);
+            UiKitTheme.StyleSliced(boxGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.dialog);
 
             var boxLayout = boxGo.AddComponent<VerticalLayoutGroup>();
             boxLayout.padding = new RectOffset(32, 32, 28, 28);
@@ -321,9 +325,9 @@ namespace DoomScroller.Inventory
             buttonRowLayout.childControlHeight = true;
 
             CreateActionButton(buttonRowGo.transform, "CancelButton", "Cancel", 340, 90,
-                new Color(1f, 1f, 1f, 0.15f), () => view.HideConfirmDialog());
+                UiKit.Theme.primary, () => view.HideConfirmDialog());
             CreateActionButton(buttonRowGo.transform, "ConfirmButton", "Delete", 340, 90,
-                new Color(0.55f, 0.15f, 0.15f, 0.85f), () =>
+                UiKit.Theme.confirmDeleteButton, () =>
                 {
                     view._pendingConfirmAction?.Invoke();
                     view.HideConfirmDialog();
@@ -356,15 +360,12 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            SetFixedSize(go.AddComponent<LayoutElement>(), -1, fontSize + 24);
+            GearRowFactory.FitTextRow(go.AddComponent<LayoutElement>(), fontSize + 24, fontSize);
 
             return text;
         }
@@ -380,9 +381,8 @@ namespace DoomScroller.Inventory
             SetFixedSize(go.AddComponent<LayoutElement>(), width, height);
 
             var image = go.AddComponent<Image>();
-            image.color = backgroundColor;
-
             var button = go.AddComponent<Button>();
+            GearRowFactory.StyleActionButton(button, image, backgroundColor);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -394,11 +394,8 @@ namespace DoomScroller.Inventory
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 30;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, UiKit.Theme.captionSize, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 
@@ -411,11 +408,10 @@ namespace DoomScroller.Inventory
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
-
             SetFixedSize(go.AddComponent<LayoutElement>(), -1, 120);
 
             var button = go.AddComponent<Button>();
+            GearRowFactory.StyleActionButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -427,11 +423,8 @@ namespace DoomScroller.Inventory
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 40;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, UiKit.Theme.buttonSize, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
         }
     }

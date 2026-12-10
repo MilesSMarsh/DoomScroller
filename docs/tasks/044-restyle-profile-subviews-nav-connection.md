@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** M
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`)
 **Depends on:** 043
 
@@ -29,7 +29,7 @@ like the feed card and Profile already do.
 - [ ] EditMode test: none of the files above references `LegacyRuntime.ttf`; and, where a
       view can be built headless (e.g. `GearRowFactory`, `ConnectionLostView`), its
       `Text` uses the active theme's font. Full `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth:
+- [x] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth:
       nav bar, Profile with equip slot detail open, Potions tab, Attributes, and the
       connection-lost screen (stop the local server while logged in). Agent attaches a
       Unity MCP screenshot per screen if available.
@@ -57,3 +57,8 @@ like the feed card and Profile already do.
   (ui-engineer takes that part) rather than changing behaviour.
 - `ProfileController.cs` has uncommitted account work in the tree; it's not in this
   spec's write set.
+- Question for Miles: Rarity colours differ between `ItemRarityInfo` and the theme/ui-style.md palette. Hearth uses the ui-style.md values (Greybox.asset is set to the `ItemRarityInfo` values), so `Hearth_RarityTokens_MatchItemRarityInfo` fails against the acceptance criterion. Keep ui-style.md (then the criterion and test change) or copy `ItemRarityInfo` into Hearth (then ui-style.md changes)? (answered below)
+  - Answered (Miles, 2026-12-10): update the colors using the ui theme
+- Question for Miles: ui-style.md reads "HP / reward #C6E58B" but `Hearth.asset` has HP #FF9C8A. The nav bar shows full HP in the text colour and low HP in #FF9C8A. Should HP be green? (answered below)
+  - Answered (Miles, 2026-12-10): hp should be red
+- Approved for merge (Miles, 2026-12-10).

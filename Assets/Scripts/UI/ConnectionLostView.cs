@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace DoomScroller.UI
 {
-    // Greybox full-screen blocker shown when the server can't be reached. Built at
+    // Full-screen blocker shown when the server can't be reached. Built at
     // runtime on the existing canvas; it is a sibling overlay, so the feed (and its
     // scroll position) is never touched, only covered. Retry re-runs the profile startup.
     public class ConnectionLostView : MonoBehaviour
@@ -43,7 +43,7 @@ namespace DoomScroller.UI
             rect.offsetMax = Vector2.zero;
 
             var background = gameObject.AddComponent<Image>();
-            background.color = new Color(0.08f, 0.08f, 0.1f, 1f);
+            background.color = UiKit.Theme.background;
             background.raycastTarget = true; // swallows taps meant for the feed/Village
 
             var layout = gameObject.AddComponent<VerticalLayoutGroup>();
@@ -92,13 +92,11 @@ namespace DoomScroller.UI
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            var theme = UiKit.Theme;
+            theme.StyleText(text, fontSize, style, theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
-            go.AddComponent<LayoutElement>().preferredHeight = fontSize + 40;
+            theme.FitRow(go.AddComponent<LayoutElement>(), fontSize + 40);
             return text;
         }
 
@@ -106,9 +104,12 @@ namespace DoomScroller.UI
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            go.AddComponent<Image>().color = new Color(1, 1, 1, 0.15f);
+            var image = go.AddComponent<Image>();
             go.AddComponent<LayoutElement>().preferredHeight = 120;
-            go.AddComponent<Button>().onClick.AddListener(() => onClick());
+            var button = go.AddComponent<Button>();
+            button.onClick.AddListener(() => onClick());
+            var theme = UiKit.Theme;
+            theme.StyleButton(button, image, theme.primary);
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
             labelGo.transform.SetParent(go.transform, false);
@@ -118,11 +119,8 @@ namespace DoomScroller.UI
             labelRect.offsetMin = Vector2.zero;
             labelRect.offsetMax = Vector2.zero;
             var text = labelGo.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 40;
-            text.fontStyle = FontStyle.Bold;
+            theme.StyleText(text, theme.buttonSize, FontStyle.Bold, theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = label;
             return go;
         }
