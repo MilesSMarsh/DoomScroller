@@ -13,8 +13,10 @@ for comparison.
 - Background #1B1410, surface #3A2C22.
 - Primary #8A5A24, accent (titles) #F2C46D.
 - Text #FBF3E4, muted text #D6C6AE.
-- Danger #FF9C8A, HP / reward #C6E58B.
+- Danger and HP #FF9C8A (HP is red; Miles, 2026-12-10), reward #C6E58B.
 - Rarity: Plain #B3B3B3, Tempered #59BF66, Runed #4D8CF2, Relic #A666E6, Exalted #F2A633.
+  These theme values are the rarity colours for restyled screens (Miles, 2026-12-10); the older
+  `ItemRarityInfo` values remain only in Greybox and unstyled screens.
 
 ## Fonts
 - Titles: Noto Serif Bold. Body and bold: Noto Sans (OFL); Noto Sans Mono supplies the arrow.

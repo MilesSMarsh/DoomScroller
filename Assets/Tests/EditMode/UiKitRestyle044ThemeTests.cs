@@ -8,7 +8,7 @@ namespace DoomScroller.Tests.EditMode
 {
     // docs/tasks/044 theme-level criteria: the new tokens default to (and Greybox keeps) the
     // colours views hardcoded before the restyle; Hearth text stays readable and no smaller
-    // than Greybox; rarity tints follow the spec's "same values as ItemRarityInfo" rule.
+    // than Greybox; Greybox rarity tints match ItemRarityInfo; Hearth uses the ui-style.md palette.
     public class UiKitRestyle044ThemeTests
     {
         private const string GreyboxPath = "UI/Themes/Greybox";
@@ -75,15 +75,18 @@ namespace DoomScroller.Tests.EditMode
             AssertRarityTokens(greybox, "Greybox");
         }
 
-        // Spec 044 criterion: rarity tints in rows/slots come from the theme's rarity tokens,
-        // "same values as today's ItemRarityInfo". Currently Hearth uses the ui-style.md palette
-        // instead (open question for Miles in the spec Notes), so this is expected to fail.
+        // Spec 044, as decided by Miles (2026-12-10): Hearth's rarity tints use the UI theme
+        // palette recorded in memory/ui-style.md, not ItemRarityInfo.
         [Test]
-        public void Hearth_RarityTokens_MatchItemRarityInfo()
+        public void Hearth_RarityTokens_MatchUiStylePalette()
         {
             var hearth = Resources.Load<UiKitTheme>(HearthPath);
             Assert.IsNotNull(hearth, "Hearth theme asset missing");
-            AssertRarityTokens(hearth, "Hearth");
+            AssertColor(new Color(0.7f, 0.7f, 0.7f, 1f), hearth.rarityPlain, "Hearth rarityPlain (#B3B3B3)");
+            AssertColor(new Color(0.35f, 0.75f, 0.4f, 1f), hearth.rarityTempered, "Hearth rarityTempered (#59BF66)");
+            AssertColor(new Color(0.3f, 0.55f, 0.95f, 1f), hearth.rarityRuned, "Hearth rarityRuned (#4D8CF2)");
+            AssertColor(new Color(0.65f, 0.4f, 0.9f, 1f), hearth.rarityRelic, "Hearth rarityRelic (#A666E6)");
+            AssertColor(new Color(0.95f, 0.65f, 0.2f, 1f), hearth.rarityExalted, "Hearth rarityExalted (#F2A633)");
         }
 
         [Test]

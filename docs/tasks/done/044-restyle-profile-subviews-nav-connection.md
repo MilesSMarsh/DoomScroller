@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`)
 **Depends on:** 043
 
