@@ -67,26 +67,17 @@ namespace DoomScroller.Inventory
         // Gameplay input waits for this; raised once the server profile is applied.
         public event System.Action Loaded;
 
-        public AccountState AccountState { get; private set; } = AccountState.Unknown;
+        public AccountState AccountState => _account?.State ?? AccountState.Unknown;
         public string Username => ServerSession.Client?.Username;
 
         // Raised when AccountState changes: once at startup (LoggedIn after the profile loads,
         // or LoginRequired), then on logout, expiry (401) and a later login.
         public event System.Action<AccountState> AccountStateChanged;
 
-        private string _loadedPlayerId;
+        private AccountSession _account;
         private string _defaultJson; // the pre-load state, restored on logout
 
-        private void SetAccountState(AccountState state)
-        {
-            if (AccountState == state)
-            {
-                return;
-            }
-
-            AccountState = state;
-            AccountStateChanged?.Invoke(state);
-        }
+        private void SetAccountState(AccountState state) => _account?.SetState(state);
 
         // Load or save failed (network). The connection-lost screen (014) listens.
         public event System.Action ConnectionLost;
@@ -151,28 +142,24 @@ namespace DoomScroller.Inventory
             _sync.LoginRequired += () => SetAccountState(AccountState.LoginRequired);
             ServerSession.Client.LoginRequired += () => SetAccountState(AccountState.LoginRequired);
             _sync.ServerProfileApplied += OnServerProfileApplied;
+            _account = new AccountSession(ServerSession.Client, _sync, ApplyLoadedOutcome, ClearLocalProfile, () => Loaded?.Invoke());
+            _account.StateChanged += state => AccountStateChanged?.Invoke(state);
             await RunStartupAsync();
         }
 
         // Public so the connection-lost screen (014) can retry.
-        public async System.Threading.Tasks.Task RunStartupAsync()
+        public System.Threading.Tasks.Task RunStartupAsync() => _account.RunStartupAsync();
+
+        public System.Threading.Tasks.Task<AuthResult> RegisterAsync(string username, string password) =>
+            _account.RegisterAsync(username, password);
+
+        public System.Threading.Tasks.Task<AuthResult> LoginAsync(string username, string password) =>
+            _account.LoginAsync(username, password);
+
+        public System.Threading.Tasks.Task<bool> LogoutAsync() => _account.LogoutAsync();
+
+        private void ApplyLoadedOutcome(ProfileLoadOutcome outcome, bool keepLocal)
         {
-            // A save that failed leaves local changes the server never saw; keep them
-            // (the retry re-sends them) rather than applying the server copy over them.
-            var keepLocal = _sync.HasPendingSave;
-            _sync.Reset();
-            var outcome = await _sync.LoadAsync();
-            if (outcome == ProfileLoadOutcome.Failed)
-            {
-                return; // never start a fresh profile over the server's
-            }
-
-            if (outcome == ProfileLoadOutcome.LoginRequired)
-            {
-                SetAccountState(AccountState.LoginRequired);
-                return;
-            }
-
             _applying = true;
             try
             {
@@ -192,59 +179,10 @@ namespace DoomScroller.Inventory
             {
                 _applying = false;
             }
-
-            _loadedPlayerId = ServerSession.Client.PlayerId;
-            SetAccountState(AccountState.LoggedIn);
-            Loaded?.Invoke();
-            if (outcome == ProfileLoadOutcome.New)
-            {
-                _sync.RequestSave();
-                _sync.Flush();
-            }
         }
 
-        // Register: the server's new-player response starts a fresh profile.
-        public async System.Threading.Tasks.Task<AuthResult> RegisterAsync(string username, string password)
+        private void ClearLocalProfile()
         {
-            var result = await ServerSession.Client.RegisterAsync(username, password);
-            if (result.Ok)
-            {
-                _sync.DiscardPending();
-                await RunStartupAsync();
-            }
-
-            return result;
-        }
-
-        // Login: loads that player's profile. Unsaved changes made as another player are dropped.
-        public async System.Threading.Tasks.Task<AuthResult> LoginAsync(string username, string password)
-        {
-            var result = await ServerSession.Client.LoginAsync(username, password);
-            if (result.Ok)
-            {
-                if (result.PlayerId != _loadedPlayerId)
-                {
-                    _sync.DiscardPending();
-                }
-
-                await RunStartupAsync();
-            }
-
-            return result;
-        }
-
-        // Saves pending progress first; false (and still logged in) when that save fails.
-        public async System.Threading.Tasks.Task<bool> LogoutAsync()
-        {
-            if (!await _sync.FlushAsync())
-            {
-                return false;
-            }
-
-            ServerSession.Client.Logout();
-            _sync.DiscardPending();
-            _sync.Reset();
-            _loadedPlayerId = null;
             _applying = true;
             try
             {
@@ -255,9 +193,6 @@ namespace DoomScroller.Inventory
             {
                 _applying = false;
             }
-
-            SetAccountState(AccountState.LoginRequired);
-            return true;
         }
 
         // Objects are created once so views and the feed keep valid references; loading

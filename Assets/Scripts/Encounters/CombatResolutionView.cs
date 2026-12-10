@@ -342,6 +342,7 @@ namespace DoomScroller.Encounters
         private IEnumerator ServerPlayFight(ServerFightAttempt attempt, FightResponse? pending, PlayerLoadout loadout)
         {
             _outcomeText.text = "";
+            var accountGuard = new FightAccountGuard(ServerSession.Client?.PlayerId);
             FightResponse response;
             if (pending.HasValue)
             {
@@ -379,6 +380,13 @@ namespace DoomScroller.Encounters
                     {
                         yield return null;
                     }
+
+                    if (!accountGuard.ShouldResume(ServerSession.Client?.PlayerId))
+                    {
+                        // Logged in as someone else: this fight id is the old account's. Drop it.
+                        _serverFailed = true;
+                        yield break;
+                    }
                 }
 
                 _fights.ApplyCommitted(attempt, response, _health, loadout);
@@ -399,6 +407,7 @@ namespace DoomScroller.Encounters
             if (_serverFailed)
             {
                 _revealCoroutine = null;
+                ReturnToFeedRequested?.Invoke();
                 yield break;
             }
 

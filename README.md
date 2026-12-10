@@ -90,12 +90,24 @@ Tap the Village card when it shows up in your feed, then swipe between the build
   the Market.
 - Save materials: the Blacksmith and Alchemist both use them.
 
-## Saving
+## Your account and saving
 
-- **iPhone:** your profile is saved online, so you need a connection to play.
-- **Browser demo:** it runs offline, and progress is saved in your browser. Clearing site data
-  resets it.
+- **You need an account to play**, on iPhone and in the browser. The first time, pick a
+  username and password and tap **Create account**; after that you stay logged in.
+- **One account, both platforms:** log in with the same username on iPhone or in the
+  browser and you get the same hero and progress.
+- **Saved online:** progress saves to the server as you play, so you need a connection.
+- **Log out** from your profile. Logging back in brings your progress back.
+- **No password reset yet** while the game is in testing: if you forget your password,
+  make a new account.
 
 ---
 
-Building the game or working on it? See [`docs/crew.md`](docs/crew.md).
+## Building the game
+
+- **iPhone** (on the Mac): `tools/build-ios.sh --release --server-url https://api.fealtygames.net`,
+  then `tools/build-ios-xcode.sh dev|testflight`.
+- **Browser** (itch.io): `tools/build-webgl.sh --release --server-url https://api.fealtygames.net`
+  → `Builds/WebGL.zip`. Add `--offline` instead for the offline demo.
+
+Working on the game? See [`docs/crew.md`](docs/crew.md).

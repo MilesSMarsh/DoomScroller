@@ -114,21 +114,22 @@ namespace DoomScroller.Tests.EditMode
         [Test]
         public void Startup_LoadsBeforeAnyFreshOrLoadedApply_AndRaisesLoadedLast()
         {
-            var path = Path.Combine(Application.dataPath, "Scripts", "Inventory", "ProfileController.cs");
-            var src = File.ReadAllText(path);
-            var start = src.IndexOf("public async System.Threading.Tasks.Task RunStartupAsync", StringComparison.Ordinal);
+            // The load/apply/Loaded order lives in AccountSession (load, then the controller's apply callback, then Loaded).
+            var session = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Inventory", "AccountSession.cs"));
+            var ctrl = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Inventory", "ProfileController.cs"));
+            var start = session.IndexOf("public async Task RunStartupAsync", StringComparison.Ordinal);
             Assert.IsTrue(start >= 0, "RunStartupAsync not found");
-            var end = src.IndexOf("private void BuildDefaultState", start, StringComparison.Ordinal);
-            var body = src.Substring(start, end - start);
+            var body = session.Substring(start);
+            var applyBody = ctrl.Substring(ctrl.IndexOf("private void ApplyLoadedOutcome", StringComparison.Ordinal));
 
             var load = body.IndexOf("_sync.LoadAsync()", StringComparison.Ordinal);
-            var fresh = body.IndexOf("StartFresh();", StringComparison.Ordinal);
-            var applied = body.IndexOf("ApplyProfile(_sync.LoadedProfile.Json)", StringComparison.Ordinal);
-            var loaded = body.IndexOf("Loaded?.Invoke()", StringComparison.Ordinal);
+            var apply = body.IndexOf("_applyLoaded(", StringComparison.Ordinal);
+            var loaded = body.IndexOf("_raiseLoaded()", StringComparison.Ordinal);
 
-            Assert.IsTrue(load >= 0 && fresh > load, "sign-in/load must precede StartFresh");
-            Assert.IsTrue(applied > load, "an existing profile is applied only after LoadProfile");
-            Assert.IsTrue(loaded > fresh && loaded > applied, "gameplay Loaded event fires after the profile is applied");
+            Assert.IsTrue(load >= 0 && apply > load, "sign-in/load must precede applying (fresh or loaded)");
+            Assert.IsTrue(loaded > apply, "gameplay Loaded event fires after the profile is applied");
+            Assert.IsTrue(applyBody.IndexOf("StartFresh();", StringComparison.Ordinal) >= 0 &&
+                applyBody.IndexOf("ApplyProfile(_sync.LoadedProfile.Json)", StringComparison.Ordinal) >= 0);
         }
 
         [Test]

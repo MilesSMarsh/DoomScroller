@@ -429,12 +429,13 @@ namespace DoomScroller.Tests.EditMode
         [Test]
         public void ProfileController_NeverStartsFreshAfterFailedLoad()
         {
-            var path = Path.Combine(Application.dataPath, "Scripts", "Inventory", "ProfileController.cs");
+            // The Failed guard is in AccountSession.RunStartupAsync, before it calls the controller's apply (which starts fresh).
+            var path = Path.Combine(Application.dataPath, "Scripts", "Inventory", "AccountSession.cs");
             var src = File.ReadAllText(path);
             var failIdx = src.IndexOf("ProfileLoadOutcome.Failed", StringComparison.Ordinal);
-            var freshIdx = src.IndexOf("StartFresh();", StringComparison.Ordinal);
+            var freshIdx = src.IndexOf("_applyLoaded(", StringComparison.Ordinal);
             Assert.IsTrue(failIdx >= 0 && freshIdx > failIdx,
-                "StartFresh must only run after the Failed early-return guard");
+                "the apply (StartFresh) must only run after the Failed early-return guard");
             Assert.IsTrue(Regex.IsMatch(src, @"ProfileLoadOutcome\.Failed\)\s*\{\s*return;"),
                 "a Failed load must return before any fresh-profile path");
         }

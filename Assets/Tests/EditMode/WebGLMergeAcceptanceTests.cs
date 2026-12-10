@@ -94,7 +94,7 @@ namespace DoomScroller.Tests.EditMode
         {
             var text = ReadProjectFile("memory/systems.md");
             Assert.IsFalse(Regex.IsMatch(text, @"^(<{7}|={7}|>{7})", RegexOptions.Multiline), "conflict marker left in systems.md");
-            StringAssert.Contains("Offline mode (browser build)", text);
+            StringAssert.Contains("Offline mode (`build-webgl.sh --offline` only)", text);
             StringAssert.Contains("Offline browser demo (itch.io", text);
         }
 

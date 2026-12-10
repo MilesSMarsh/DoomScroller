@@ -236,7 +236,8 @@ namespace DoomScroller.Tests.EditMode
         public void ProfileController_KeepsLocalChangesOnRetry()
         {
             var source = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Inventory", "ProfileController.cs"));
-            StringAssert.Contains("_sync.HasPendingSave", source);
+            var session = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Inventory", "AccountSession.cs"));
+            StringAssert.Contains("_sync.HasPendingSave", session);
             StringAssert.Contains("else if (!keepLocal)", source, "server copy must not overwrite an unsaved local change");
         }
     }
