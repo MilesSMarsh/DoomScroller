@@ -281,6 +281,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   80/443 public; SSH restricted to Miles's IPv4 /32.
 - CORS: browsers may call the API only from `CORS_ALLOWED_ORIGINS` (prod default: itch.io
   origins; ASP.NET Core policy in `Program.cs`, tests in `CorsTests.cs`). Live and verified.
+  The live `.env` also allows `http://localhost:8000` and `http://127.0.0.1:8000` (local
+  WebGL testing, Miles OK'd 2026-12-10).
 - Combat: no manual ability casting, no mid-fight Revive prompt. Abilities auto-cast; a
   carried Revive auto-fires when `AutoConsumeRevivePotions` is on, until the per-card
   armed toggle exists.
@@ -365,14 +367,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - `UI/UiKit.cs` (`Resources/UI/UiKit.asset`: prefab refs + `activeTheme`), `UI/UiKitTheme.cs`
   (colour tokens, rarity colours, font sizes, corners, sprite set), `UI/UiKitElement.cs`.
   Views build UI at runtime and read the active theme. Themes in `Resources/UI/Themes/`:
-  Hearth (active, Miles's pick 2026-12-09), Moonlit, Wildwood, Greybox (old look).
+  Hearth (active, Miles's pick 2026-12-09; `Sprites/Chamfer/`) and Greybox (old look;
+  `Sprites/Square/`). Look values are recorded in `memory/ui-style.md`.
 - Applied to: feed card (`FeedCardView`), Profile (`ProfileView`), account screen.
-  Tests: `UiKitTests`, `UiKitLookAcceptanceTests`, `UiKitPrefabApplyTests`.
-- Gap: other screens (nav bar, equip slots, potions, attributes inside Profile,
-  inventory, shops, Village, connection-lost, combat) are still greybox, and Miles wants
-  Profile's sub-views included in the restyle. The unused themes (Moonlit, Wildwood) are
-  not removed yet. Damage numbers and hold-to-commit aren't covered by the kit.
-  `memory/ui-style.md` isn't filled in yet (draft Hearth values are in `THEMES.md`).
+  Tests: `UiKitTests`, `UiKitLookAcceptanceTests`, `UiKitPrefabApplyTests`,
+  `RemoveUnusedThemesTests`.
+- Gap: other screens are still greybox; restyle specs 044 (nav bar, Profile sub-views,
+  inventory, connection-lost), 045 (Village, shops, merchant), 046 (combat, reward),
+  047 (dungeon), 048 (resource node, message board), 049 (damage numbers). Hold-to-commit
+  styling waits until that feature is specced.
 
 ## Debug tools (Editor + development builds only)
 - In-game Debug panel: `UI/DebugPanelController.cs` self-installs on scene load (no scene
