@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DoomScroller.CombatCore;
 using DoomScroller.Inventory;
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -120,11 +121,8 @@ namespace DoomScroller.Combat
             vsGo.transform.SetParent(battleRowGo.transform, false);
             vsGo.AddComponent<LayoutElement>().preferredWidth = 90;
             var vsText = vsGo.AddComponent<Text>();
-            vsText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            vsText.fontSize = 40;
-            vsText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(vsText, 40, FontStyle.Bold, UiKit.Theme.subtitleText);
             vsText.alignment = TextAnchor.MiddleCenter;
-            vsText.color = new Color(1f, 1f, 1f, 0.6f);
             vsText.text = "VS";
 
             view._enemyPortrait = CreatePortrait(battleRowGo.transform, out view._enemyAnchor);
@@ -155,14 +153,14 @@ namespace DoomScroller.Combat
             healthBarRowLayout.childControlHeight = true;
 
             CreateHealthBar(healthBarRowGo.transform, PortraitSize, out view._playerHealthFill, out view._playerHealthLabel,
-                new Color(0.3f, 0.75f, 0.35f, 1f));
+                UiKit.Theme.playerHpFill);
 
             var spacerGo = new GameObject("Spacer", typeof(RectTransform));
             spacerGo.transform.SetParent(healthBarRowGo.transform, false);
             spacerGo.AddComponent<LayoutElement>().preferredWidth = 70;
 
             CreateHealthBar(healthBarRowGo.transform, PortraitSize, out view._enemyHealthFill, out view._enemyHealthLabel,
-                new Color(0.8f, 0.3f, 0.25f, 1f));
+                UiKit.Theme.enemyHpFill);
 
             var gearRowGo = new GameObject("GearRow", typeof(RectTransform));
             gearRowGo.transform.SetParent(rect, false);
@@ -199,7 +197,7 @@ namespace DoomScroller.Combat
             PlayerLoadout loadout, Sprite enemySprite, Color enemyColor, bool consumeRevive = true)
         {
             _playerPortrait.sprite = loadout.PlayerSprite;
-            _playerBaseColor = loadout.PlayerSprite != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
+            _playerBaseColor = loadout.PlayerSprite != null ? Color.white : UiKit.Theme.portraitPlaceholder;
             _playerPortrait.color = _playerBaseColor;
 
             _enemyPortrait.sprite = enemySprite;
@@ -266,7 +264,7 @@ namespace DoomScroller.Combat
             Sprite nodeSprite, Color nodeColor, float durationSeconds)
         {
             _playerPortrait.sprite = loadout.PlayerSprite;
-            _playerBaseColor = loadout.PlayerSprite != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
+            _playerBaseColor = loadout.PlayerSprite != null ? Color.white : UiKit.Theme.portraitPlaceholder;
             _playerPortrait.color = _playerBaseColor;
 
             _enemyPortrait.sprite = nodeSprite;
@@ -653,7 +651,7 @@ namespace DoomScroller.Combat
             barLayout.preferredHeight = AbilityCooldownBarHeight;
             barLayout.flexibleWidth = 0;
             barLayout.flexibleHeight = 0;
-            barGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
+            barGo.AddComponent<Image>().color = UiKit.Theme.barTrack;
 
             var fillGo = new GameObject("Fill", typeof(RectTransform));
             var fillRect = (RectTransform)fillGo.transform;
@@ -764,7 +762,7 @@ namespace DoomScroller.Combat
             layoutElement.flexibleWidth = 0;
 
             var outline = cellGo.AddComponent<Image>();
-            outline.color = new Color(1f, 1f, 1f, 0.85f);
+            outline.color = UiKit.Theme.barOutline;
 
             var trackGo = new GameObject("Track", typeof(RectTransform));
             var trackRect = (RectTransform)trackGo.transform;
@@ -774,7 +772,7 @@ namespace DoomScroller.Combat
             trackRect.offsetMin = new Vector2(HealthBarOutlineWidth, HealthBarOutlineWidth);
             trackRect.offsetMax = new Vector2(-HealthBarOutlineWidth, -HealthBarOutlineWidth);
             var track = trackGo.AddComponent<Image>();
-            track.color = new Color(0f, 0f, 0f, 0.6f);
+            track.color = UiKit.Theme.barTrack;
 
             var fillGo = new GameObject("Fill", typeof(RectTransform));
             var fillRect = (RectTransform)fillGo.transform;
@@ -802,11 +800,8 @@ namespace DoomScroller.Combat
             labelRect.offsetMax = Vector2.zero;
 
             label = labelGo.AddComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontSize = 26;
-            label.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(label, 26, FontStyle.Bold, UiKit.Theme.text);
             label.alignment = TextAnchor.MiddleCenter;
-            label.color = Color.white;
         }
 
         private static void UpdateHealthBar(Image fill, Text label, int current, int max)
@@ -858,7 +853,7 @@ namespace DoomScroller.Combat
 
             var image = portraitGo.AddComponent<Image>();
             image.preserveAspect = true;
-            image.color = new Color(1f, 1f, 1f, 0.12f);
+            image.color = UiKit.Theme.portraitPlaceholder;
             return image;
         }
 

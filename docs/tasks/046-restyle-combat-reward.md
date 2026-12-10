@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** M
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #combat
 **Depends on:** 044; the uncommitted account-guard change in `CombatResolutionView.cs`
 (041 work) merged first
@@ -53,3 +53,6 @@ loop (card → fight → reward) looks consistent end to end.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
 - Answered (Miles, 2026-12-10): yes to both; follow-up specs 047, 048, 049
+- Question for Miles: In Hearth the player and enemy HP bars are both #FF9C8A (hp and danger are the same colour), so only position tells them apart. Keep, or give one bar a different tone? (answered below)
+  - Answered (Miles, 2026-12-10): yes
+- Approved for merge (Miles, 2026-12-10).

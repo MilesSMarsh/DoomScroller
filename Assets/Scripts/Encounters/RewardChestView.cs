@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using DoomScroller.Inventory;
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,8 +23,8 @@ namespace DoomScroller.Encounters
         private const int ShakeCycles = 5;
         private const float OpenPunchDuration = 0.18f;
 
-        private static readonly Color ClosedColor = new(0.45f, 0.28f, 0.12f, 1f);
-        private static readonly Color OpenColor = new(0.85f, 0.65f, 0.2f, 1f);
+        private static Color ClosedColor => UiKit.Theme.chestClosed;
+        private static Color OpenColor => UiKit.Theme.chestOpen;
 
         // Fires once the reveal finishes and (if this instance has one) the
         // Return-to-Feed button is visible — tells the caller the claim gate is satisfied.
@@ -108,7 +109,7 @@ namespace DoomScroller.Encounters
             SetFixedHeight(view._xpText.GetComponent<LayoutElement>(), 50);
 
             view._goldText = CreateLabel(rewardsGo.transform, "GoldText", "", 34, FontStyle.Bold);
-            view._goldText.color = new Color(1f, 0.85f, 0.4f, 1f);
+            view._goldText.color = UiKit.Theme.goldText;
             SetFixedHeight(view._goldText.GetComponent<LayoutElement>(), 50);
 
             // Populated fresh per Show() call with one GearRowFactory row per rolled
@@ -126,7 +127,7 @@ namespace DoomScroller.Encounters
             view._itemRowsContainer = itemRowsGo.transform;
 
             view._noteText = CreateLabel(rewardsGo.transform, "Note", "", 26, FontStyle.Italic);
-            view._noteText.color = new Color(0.6f, 0.9f, 1f, 0.95f);
+            view._noteText.color = UiKit.Theme.statusText;
             SetFixedHeight(view._noteText.GetComponent<LayoutElement>(), 70);
 
             rewardsGo.SetActive(false);
@@ -302,11 +303,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -322,12 +320,12 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             var layoutElement = go.AddComponent<LayoutElement>();
             SetFixedHeight(layoutElement, 110);
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -339,11 +337,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 34;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 34, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 
