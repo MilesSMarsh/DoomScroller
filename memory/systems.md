@@ -378,7 +378,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `StyleText` and buttons with `StyleButton`. Combat playback, combat result and reward
   chest (046; tokens combatBackground, hintText, victory, defeat, playerHpFill,
   enemyHpFill, barOutline, barTrack, chestClosed, chestOpen, goldText). In Hearth the
-  player and enemy HP bars are the same red (open: Miles's "yes" didn't say keep or change).
+  player and enemy HP bars are both red on purpose (Miles, 2026-12-10).
   Dungeon run and room pages (`DungeonView`, `DungeonStepPageView`, 047; existing tokens only).
   Resource node (`ResourceEncounterView`) and message board (`Social/MessageBoardView`,
   inside the Tavern) (048; existing tokens, so Greybox drifts slightly there).
