@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** M
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #encounter-types
 **Depends on:** 043
 
@@ -53,3 +53,5 @@ kit, so dungeons look like the rest of the game.
   `UiKitTheme.cs` and the theme assets don't conflict.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
+- [ ] (manual, Miles) Unity MCP was unavailable, so no screenshots were taken; Editor check above still needed.
+- Approved for merge (Miles, 2026-12-10).

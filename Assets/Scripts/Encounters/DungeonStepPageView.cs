@@ -4,6 +4,7 @@ using DoomScroller.Combat;
 using DoomScroller.CombatCore;
 using DoomScroller.Inventory;
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -76,7 +77,7 @@ namespace DoomScroller.Encounters
             pageLayout.flexibleHeight = 1;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.05f, 0.05f, 0.06f, 1f);
+            UiKitTheme.StyleSliced(background, null, UiKit.Theme.combatBackground);
 
             var layoutGroup = go.AddComponent<VerticalLayoutGroup>();
             layoutGroup.padding = new RectOffset(48, 48, 24, 24);
@@ -97,7 +98,7 @@ namespace DoomScroller.Encounters
             view._outcomeText = CreateLabel(rect, "Outcome", 54, FontStyle.Bold, 70);
             view._rewardText = CreateLabel(rect, "Reward", 28, FontStyle.Italic, 120);
             view._advanceHintText = CreateLabel(rect, "AdvanceHint", 30, FontStyle.Bold, 60);
-            view._advanceHintText.color = new Color(0.4f, 0.85f, 1f, 0.95f);
+            view._advanceHintText.color = UiKit.Theme.hintText;
 
             CreateSpacer(rect);
 
@@ -167,7 +168,7 @@ namespace DoomScroller.Encounters
 
             var isVictory = _playback.LastOutcomeWasVictory;
             _outcomeText.text = isVictory ? "VICTORY" : "DEFEAT";
-            _outcomeText.color = isVictory ? new Color(0.4f, 0.9f, 0.4f) : new Color(0.9f, 0.4f, 0.4f);
+            _outcomeText.color = isVictory ? UiKit.Theme.victory : UiKit.Theme.defeat;
 
             if (isVictory)
             {
@@ -267,11 +268,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
 

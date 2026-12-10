@@ -78,7 +78,7 @@ namespace DoomScroller.Encounters
             rect.offsetMax = Vector2.zero;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.05f, 0.05f, 0.06f, 1f);
+            UiKitTheme.StyleSliced(background, null, UiKit.Theme.combatBackground);
 
             var layoutGroup = go.AddComponent<VerticalLayoutGroup>();
             layoutGroup.padding = new RectOffset(0, 0, NavBarController.Height, 0);
@@ -394,7 +394,7 @@ namespace DoomScroller.Encounters
             // layout instead of leaving it as a full-screen overlay — same bug and fix
             // as EquipSlotDetailView's delete-confirm dialog.
             overlayGo.AddComponent<LayoutElement>().ignoreLayout = true;
-            overlayGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
+            overlayGo.AddComponent<Image>().color = UiKit.Theme.dialogScrim;
 
             var boxGo = new GameObject("Box", typeof(RectTransform));
             var boxRect = (RectTransform)boxGo.transform;
@@ -403,7 +403,7 @@ namespace DoomScroller.Encounters
             boxRect.anchorMax = new Vector2(0.5f, 0.5f);
             boxRect.pivot = new Vector2(0.5f, 0.5f);
             boxRect.sizeDelta = new Vector2(760, 340);
-            boxGo.AddComponent<Image>().color = new Color(0.14f, 0.14f, 0.16f, 1f);
+            UiKitTheme.StyleSliced(boxGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.dialog);
 
             var boxLayout = boxGo.AddComponent<VerticalLayoutGroup>();
             boxLayout.padding = new RectOffset(32, 32, 28, 28);
@@ -428,9 +428,9 @@ namespace DoomScroller.Encounters
             buttonRowLayout.childControlHeight = true;
 
             CreateActionButton(buttonRowGo.transform, "CancelButton", "Cancel", 340, 90,
-                new Color(1f, 1f, 1f, 0.15f), () => view.HideLeaveDialog());
+                UiKit.Theme.primary, () => view.HideLeaveDialog());
             CreateActionButton(buttonRowGo.transform, "LeaveButton", "Leave", 340, 90,
-                new Color(0.55f, 0.15f, 0.15f, 0.85f), () => view.ConfirmLeave());
+                UiKit.Theme.confirmDeleteButton, () => view.ConfirmLeave());
 
             overlayGo.SetActive(false);
             return overlayGo;
@@ -449,11 +449,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -478,9 +475,9 @@ namespace DoomScroller.Encounters
             layoutElement.flexibleHeight = 0;
 
             var image = go.AddComponent<Image>();
-            image.color = backgroundColor;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, backgroundColor);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -492,11 +489,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 26;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 26, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
         }
@@ -507,12 +501,12 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             var layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredHeight = 120;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -524,11 +518,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 40;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 40, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
         }
     }
