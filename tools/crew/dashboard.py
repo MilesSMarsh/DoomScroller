@@ -42,6 +42,8 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "docs" / "tasks"
 RUNS = ROOT / "docs" / "crew-runs"
+SHOTS = ROOT / "docs" / "screenshots"  # docs/screenshots/<spec num>/<group>-<name>.png
+SHOT_RE = re.compile(r"^/shots/(\d{3})/([A-Za-z0-9_.-]+\.png)$")
 STATE_FILE = ROOT / "tools" / "crew" / ".crew-state.json"
 INBOX = ROOT / "tools" / "crew" / "inbox.jsonl"
 CREW_LOG = ROOT / "tools" / "crew" / "crew.log"          # git-ignored
@@ -786,6 +788,10 @@ border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 6%,var(--bg)
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 #modal.on{display:flex}#modal .card{width:min(900px,100%);max-height:90vh;overflow:auto}
 #modal .spec{max-height:none}
+.gallery{margin:6px 0}.shotrow{margin-top:8px}.shotrow>b{font-size:13px}
+.shots{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.shots a{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);text-decoration:none}
+.shots img{height:220px;border:1px solid var(--line);border-radius:6px;background:#000}
 button:disabled{opacity:.45;cursor:default;filter:none}
 .log{white-space:pre-wrap;font:11px/1.45 ui-monospace,monospace;background:var(--field);border:1px solid var(--line);
 border-radius:8px;padding:8px;max-height:260px;overflow:auto;margin:6px 0 0}
@@ -1110,6 +1116,24 @@ def render_gdd() -> str:
     return "".join(out)
 
 
+def shots_html(s: Spec | None, open_: bool = False) -> str:
+    """Screenshot gallery for a spec, grouped by the file name's first dash segment (e.g. the theme)."""
+    folder = SHOTS / s.num if s else None
+    files = sorted(folder.glob("*.png")) if folder and folder.is_dir() else []
+    if not files:
+        return ""
+    groups: dict[str, list[Path]] = {}
+    for f in files:
+        groups.setdefault(f.stem.split("-", 1)[0], []).append(f)
+    rows = []
+    for g, fs in groups.items():
+        cells = "".join(f'<a href="/shots/{e(s.num)}/{e(f.name)}" target="_blank"><img loading="lazy" src="/shots/{e(s.num)}/{e(f.name)}" '
+                        f'alt="{e(f.stem)}"><span>{e(f.stem.split("-", 1)[-1])}</span></a>' for f in fs)
+        rows.append(f'<div class="shotrow"><b>{e(g.capitalize())}</b><div class="shots">{cells}</div></div>')
+    return (f'<details class="gallery"{" open" if open_ else ""}><summary>Screenshots ({len(files)}) ▸</summary>'
+            f'<div class="mute" style="font-size:11px">docs/screenshots/{e(s.num)}/ · click one for full size</div>{"".join(rows)}</details>')
+
+
 def render(d: dict) -> str:
     st = d["state"]
     unread = len(d["inbox"])
@@ -1119,13 +1143,18 @@ def render(d: dict) -> str:
     p.append(sec("needs", "Needs you", len(d["needs"])))
     if d["needs"]:
         p.append('<div class="grid">')
+        shown: set[str] = set()
         for n in d["needs"]:
             s = n["spec"]
+            gallery = ""
+            if s and s.num not in shown:
+                shown.add(s.num)
+                gallery = shots_html(s, open_=True)
             attrs = f'data-spec="{e(s.num if s else "")}"'
             if "line" in n:
                 attrs += f' data-line="{n["line"]}" data-expect="{e(n["text"][:200])}"'
             p.append(f'<div class="card need" {attrs}><span class="tag k-{e(n["kind"])}">{e(n["label"])}</span>'
-                     f'{spec_head(s)}<div style="margin-top:6px">{e(n["text"])}</div>'
+                     f'{spec_head(s)}<div style="margin-top:6px">{e(n["text"])}</div>{gallery}'
                      + (f'<details><summary>Open spec ▸</summary><div class="spec">{e(s.body)}</div></details>' if s else "")
                      + (form_for(n["kind"]) if s else "") + "</div>")
         p.append("</div>")
@@ -1213,7 +1242,7 @@ def render(d: dict) -> str:
     hidden = "".join(f'<template id="spec-{e(s.num)}"><div class="row" style="justify-content:space-between">'
                      f'<b>{e(s.title)}</b><button type="button" data-close onclick="closeModal(event)">Close</button></div>'
                      f'<div class="mute" style="margin:4px 0 8px"><code>{e(s.rel)}</code></div>'
-                     f'<div class="spec">{e(s.body)}</div>'
+                     f'{shots_html(s, open_=True)}<div class="spec">{e(s.body)}</div>'
                      f'<div data-spec="{e(s.num)}">{form_for("note")}</div></template>' for s in d["specs"])
     modal = '<div id="modal" onclick="closeModal(event)"><div class="card" id="modal-body"></div></div>'
     chat = ('<aside id="chat"><div class="head"><div><b>Claude</b><div class="mute" style="font-size:11px">'
@@ -1278,6 +1307,12 @@ class Handler(BaseHTTPRequestHandler):
             g = gdd_status()
             return self._json(200, {"boot": BOOT_ID, **{k: st.get(k) for k in ("running", "step", "spec", "outcome")},
                                     "gdd": [g.get("phase"), g.get("iteration"), len(g.get("steps", []))]})
+        m = SHOT_RE.match(path)
+        if m:
+            f = SHOTS / m.group(1) / m.group(2)
+            if f.is_file():
+                return self._send(200, f.read_bytes(), "image/png")
+            return self._send(404, b"not found", "text/plain")
         if path != "/":
             return self._send(404, b"not found", "text/plain")
         self._send(200, render(gather()).encode(), "text/html; charset=utf-8")
