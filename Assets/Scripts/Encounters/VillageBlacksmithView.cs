@@ -34,8 +34,8 @@ namespace DoomScroller.Encounters
 
         private static readonly string[] UpgradeTabLabels = { "Empower", "Reroll" };
 
-        private static readonly Color SelectedTabColor = new(1f, 1f, 1f, 0.25f);
-        private static readonly Color UnselectedTabColor = new(1f, 1f, 1f, 0.08f);
+        private static Color SelectedTabColor => UiKit.Theme.tabSelected;
+        private static Color UnselectedTabColor => UiKit.Theme.tabUnselected;
 
         private PlayerLoadout _loadout;
         private PlayerWallet _wallet;
@@ -64,8 +64,8 @@ namespace DoomScroller.Encounters
         private bool _recipesGenerated;
         private readonly List<(RecipeDefinition Recipe, Text CostText, Image RowBackground, Button RowButton)> _recipeRows = new();
 
-        private static readonly Color LockedRowColor = new(1f, 1f, 1f, 0.02f);
-        private static readonly Color UnlockedRowColor = new(1f, 1f, 1f, 0.06f);
+        private static Color LockedRowColor => UiKit.Theme.rowLocked;
+        private static Color UnlockedRowColor => UiKit.Theme.rowSurface;
 
         private GameObject _confirmDialogGo;
         private Text _confirmMessageText;
@@ -93,11 +93,11 @@ namespace DoomScroller.Encounters
 
             var subtitle = CreateLabel(go.transform, "Subtitle",
                 "Craft armor, weapons, talismans, and materials, or upgrade what you already own.", 28, FontStyle.Italic);
-            subtitle.color = new Color(1f, 1f, 1f, 0.6f);
+            subtitle.color = UiKit.Theme.subtitleText;
             SetFixedHeight(subtitle.GetComponent<LayoutElement>(), 48);
 
             view._statusText = CreateLabel(go.transform, "Status", "", 24, FontStyle.Italic);
-            view._statusText.color = new Color(0.6f, 0.9f, 1f, 0.95f);
+            view._statusText.color = UiKit.Theme.statusText;
             SetFixedHeight(view._statusText.GetComponent<LayoutElement>(), 40);
 
             // --- Root tabs: Craft | Upgrade ---
@@ -443,7 +443,7 @@ namespace DoomScroller.Encounters
 
             var statText = CreateLabel(columnGo.transform, "Stat", stat, 22, FontStyle.Italic);
             statText.alignment = TextAnchor.MiddleLeft;
-            statText.color = new Color(1f, 1f, 1f, 0.7f);
+            statText.color = UiKit.Theme.statText;
             statText.raycastTarget = false;
         }
 
@@ -453,7 +453,7 @@ namespace DoomScroller.Encounters
             rowGo.transform.SetParent(parent, false);
             SetFixedHeight(rowGo.AddComponent<LayoutElement>(), RowHeight);
             var rowBackground = rowGo.AddComponent<Image>();
-            rowBackground.color = interactable ? UnlockedRowColor : LockedRowColor;
+            UiKitTheme.StyleSliced(rowBackground, UiKit.Theme.panel, interactable ? UnlockedRowColor : LockedRowColor);
             var button = rowGo.AddComponent<Button>();
             button.interactable = interactable;
             button.onClick.AddListener(() => onTapped());
@@ -478,7 +478,7 @@ namespace DoomScroller.Encounters
 
             var costText = CreateLabel(rowGo.transform, "Cost", costLabel, 22, FontStyle.Italic);
             costText.alignment = TextAnchor.MiddleRight;
-            costText.color = new Color(1f, 1f, 1f, 0.7f);
+            costText.color = UiKit.Theme.statText;
             costText.raycastTarget = false;
             var costLayout = costText.GetComponent<LayoutElement>();
             costLayout.minWidth = 260;
@@ -541,7 +541,7 @@ namespace DoomScroller.Encounters
             rowGo.transform.SetParent(parent, false);
             SetFixedHeight(rowGo.AddComponent<LayoutElement>(), RowHeight);
             var rowBackground = rowGo.AddComponent<Image>();
-            rowBackground.color = UnlockedRowColor;
+            UiKitTheme.StyleSliced(rowBackground, UiKit.Theme.panel, UnlockedRowColor);
             var button = rowGo.AddComponent<Button>();
             button.onClick.AddListener(() => OnRecipeTapped(recipe));
 
@@ -566,7 +566,7 @@ namespace DoomScroller.Encounters
 
             var costText = CreateLabel(rowGo.transform, "Cost", "", 22, FontStyle.Italic);
             costText.alignment = TextAnchor.MiddleRight;
-            costText.color = new Color(1f, 1f, 1f, 0.7f);
+            costText.color = UiKit.Theme.statText;
             costText.raycastTarget = false;
             var costLayout = costText.GetComponent<LayoutElement>();
             costLayout.minWidth = 260;
@@ -670,7 +670,7 @@ namespace DoomScroller.Encounters
             // layout instead of leaving it as a full-page overlay — same bug/fix as
             // DungeonView's leave-confirm dialog.
             overlayGo.AddComponent<LayoutElement>().ignoreLayout = true;
-            overlayGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
+            overlayGo.AddComponent<Image>().color = UiKit.Theme.dialogScrim;
 
             var boxGo = new GameObject("Box", typeof(RectTransform));
             var boxRect = (RectTransform)boxGo.transform;
@@ -679,7 +679,7 @@ namespace DoomScroller.Encounters
             boxRect.anchorMax = new Vector2(0.5f, 0.5f);
             boxRect.pivot = new Vector2(0.5f, 0.5f);
             boxRect.sizeDelta = new Vector2(800, 400);
-            boxGo.AddComponent<Image>().color = new Color(0.14f, 0.14f, 0.16f, 1f);
+            UiKitTheme.StyleSliced(boxGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.dialog);
 
             var boxLayout = boxGo.AddComponent<VerticalLayoutGroup>();
             boxLayout.padding = new RectOffset(32, 32, 28, 28);
@@ -704,9 +704,9 @@ namespace DoomScroller.Encounters
             buttonRowLayout.childControlHeight = true;
 
             CreateActionButton(buttonRowGo.transform, "CancelButton", "Cancel", 340, 90,
-                new Color(1f, 1f, 1f, 0.15f), () => view._confirmDialogGo.SetActive(false));
+                UiKit.Theme.primary, () => view._confirmDialogGo.SetActive(false));
             view._confirmCraftButtonGo = CreateActionButton(buttonRowGo.transform, "CraftButton", "Craft", 340, 90,
-                new Color(0.2f, 0.55f, 0.3f, 0.7f), () => view.OnConfirmButtonTapped());
+                UiKit.Theme.buyButton, () => view.OnConfirmButtonTapped());
 
             overlayGo.SetActive(false);
             return overlayGo;
@@ -725,11 +725,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -744,7 +741,7 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             image = go.AddComponent<Image>();
-            image.color = UnselectedTabColor;
+            UiKitTheme.StyleSliced(image, UiKit.Theme.button, UnselectedTabColor);
 
             var button = go.AddComponent<Button>();
             button.onClick.AddListener(() => onClick());
@@ -758,11 +755,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 26;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 26, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
         }
@@ -782,9 +776,9 @@ namespace DoomScroller.Encounters
             layoutElement.flexibleHeight = 0;
 
             var image = go.AddComponent<Image>();
-            image.color = backgroundColor;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, backgroundColor);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -796,11 +790,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 30;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 30, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 

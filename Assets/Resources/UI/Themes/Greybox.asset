@@ -46,6 +46,27 @@ MonoBehaviour:
   confirmDeleteButton: {r: 0.55, g: 0.15, b: 0.15, a: 0.85}
   dialogScrim: {r: 0, g: 0, b: 0, a: 0.75}
   dialog: {r: 0.14, g: 0.14, b: 0.16, a: 1}
+  villageBackground: {r: 0.05, g: 0.05, b: 0.06, a: 1}
+  merchantBackground: {r: 0.06, g: 0.05, b: 0.04, a: 1}
+  establishmentStrip: {r: 0.22, g: 0.16, b: 0.1, a: 1}
+  stripText: {r: 1, g: 1, b: 1, a: 0.4}
+  stripCurrentText: {r: 0.4, g: 0.85, b: 1, a: 1}
+  subtitleText: {r: 1, g: 1, b: 1, a: 0.6}
+  statusText: {r: 0.6, g: 0.9, b: 1, a: 0.95}
+  buyButton: {r: 0.2, g: 0.55, b: 0.3, a: 0.7}
+  sellButton: {r: 0.55, g: 0.4, b: 0.15, a: 0.7}
+  rowLocked: {r: 1, g: 1, b: 1, a: 0.02}
+  combatBackground: {r: 0.05, g: 0.05, b: 0.06, a: 1}
+  hintText: {r: 0.4, g: 0.85, b: 1, a: 0.95}
+  victory: {r: 0.4, g: 0.9, b: 0.4, a: 1}
+  defeat: {r: 0.9, g: 0.4, b: 0.4, a: 1}
+  playerHpFill: {r: 0.3, g: 0.75, b: 0.35, a: 1}
+  enemyHpFill: {r: 0.8, g: 0.3, b: 0.25, a: 1}
+  barOutline: {r: 1, g: 1, b: 1, a: 0.85}
+  barTrack: {r: 0, g: 0, b: 0, a: 0.6}
+  chestClosed: {r: 0.45, g: 0.28, b: 0.12, a: 1}
+  chestOpen: {r: 0.85, g: 0.65, b: 0.2, a: 1}
+  goldText: {r: 1, g: 0.85, b: 0.4, a: 1}
   rarityPlain: {r: 0.7, g: 0.7, b: 0.7, a: 1}
   rarityTempered: {r: 0.3, g: 0.75, b: 0.3, a: 1}
   rarityRuned: {r: 0.25, g: 0.55, b: 0.9, a: 1}

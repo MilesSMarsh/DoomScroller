@@ -1,4 +1,5 @@
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -32,10 +33,11 @@ namespace DoomScroller.Encounters
             var view = go.AddComponent<VillageInnView>();
 
             var subtitle = CreateLabel(go.transform, "Subtitle", "Rest up before your next encounter.", 28, FontStyle.Italic);
-            subtitle.color = new Color(1f, 1f, 1f, 0.6f);
+            subtitle.color = UiKit.Theme.subtitleText;
             SetFixedHeight(subtitle.GetComponent<LayoutElement>(), 48);
 
             view._hpText = CreateLabel(go.transform, "HpText", "", 40, FontStyle.Bold);
+            view._hpText.color = UiKit.Theme.hp;
             SetFixedHeight(view._hpText.GetComponent<LayoutElement>(), 60);
 
             var buttonGo = CreateButton(go.transform, "RestButton", "Rest (Full Heal)", () => view.OnRestClicked());
@@ -104,11 +106,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -123,11 +122,11 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             go.AddComponent<LayoutElement>();
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -139,11 +138,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 32;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 32, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 

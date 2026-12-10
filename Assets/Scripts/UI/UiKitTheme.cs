@@ -48,6 +48,31 @@ namespace DoomScroller.UI
         public Color dialogScrim = new(0f, 0f, 0f, 0.75f);
         public Color dialog = new(0.14f, 0.14f, 0.16f, 1f);
 
+        [Header("Village, shops, merchant")]
+        public Color villageBackground = new(0.05f, 0.05f, 0.06f, 1f);
+        public Color merchantBackground = new(0.06f, 0.05f, 0.04f, 1f);
+        public Color establishmentStrip = new(0.22f, 0.16f, 0.1f, 1f);
+        public Color stripText = new(1f, 1f, 1f, 0.4f);
+        public Color stripCurrentText = new(0.4f, 0.85f, 1f, 1f);
+        public Color subtitleText = new(1f, 1f, 1f, 0.6f);
+        public Color statusText = new(0.6f, 0.9f, 1f, 0.95f);
+        public Color buyButton = new(0.2f, 0.55f, 0.3f, 0.7f);
+        public Color sellButton = new(0.55f, 0.4f, 0.15f, 0.7f);
+        public Color rowLocked = new(1f, 1f, 1f, 0.02f);
+
+        [Header("Combat, reward chest")]
+        public Color combatBackground = new(0.05f, 0.05f, 0.06f, 1f);
+        public Color hintText = new(0.4f, 0.85f, 1f, 0.95f);
+        public Color victory = new(0.4f, 0.9f, 0.4f, 1f);
+        public Color defeat = new(0.9f, 0.4f, 0.4f, 1f);
+        public Color playerHpFill = new(0.3f, 0.75f, 0.35f, 1f);
+        public Color enemyHpFill = new(0.8f, 0.3f, 0.25f, 1f);
+        public Color barOutline = new(1f, 1f, 1f, 0.85f);
+        public Color barTrack = new(0f, 0f, 0f, 0.6f);
+        public Color chestClosed = new(0.45f, 0.28f, 0.12f, 1f);
+        public Color chestOpen = new(0.85f, 0.65f, 0.2f, 1f);
+        public Color goldText = new(1f, 0.85f, 0.4f, 1f);
+
         [Header("Rarity")]
         public Color rarityPlain = new(0.7f, 0.7f, 0.7f, 1f);
         public Color rarityTempered = new(0.35f, 0.75f, 0.4f, 1f);

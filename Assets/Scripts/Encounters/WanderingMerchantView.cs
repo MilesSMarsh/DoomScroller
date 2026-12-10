@@ -20,7 +20,7 @@ namespace DoomScroller.Encounters
     // wiring) — same as VillageView — the whole point is you can leave and come back.
     public class WanderingMerchantView : MonoBehaviour
     {
-        private const float RowHeight = 186f;
+        private static float RowHeight => GearRowFactory.RowHeight(186f, 210f);
         private const int PanelRowCapacity = 3;
 
         private class MerchantStock
@@ -53,7 +53,7 @@ namespace DoomScroller.Encounters
             rect.offsetMax = Vector2.zero;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.06f, 0.05f, 0.04f, 1f);
+            background.color = UiKit.Theme.merchantBackground;
 
             var layout = go.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(24, 24, NavBarController.Height + 24, 24);
@@ -67,14 +67,15 @@ namespace DoomScroller.Encounters
             var view = go.AddComponent<WanderingMerchantView>();
 
             view._titleText = CreateLabel(rect, "Title", "", 40, FontStyle.Bold);
+            UiKit.Theme.StyleText(view._titleText, 40, FontStyle.Bold, UiKit.Theme.accent, true);
             SetFixedHeight(view._titleText.GetComponent<LayoutElement>(), 64);
 
             var subtitle = CreateLabel(rect, "Subtitle", "A traveling trader — rare goods for gold.", 26, FontStyle.Italic);
-            subtitle.color = new Color(1f, 1f, 1f, 0.6f);
+            subtitle.color = UiKit.Theme.subtitleText;
             SetFixedHeight(subtitle.GetComponent<LayoutElement>(), 40);
 
             view._statusText = CreateLabel(rect, "Status", "", 24, FontStyle.Italic);
-            view._statusText.color = new Color(0.6f, 0.9f, 1f, 0.95f);
+            view._statusText.color = UiKit.Theme.statusText;
             SetFixedHeight(view._statusText.GetComponent<LayoutElement>(), 40);
 
             var panelHeight = RowHeight * PanelRowCapacity + 30;
@@ -149,7 +150,7 @@ namespace DoomScroller.Encounters
 
             var infoGo = new GameObject("Info", typeof(RectTransform));
             infoGo.transform.SetParent(rowGo.transform, false);
-            infoGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.06f);
+            UiKitTheme.StyleSliced(infoGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.rowSurface);
             var infoLayout = infoGo.AddComponent<LayoutElement>();
             infoLayout.minWidth = 0;
             infoLayout.preferredWidth = 0;
@@ -168,7 +169,7 @@ namespace DoomScroller.Encounters
             var alreadyPurchased = _currentStock.Purchased.Contains(entry.Item);
             var price = Mathf.RoundToInt(entry.Price * _attributes.GoldCostMultiplier);
             var buttonGo = CreateActionButton(rowGo.transform, "BuyButton", alreadyPurchased ? "Sold" : $"Buy {price}g",
-                220, RowHeight, new Color(0.2f, 0.55f, 0.3f, 0.7f), buyButton =>
+                220, RowHeight, UiKit.Theme.buyButton, buyButton =>
                 {
                     if (_wallet.TrySpendGold(price))
                     {
@@ -199,11 +200,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -218,12 +216,12 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             var layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredHeight = 120;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -235,11 +233,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 40;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 40, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = "Return";
             labelText.raycastTarget = false;
         }
@@ -259,9 +254,9 @@ namespace DoomScroller.Encounters
             layoutElement.flexibleHeight = 0;
 
             var image = go.AddComponent<Image>();
-            image.color = backgroundColor;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, backgroundColor);
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
             labelGo.transform.SetParent(go.transform, false);
@@ -272,11 +267,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 26;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 26, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 

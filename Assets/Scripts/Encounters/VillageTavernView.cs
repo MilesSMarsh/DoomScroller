@@ -3,6 +3,7 @@ using DoomScroller.Feed;
 using DoomScroller.Inventory;
 using DoomScroller.Progression;
 using DoomScroller.Social;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -49,7 +50,7 @@ namespace DoomScroller.Encounters
             var view = go.AddComponent<VillageTavernView>();
 
             var subtitle = CreateLabel(go.transform, "Subtitle", "Trade tips, talk gear, no combat here.", 28, FontStyle.Italic);
-            subtitle.color = new Color(1f, 1f, 1f, 0.6f);
+            subtitle.color = UiKit.Theme.subtitleText;
             SetFixedHeight(subtitle.GetComponent<LayoutElement>(), 48);
 
             var refillButtonGo = CreateButton(go.transform, "RefillButton", "Refill Potions", () => view.OnRefillClicked());
@@ -58,7 +59,7 @@ namespace DoomScroller.Encounters
             view._refillButtonLabel = refillButtonGo.GetComponentInChildren<Text>();
 
             view._refillResultText = CreateLabel(go.transform, "RefillResult", "", 24, FontStyle.Italic);
-            view._refillResultText.color = new Color(0.6f, 0.9f, 1f, 0.95f);
+            view._refillResultText.color = UiKit.Theme.statusText;
             SetFixedHeight(view._refillResultText.GetComponent<LayoutElement>(), 40);
 
             view._messageBoard = MessageBoardView.Create(go.transform);
@@ -145,11 +146,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -164,11 +162,11 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             go.AddComponent<LayoutElement>();
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -180,11 +178,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 32;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 32, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 

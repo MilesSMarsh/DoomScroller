@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** L
-**Status:** todo
+**Status:** approved
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`), #encounter-types
 **Depends on:** 044 (shared gear rows and any new tokens)
 
@@ -55,3 +55,6 @@ shopping and crafting look like the rest of the game.
   Wandering Merchant first and report; the producer splits the rest into a follow-up.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
+- Added UiKitTheme tokens (default = old literal; set in Hearth and Greybox): villageBackground, merchantBackground, establishmentStrip, stripText, stripCurrentText, subtitleText, statusText, buyButton, sellButton, rowLocked. Inn HP text uses the `hp` token (red in Hearth).
+- [ ] (manual, Miles) Editor Game view, Hearth, iPhone 9:16 and desktop: Village hub, Market, Blacksmith (craft + upgrade), Alchemist, Inn, Tavern, Quest Board, Merchant card incl. an unaffordable item. Market/Merchant rows are 210 tall in Hearth (186 in Greybox), so check the 5-row Market panel fits. No Unity MCP screenshots (Editor closed).
+- Approved for merge (Miles, 2026-12-10).

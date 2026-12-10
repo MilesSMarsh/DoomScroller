@@ -1,4 +1,5 @@
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -77,11 +78,12 @@ namespace DoomScroller.Encounters
             if (_board == null)
             {
                 var empty = CreateLabel(_content, "Body", "No missions today.", 30, FontStyle.Italic);
-                empty.color = new Color(1f, 1f, 1f, 0.6f);
+                empty.color = UiKit.Theme.subtitleText;
                 return;
             }
 
-            CreateLabel(_content, "Title", "Daily Missions", 36, FontStyle.Bold);
+            var title = CreateLabel(_content, "Title", "Daily Missions", 36, FontStyle.Bold);
+            UiKit.Theme.StyleText(title, 36, FontStyle.Bold, UiKit.Theme.accent, true);
 
             for (var i = 0; i < _board.Count; i++)
             {
@@ -97,7 +99,7 @@ namespace DoomScroller.Encounters
             rowElement.minHeight = RowHeight;
             rowElement.preferredHeight = RowHeight;
             rowElement.flexibleHeight = 0;
-            rowGo.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.06f);
+            UiKitTheme.StyleSliced(rowGo.AddComponent<Image>(), UiKit.Theme.panel, UiKit.Theme.rowSurface);
 
             var rowLayout = rowGo.AddComponent<HorizontalLayoutGroup>();
             rowLayout.spacing = 12;
@@ -124,7 +126,7 @@ namespace DoomScroller.Encounters
             var progress = CreateLabel(infoGo.transform, "Progress",
                 mission.Progress + "/" + mission.Target + "  (" + mission.GoldReward + "g)", 24, FontStyle.Normal);
             progress.alignment = TextAnchor.MiddleLeft;
-            progress.color = new Color(1f, 1f, 1f, 0.7f);
+            progress.color = UiKit.Theme.statText;
 
             var buttonGo = new GameObject("ClaimButton", typeof(RectTransform));
             buttonGo.transform.SetParent(rowGo.transform, false);
@@ -134,8 +136,8 @@ namespace DoomScroller.Encounters
             buttonElement.flexibleWidth = 0;
 
             var image = buttonGo.AddComponent<Image>();
-            image.color = new Color(0.2f, 0.55f, 0.3f, 0.7f);
             var button = buttonGo.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.buyButton);
             button.targetGraphic = image;
             button.interactable = mission.IsComplete && !mission.Claimed;
 
@@ -147,11 +149,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMin = Vector2.zero;
             labelRect.offsetMax = Vector2.zero;
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 26;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 26, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = mission.Claimed ? "Claimed" : "Claim";
             labelText.raycastTarget = false;
 
@@ -179,11 +178,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 

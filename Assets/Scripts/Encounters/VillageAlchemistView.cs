@@ -1,5 +1,6 @@
 using DoomScroller.Inventory;
 using DoomScroller.Progression;
+using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -40,7 +41,7 @@ namespace DoomScroller.Encounters
             var view = go.AddComponent<VillageAlchemistView>();
 
             var subtitle = CreateLabel(go.transform, "Subtitle", "Upgrade your revive flasks.", 28, FontStyle.Italic);
-            subtitle.color = new Color(1f, 1f, 1f, 0.6f);
+            subtitle.color = UiKit.Theme.subtitleText;
             SetFixedHeight(subtitle.GetComponent<LayoutElement>(), 48);
 
             // Revive upgrade — percent of fight-start HP restored.
@@ -48,7 +49,7 @@ namespace DoomScroller.Encounters
             view._qualityStatusText = CreateLabel(go.transform, "QualityStatus", "", 26, FontStyle.Normal);
             SetFixedHeight(view._qualityStatusText.GetComponent<LayoutElement>(), 40);
             view._qualityCostText = CreateLabel(go.transform, "QualityCost", "", 24, FontStyle.Italic);
-            view._qualityCostText.color = new Color(0.6f, 0.9f, 1f, 0.95f);
+            view._qualityCostText.color = UiKit.Theme.statusText;
             SetFixedHeight(view._qualityCostText.GetComponent<LayoutElement>(), 36);
             view._qualityButtonGo = CreateButton(go.transform, "QualityButton", "Upgrade",
                 () => view.OnUpgradeQualityClicked());
@@ -57,7 +58,7 @@ namespace DoomScroller.Encounters
             // Section 2 — stub.
             CreateLabel(go.transform, "CraftHeader", "Craft Potions", 34, FontStyle.Bold);
             var craftBody = CreateLabel(go.transform, "CraftBody", "Crafting more potions is coming soon.", 26, FontStyle.Italic);
-            craftBody.color = new Color(1f, 1f, 1f, 0.6f);
+            craftBody.color = UiKit.Theme.subtitleText;
 
             return view;
         }
@@ -138,11 +139,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -157,11 +155,11 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             go.AddComponent<LayoutElement>();
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -173,11 +171,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 30;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 30, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
             labelText.raycastTarget = false;
 

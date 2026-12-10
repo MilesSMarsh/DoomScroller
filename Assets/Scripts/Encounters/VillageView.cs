@@ -83,7 +83,7 @@ namespace DoomScroller.Encounters
             rect.offsetMax = Vector2.zero;
 
             var background = go.AddComponent<Image>();
-            background.color = new Color(0.05f, 0.05f, 0.06f, 1f);
+            background.color = UiKit.Theme.villageBackground;
 
             var layoutGroup = go.AddComponent<VerticalLayoutGroup>();
             layoutGroup.padding = new RectOffset(0, 0, NavBarController.Height, 0);
@@ -105,7 +105,7 @@ namespace DoomScroller.Encounters
             stripGo.transform.SetParent(rect, false);
             var stripLayout = stripGo.AddComponent<LayoutElement>();
             SetFixedHeight(stripLayout, 130);
-            stripGo.AddComponent<Image>().color = new Color(0.22f, 0.16f, 0.1f, 1f);
+            stripGo.AddComponent<Image>().color = UiKit.Theme.establishmentStrip;
             stripGo.AddComponent<SwipeForwarder>().Target = view;
 
             var stripGroup = stripGo.AddComponent<HorizontalLayoutGroup>();
@@ -119,14 +119,14 @@ namespace DoomScroller.Encounters
 
             view._prevLabel = CreateLabel(stripGo.transform, "PrevLabel", "", 26, FontStyle.Normal);
             view._prevLabel.alignment = TextAnchor.MiddleLeft;
-            view._prevLabel.color = new Color(1f, 1f, 1f, 0.4f);
+            view._prevLabel.color = UiKit.Theme.stripText;
 
             view._currentLabel = CreateLabel(stripGo.transform, "CurrentLabel", "", 32, FontStyle.Bold);
-            view._currentLabel.color = new Color(0.4f, 0.85f, 1f, 1f);
+            view._currentLabel.color = UiKit.Theme.stripCurrentText;
 
             view._nextLabel = CreateLabel(stripGo.transform, "NextLabel", "", 26, FontStyle.Normal);
             view._nextLabel.alignment = TextAnchor.MiddleRight;
-            view._nextLabel.color = new Color(1f, 1f, 1f, 0.4f);
+            view._nextLabel.color = UiKit.Theme.stripText;
 
             var pagerAreaGo = new GameObject("PagerArea", typeof(RectTransform));
             pagerAreaGo.transform.SetParent(rect, false);
@@ -367,11 +367,8 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var text = go.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = fontSize;
-            text.fontStyle = style;
+            UiKit.Theme.StyleText(text, fontSize, style, UiKit.Theme.text);
             text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -387,12 +384,12 @@ namespace DoomScroller.Encounters
             go.transform.SetParent(parent, false);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(1, 1, 1, 0.15f);
 
             var layoutElement = go.AddComponent<LayoutElement>();
             layoutElement.preferredHeight = 120;
 
             var button = go.AddComponent<Button>();
+            UiKit.Theme.StyleButton(button, image, UiKit.Theme.primary);
             button.onClick.AddListener(() => onClick());
 
             var labelGo = new GameObject("Label", typeof(RectTransform));
@@ -404,11 +401,8 @@ namespace DoomScroller.Encounters
             labelRect.offsetMax = Vector2.zero;
 
             var labelText = labelGo.AddComponent<Text>();
-            labelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelText.fontSize = 40;
-            labelText.fontStyle = FontStyle.Bold;
+            UiKit.Theme.StyleText(labelText, 40, FontStyle.Bold, UiKit.Theme.text);
             labelText.alignment = TextAnchor.MiddleCenter;
-            labelText.color = Color.white;
             labelText.text = label;
         }
     }
