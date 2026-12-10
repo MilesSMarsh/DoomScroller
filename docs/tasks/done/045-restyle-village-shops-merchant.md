@@ -26,7 +26,7 @@ shopping and crafting look like the rest of the game.
       set in Hearth and Greybox; listed in the report).
 - [ ] EditMode test: none of the files above references `LegacyRuntime.ttf`. Full
       `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth:
+- [x] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth:
       Village hub, Market, Blacksmith (craft + upgrade), Alchemist, Inn, Tavern, Quest
       Board, and a Wandering Merchant card opened, including an unaffordable item. Agent
       attaches Unity MCP screenshots if available. If reaching the Village or Merchant
@@ -56,5 +56,5 @@ shopping and crafting look like the rest of the game.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
 - Added UiKitTheme tokens (default = old literal; set in Hearth and Greybox): villageBackground, merchantBackground, establishmentStrip, stripText, stripCurrentText, subtitleText, statusText, buyButton, sellButton, rowLocked. Inn HP text uses the `hp` token (red in Hearth).
-- [ ] (manual, Miles) Editor Game view, Hearth, iPhone 9:16 and desktop: Village hub, Market, Blacksmith (craft + upgrade), Alchemist, Inn, Tavern, Quest Board, Merchant card incl. an unaffordable item. Market/Merchant rows are 210 tall in Hearth (186 in Greybox), so check the 5-row Market panel fits. No Unity MCP screenshots (Editor closed).
+- [x] (manual, Miles) Editor Game view, Hearth, iPhone 9:16 and desktop: Village hub, Market, Blacksmith (craft + upgrade), Alchemist, Inn, Tavern, Quest Board, Merchant card incl. an unaffordable item. Market/Merchant rows are 210 tall in Hearth (186 in Greybox), so check the 5-row Market panel fits. No Unity MCP screenshots (Editor closed).
 - Approved for merge (Miles, 2026-12-10).

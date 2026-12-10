@@ -25,7 +25,7 @@ kit, so dungeons look like the rest of the game.
       set in Hearth and Greybox; listed in the report).
 - [ ] EditMode test: neither file references `LegacyRuntime.ttf`. Full
       `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth: a
+- [x] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth: a
       dungeon card opened, paged through a Fight, a Rest and a Treasure room, and a run
       locked after leaving. Agent attaches Unity MCP screenshots if available. If a
       dungeon card isn't reliably in the feed, add a Debug panel button that puts one
@@ -53,5 +53,5 @@ kit, so dungeons look like the rest of the game.
   `UiKitTheme.cs` and the theme assets don't conflict.
 - If a screen can't take the kit without a behaviour or layout change, stop and report it
   (ui-engineer takes that part).
-- [ ] (manual, Miles) Unity MCP was unavailable, so no screenshots were taken; Editor check above still needed.
+- [x] (manual, Miles) Unity MCP was unavailable, so no screenshots were taken; Editor check above still needed.
 - Approved for merge (Miles, 2026-12-10).

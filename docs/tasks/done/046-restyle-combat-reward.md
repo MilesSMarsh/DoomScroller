@@ -27,7 +27,7 @@ loop (card → fight → reward) looks consistent end to end.
 - [ ] EditMode test: chrome text in these files uses the theme font (source scan allowing
       only the damage-number code to keep the legacy font, or a headless build of the
       view). Existing combat/replay tests still pass; full `tools/run-editmode-tests.sh` passes.
-- [ ] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth: one
+- [x] (manual, Miles) Editor Game view, iPhone 9:16 and desktop browser size, Hearth: one
       won fight and one lost fight from a feed card through replay, result and reward
       chest. Agent attaches Unity MCP screenshots if available. (A loss can be set up
       with the existing Debug panel "Borderline Odds HP" button.)
