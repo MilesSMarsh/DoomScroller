@@ -219,7 +219,8 @@ namespace DoomScroller.Encounters
             else if (data.type == EncounterType.Tavern)
             {
                 _villageView.Show(data, profileController.Loadout, profileController.Health, profileController.Wallet,
-                    profileController.Attributes);
+                    profileController.Attributes,
+                    new UI.CrossroadsModel(profileController.Regions, profileController.Bosses));
             }
             else if (data.type == EncounterType.Resource)
             {

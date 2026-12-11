@@ -44,7 +44,11 @@ namespace DoomScroller.Encounters
             ("Alchemist", VillageAlchemistView.Create),
             ("Quest Board", VillageQuestBoardView.Create),
             ("Blacksmith", VillageBlacksmithView.Create),
+            // Always last: hidden entirely until the Green Valley boss is beaten (see Show).
+            (CrossroadsLabel, VillageCrossroadsView.Create),
         };
+
+        private const string CrossroadsLabel = "Crossroads";
 
         public event Action ReturnToFeedRequested;
 
@@ -57,6 +61,9 @@ namespace DoomScroller.Encounters
         private VillageAlchemistView _alchemistView;
         private VillageBlacksmithView _blacksmithView;
         private VillageQuestBoardView _questBoardView;
+        private VillageCrossroadsView _crossroadsView;
+        private GameObject _crossroadsPage;
+        private readonly List<string> _labels = new();
 
         // The persistent "you are here, swipe for these" strip above the pager — see
         // UpdateEstablishmentStrip.
@@ -170,6 +177,7 @@ namespace DoomScroller.Encounters
             var pageWidth = viewportRect.rect.width;
             view._pageWidth = pageWidth;
             view._pageCount = Establishments.Length;
+            view._labels.AddRange(Array.ConvertAll(Establishments, e => e.Label));
 
             foreach (var (label, createEstablishment) in Establishments)
             {
@@ -234,6 +242,12 @@ namespace DoomScroller.Encounters
                 {
                     view._questBoardView = questBoard;
                 }
+                else if (establishment is VillageCrossroadsView crossroads)
+                {
+                    view._crossroadsView = crossroads;
+                    view._crossroadsPage = pageGo;
+                    crossroads.Travelled += () => view.ReturnToFeedRequested?.Invoke();
+                }
             }
 
             CreateButton(rect, "ReturnButton", "Leave", () => view.ReturnToFeedRequested?.Invoke());
@@ -243,9 +257,24 @@ namespace DoomScroller.Encounters
         }
 
         public void Show(EncounterData data, PlayerLoadout loadout, PlayerHealth health, PlayerWallet wallet,
-            PlayerAttributes attributes)
+            PlayerAttributes attributes, CrossroadsModel crossroads)
         {
             gameObject.SetActive(true);
+
+            // The Crossroads page is last, so hiding it just shortens the strip and pager.
+            var showCrossroads = crossroads != null && crossroads.IsAvailable;
+            _crossroadsPage.SetActive(showCrossroads);
+            _pageCount = Establishments.Length - (showCrossroads ? 0 : 1);
+            _labels.Clear();
+            for (var i = 0; i < _pageCount; i++)
+            {
+                _labels.Add(Establishments[i].Label);
+            }
+
+            if (showCrossroads)
+            {
+                _crossroadsView.Show(crossroads);
+            }
 
             _tavernView.Show(loadout, wallet, attributes, data);
             _innView.Show(health);
@@ -330,9 +359,9 @@ namespace DoomScroller.Encounters
 
         private void UpdateEstablishmentStrip()
         {
-            _prevLabel.text = _currentPage > 0 ? $"◂ {Establishments[_currentPage - 1].Label}" : "";
-            _currentLabel.text = Establishments[_currentPage].Label;
-            _nextLabel.text = _currentPage < Establishments.Length - 1 ? $"{Establishments[_currentPage + 1].Label} ▸" : "";
+            _prevLabel.text = _currentPage > 0 ? $"◂ {_labels[_currentPage - 1]}" : "";
+            _currentLabel.text = _labels[_currentPage];
+            _nextLabel.text = _currentPage < _labels.Count - 1 ? $"{_labels[_currentPage + 1]} ▸" : "";
         }
 
         private void LateUpdate()
