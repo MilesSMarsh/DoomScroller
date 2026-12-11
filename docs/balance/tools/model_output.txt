@@ -1,0 +1,25 @@
+cards: avg 23.9s raw; TYPICAL_HP=0.9
+
+Green Valley: card 21.0s/card avg, 2.85 cards/min
+  at 100% HP: xp/min 57.8  gold/min 18.3  mats/min 2.9  gear items/min 1.40
+  typical (90%): xp/min 52.0  gold/min 16.5  mats/min 2.6
+  levels 1->13: 2850 XP; farm 55 min + 8 min boss/village = clear 63 min
+  gold earned over region ~1055; mats ~142
+
+Forest: card 21.0s/card avg, 2.85 cards/min
+  at 100% HP: xp/min 107.7  gold/min 36.6  mats/min 4.6  gear items/min 1.40
+  typical (90%): xp/min 97.0  gold/min 32.9  mats/min 4.1
+  levels 13->28: 8625 XP; farm 89 min + 12 min boss/village = clear 101 min
+  gold earned over region ~3247; mats ~368
+
+Forest/GV efficiency: mats/min x1.60, gold/min x1.99, xp/min x1.87
+Forest clear/GV clear = 1.61
+
+Alchemist full Revive track (7 lvls, proposed 20+15/lvl gold, 2+1/lvl mats): 455 gold, 35 mats
+Empower gold (goldValue x mult), proposed goldValue [12, 30, 55, 100, 180] : [18, 75, 220, 600]
+Reroll gold (1.5x): [18, 45, 82, 150, 270]
+Market tiers {30,75,160}; Merchant 3.0x goldValue: [36, 90, 165, 300, 540]
+
+streak mult (play #1..6+): [1.0, 1.0, 0.8, 0.6, 0.45, 0.35]  10 straight Resource plays pay 5.6 of 10 nominal
+Tavern refill proposed 10+5/lvl per potion; 3 potions at lvl0: 30 g = 1.8 GV-min of income
+Restoration 15 percent of true max == 9.0 min of natural regen
