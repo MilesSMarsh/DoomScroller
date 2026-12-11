@@ -155,10 +155,10 @@ public class ProfileTests
         var env = new Env();
         var c = await env.Player();
         await Put(c, Sample, 0);                                  // 60/100, clock = now
-        env.Time.Now += TimeSpan.FromSeconds(95);                 // 3 whole ticks of 30 s = +30
+        env.Time.Now += TimeSpan.FromSeconds(95);                 // 2 whole ticks of 36 s = +2 (1% of 100)
         var (_, doc, _) = await Read(await Put(c, With(Sample, current: 100), 1));
-        Assert.Equal(90, doc["healthCurrentMax"]!.GetValue<int>());
-        Assert.Equal(env.Time.Now.UtcDateTime.Ticks - TimeSpan.FromSeconds(5).Ticks, doc["healthLastRegenUtcTicks"]!.GetValue<long>());
+        Assert.Equal(62, doc["healthCurrentMax"]!.GetValue<int>());
+        Assert.Equal(env.Time.Now.UtcDateTime.Ticks - TimeSpan.FromSeconds(23).Ticks, doc["healthLastRegenUtcTicks"]!.GetValue<long>());
         env.Time.Now += TimeSpan.FromHours(1);
         var (_, capped, _) = await Read(await c.GetAsync("/profile"));
         Assert.Equal(100, capped["healthCurrentMax"]!.GetValue<int>());

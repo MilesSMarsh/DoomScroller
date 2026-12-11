@@ -270,7 +270,7 @@ public sealed class FightService(IProfileStore profiles, IFightStore fights, Enc
             if (inv[i] is JsonValue v && v.TryGetValue<int>(out var idx) && idx == poolIndex) { inv.RemoveAt(i); return; }
     }
 
-    // PlayerHealth.ApplyDefeatPenalty: 25% of true max (rounded half-to-even like Mathf.RoundToInt), never below the floor.
+    // PlayerHealth.ApplyDefeatPenalty: 10% of true max (rounded half-to-even like Mathf.RoundToInt), never below the floor.
     static void ApplyDefeatPenalty(JsonObject doc)
     {
         var trueMax = ProfileService.ReadInt(doc, ProfileService.TrueMax);

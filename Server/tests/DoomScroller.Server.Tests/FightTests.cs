@@ -17,7 +17,8 @@ public class FightTests(ITestOutputHelper output)
 {
     sealed class FakeTime(DateTimeOffset start) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => start;
+        public DateTimeOffset Now = start;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     sealed class FixedSeed(int seed) : ISeedSource
@@ -144,9 +145,9 @@ public class FightTests(ITestOutputHelper output)
         var id = Guid.NewGuid();
         await rig.Fight("Brutal", id: id);
         await rig.Fight("Brutal", id: id);
-        Assert.Equal(75, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
+        Assert.Equal(90, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
         await rig.Fight("Weak");
-        Assert.Equal(75, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
+        Assert.Equal(90, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
     }
 
     [Fact]
@@ -155,6 +156,53 @@ public class FightTests(ITestOutputHelper output)
         var rig = new Rig(Profile(100, 30));
         for (var i = 0; i < 3; i++) await rig.Fight("Brutal");
         Assert.Equal(20, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Eight_losses_reach_the_floor_and_a_loss_there_is_free()
+    {
+        var rig = new Rig(Profile(100, 100));
+        var expected = new[] { 90, 80, 70, 60, 50, 40, 30, 20 };
+        foreach (var e in expected)
+        {
+            await rig.Fight("Brutal");
+            Assert.Equal(e, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
+        }
+        await rig.Fight("Brutal");
+        Assert.Equal(20, (await rig.Doc())["healthCurrentMax"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(137)]
+    [InlineData(1000)]
+    public void Full_recovery_from_floor_takes_48_minutes(int trueMax)
+    {
+        var time = new FakeTime(new DateTimeOffset(2026, 11, 13, 12, 0, 0, TimeSpan.Zero));
+        var svc = new ProfileService(new InMemoryProfileStore(), new ProfileOptions(), time);
+        var doc = Profile(trueMax, ProfileService.FloorFor(trueMax));
+        doc["healthLastRegenUtcTicks"] = time.GetUtcNow().UtcDateTime.Ticks;
+        time.Now += TimeSpan.FromSeconds(36 * 80 - 36 * 2);   // two intervals short: not yet full
+        var early = (JsonObject)doc.DeepClone();
+        svc.ApplyRegen(early);
+        Assert.True(early["healthCurrentMax"]!.GetValue<int>() < trueMax);
+        time.Now += TimeSpan.FromSeconds(36 * 3);             // 1 interval past 48 min
+        svc.ApplyRegen(doc);
+        Assert.Equal(trueMax, doc["healthCurrentMax"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Regen_advances_clock_by_whole_intervals_only()
+    {
+        var time = new FakeTime(new DateTimeOffset(2026, 11, 13, 12, 0, 0, TimeSpan.Zero));
+        var svc = new ProfileService(new InMemoryProfileStore(), new ProfileOptions(), time);
+        var doc = Profile(1000, 200);
+        var start = time.GetUtcNow().UtcDateTime.Ticks;
+        doc["healthLastRegenUtcTicks"] = start;
+        time.Now += TimeSpan.FromSeconds(80);   // 2 intervals = +20, 8 s left over
+        svc.ApplyRegen(doc);
+        Assert.Equal(220, doc["healthCurrentMax"]!.GetValue<int>());
+        Assert.Equal(start + TimeSpan.FromSeconds(72).Ticks, doc["healthLastRegenUtcTicks"]!.GetValue<long>());
     }
 
     [Fact]

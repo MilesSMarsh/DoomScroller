@@ -69,11 +69,11 @@ public sealed class InMemoryProfileStore : IProfileStore
     }
 }
 
-/// <summary>Regen and size settings. Regen matches ProfileController defaults (10 HP / 30 s).</summary>
-public sealed record ProfileOptions(int RegenPerInterval = 10, double RegenIntervalSeconds = 30, int MaxDocumentBytes = 1_000_000)
+/// <summary>Regen and size settings. GDD: 1% of true max every 36 s.</summary>
+public sealed record ProfileOptions(double RegenPercentPerInterval = 1.0, double RegenIntervalSeconds = 36, int MaxDocumentBytes = 1_000_000)
 {
     public static ProfileOptions From(IConfiguration c) => new(
-        c.GetValue("REGEN_PER_INTERVAL", 10), c.GetValue("REGEN_INTERVAL_SECONDS", 30.0), c.GetValue("PROFILE_MAX_BYTES", 1_000_000));
+        c.GetValue("REGEN_PERCENT_PER_INTERVAL", 1.0), c.GetValue("REGEN_INTERVAL_SECONDS", 36.0), c.GetValue("PROFILE_MAX_BYTES", 1_000_000));
 }
 
 public enum ProfileStatus { Ok, BadRequest, Conflict, Unavailable }
@@ -85,7 +85,7 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
 {
     public const string TrueMax = "healthTrueMax", CurrentMax = "healthCurrentMax", LastRegen = "healthLastRegenUtcTicks";
     const double FloorFraction = 0.2;
-    public const double DefeatPenaltyFraction = 0.25;
+    public const double DefeatPenaltyFraction = 0.10;
 
     public static int FloorFor(int trueMax) => Math.Max(1, (int)Math.Round(trueMax * FloorFraction, MidpointRounding.AwayFromZero));
 
@@ -156,10 +156,14 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
         else
         {
             var ticks = (long)((now - last).TotalSeconds / options.RegenIntervalSeconds);
-            if (ticks > 0)
+            var perInterval = trueMax * options.RegenPercentPerInterval / 100.0;
+            var gain = perInterval > 0 ? (long)Math.Floor(ticks * perInterval + 1e-9) : 0;
+            if (gain > 0)
             {
-                cur = (int)Math.Min(trueMax, cur + ticks * options.RegenPerInterval);
-                last = cur >= trueMax ? now : last + TimeSpan.FromSeconds(ticks * options.RegenIntervalSeconds);
+                // Consume only the intervals that paid for the HP granted; the fractional remainder stays on the clock.
+                var used = Math.Min(ticks, (long)Math.Ceiling(gain / perInterval - 1e-9));
+                cur = (int)Math.Min(trueMax, cur + gain);
+                last = cur >= trueMax ? now : last + TimeSpan.FromSeconds(used * options.RegenIntervalSeconds);
             }
         }
         doc[CurrentMax] = cur;
