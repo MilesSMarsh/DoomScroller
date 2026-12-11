@@ -209,6 +209,11 @@ namespace DoomScroller.Encounters
                 return;
             }
 
+            // Committing: a real fight clears swipe pressure; the no-risk streak grows on
+            // Treasure/Resource (rarer chests) or resets on a fight/Dungeon. Rewards are unaffected.
+            profileController.Pressure.OnCommit(data);
+            profileController.Streak.OnCommit(data.type);
+
             feedController.gameObject.SetActive(false);
 
             if (data.type == EncounterType.Dungeon)

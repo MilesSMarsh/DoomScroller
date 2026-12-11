@@ -69,14 +69,14 @@ namespace DoomScroller.Feed
 
         // Weighted type draw among types that have cards, weight > 0 and are drawable.
         // False when nothing qualifies (caller may DrawAny).
-        public bool TryDraw(bool playerAtFloor, out EncounterData card)
+        public bool TryDraw(bool playerAtFloor, out EncounterData card, SwipePressure pressure = null)
         {
             var total = 0f;
             foreach (var type in _types)
             {
                 if (FeedDrawRules.IsDrawable(type, playerAtFloor))
                 {
-                    total += _weights[type];
+                    total += WeightOf(type, pressure);
                 }
             }
 
@@ -90,13 +90,14 @@ namespace DoomScroller.Feed
             EncounterType? last = null;
             foreach (var type in _types)
             {
-                if (!FeedDrawRules.IsDrawable(type, playerAtFloor) || _weights[type] <= 0f)
+                var weight = WeightOf(type, pressure);
+                if (!FeedDrawRules.IsDrawable(type, playerAtFloor) || weight <= 0f)
                 {
                     continue;
                 }
 
                 last = type;
-                roll -= _weights[type];
+                roll -= weight;
                 if (roll < 0f)
                 {
                     break;
@@ -106,6 +107,9 @@ namespace DoomScroller.Feed
             card = DrawOfType(last.Value);
             return true;
         }
+
+        private float WeightOf(EncounterType type, SwipePressure pressure) =>
+            pressure == null ? _weights[type] : _weights[type] * pressure.WeightMultiplier(type);
 
         // Fallback ignoring weights and floor rules: any card, or null if there are none.
         public EncounterData DrawAny()

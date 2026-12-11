@@ -155,8 +155,9 @@ skimming past them.
   Resource nodes) rarer, and swiping quickly raises the chance of an Ambush. Players who
   engage with the feed find more rewards; players who skim it find fewer rewards and
   more forced fights.
-- **No farming streaks:** no-risk cards pay less when played back to back, and skipping
-  a card in between doesn't reset the streak.
+- **No farming streaks:** each no-risk card played back to back makes Treasure (and
+  Resource) cards appear less often until a real fight resets it; rewards themselves
+  never shrink. Skipping a card in between doesn't reset the streak.
 - **Ambush:** difficulty follows the current region, so being debuffed never makes
   forced fights easier. Ambushes don't appear while a player is at the 20% floor.
 - **Resets and return trips:** playing a combat card at or above the region's base

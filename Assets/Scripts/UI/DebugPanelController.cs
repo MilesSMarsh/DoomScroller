@@ -14,6 +14,7 @@ namespace DoomScroller.UI
         private FeedController _feed;
         private GameObject _panel;
         private Text _result;
+        private Text _pressureLine;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -57,7 +58,7 @@ namespace DoomScroller.UI
             panelRect.anchorMax = new Vector2(0, 0);
             panelRect.pivot = new Vector2(0, 0);
             panelRect.anchoredPosition = new Vector2(24, 130);
-            panelRect.sizeDelta = new Vector2(700, 800);
+            panelRect.sizeDelta = new Vector2(700, 1000);
             _panel.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.07f, 0.95f);
 
             MakeButton(panelRect, "BorderlineButton", "Borderline Odds HP", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
@@ -72,15 +73,43 @@ namespace DoomScroller.UI
             MakeButton(panelRect, "TravelNextButton", "Travel: next region", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(0.5f, 1), new Vector2(0, -504), new Vector2(640, 100), OnTravelNext);
 
+            MakeButton(panelRect, "ResetPressureButton", "Reset pressure", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+                new Vector2(0.5f, 1), new Vector2(0, -624), new Vector2(640, 100), OnResetPressure);
+
+            _pressureLine = MakeLabel(panelRect, "PressureLine", "", 30);
+            var pressureRect = (RectTransform)_pressureLine.transform;
+            pressureRect.anchorMin = new Vector2(0, 1);
+            pressureRect.anchorMax = new Vector2(1, 1);
+            pressureRect.pivot = new Vector2(0.5f, 1);
+            pressureRect.anchoredPosition = new Vector2(0, -744);
+            pressureRect.sizeDelta = new Vector2(-48, 50);
+
             _result = MakeLabel(panelRect, "Result", "", 30);
             var resultRect = (RectTransform)_result.transform;
             resultRect.anchorMin = Vector2.zero;
             resultRect.anchorMax = Vector2.one;
             resultRect.offsetMin = new Vector2(24, 24);
-            resultRect.offsetMax = new Vector2(-24, -624);
+            resultRect.offsetMax = new Vector2(-24, -804);
             _result.alignment = TextAnchor.UpperLeft;
 
             _panel.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (_panel == null || !_panel.activeSelf)
+            {
+                return;
+            }
+
+            var profile = _feed.DebugProfile;
+            _pressureLine.text = $"Pressure {profile.Pressure.Pressure} · quick {profile.Pressure.QuickPressure} · streak {profile.Streak.Count}";
+        }
+
+        private void OnResetPressure()
+        {
+            _feed.DebugProfile.Pressure.Reset();
+            _result.text = "Swipe pressure cleared.";
         }
 
         private void TogglePanel() => _panel.SetActive(!_panel.activeSelf);

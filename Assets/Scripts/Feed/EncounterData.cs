@@ -17,6 +17,11 @@ namespace DoomScroller.Feed
         public string title;
         public EncounterType type;
 
+        [Tooltip("Where this fight sits in its region's range (Enemy/Ambush/Boss). PLACEHOLDER rule: fights at or " +
+                  "above FeedTuning.pressureResetMinTier reset swipe pressure. Base difficulty is undecided, so " +
+                  "changing it is a data edit here or on FeedTuning, never code.")]
+        public DifficultyTier difficultyTier = DifficultyTier.Base;
+
         [Tooltip("The card's full-bleed feed art. Export roughly matching the phone screen's " +
                   "portrait aspect ratio — it's stretched to fill, so a mismatched ratio will " +
                   "distort. Leave empty to fall back to a flat cardColor tile.")]

@@ -37,6 +37,11 @@ namespace DoomScroller.Feed
         private EncounterData _landingCard;
         private FeedCardView _activeCard;
 
+        // Cards the player committed to (entered), so passing them later isn't a "swipe past";
+        // _cardShownAt is when the current card settled on screen (quick-swipe timing).
+        private readonly HashSet<FeedCardView> _committedCards = new();
+        private float _cardShownAt;
+
         private RectTransform _viewport;
         private RectTransform _content;
         private FeedPager _pager;
@@ -70,6 +75,13 @@ namespace DoomScroller.Feed
             profileController.Health.Changed += OnHealthChanged;
             profileController.Bosses.Changed += RefreshAllChances;
             profileController.Bosses.GateOpened += OnGateOpened;
+            _cardShownAt = Time.unscaledTime;
+        }
+
+        // Back from an encounter: time spent inside it isn't time spent looking at this card.
+        private void OnEnable()
+        {
+            _cardShownAt = Time.unscaledTime;
         }
 
         private void OnDestroy()
@@ -151,6 +163,7 @@ namespace DoomScroller.Feed
             }
 
             _liveCards.Clear();
+            _committedCards.Clear();
             _activeCard = null;
             _windowStartIndex = 0;
             _windowEndIndex = 0;
@@ -370,6 +383,7 @@ namespace DoomScroller.Feed
             // current max HP has dropped (see PlayerHealth). A weakened ceiling is
             // already the consequence.
             _activeCard = card;
+            _committedCards.Add(card);
             EncounterSelected?.Invoke(card.Data);
         }
 
@@ -422,6 +436,7 @@ namespace DoomScroller.Feed
             EnsureFilledThrough(Mathf.Max(desiredAbsolute, _currentAbsoluteIndex) + AheadBuffer);
 
             var finalAbsolute = ResolveAmbushBlockedDestination(desiredAbsolute);
+            RegisterSwipesPast(finalAbsolute);
 
             TrimBehind(finalAbsolute);
 
@@ -454,6 +469,36 @@ namespace DoomScroller.Feed
             }
 
             return desiredAbsolute;
+        }
+
+        // Forward swipes only: each card left behind that wasn't committed to adds swipe pressure.
+        // The first card is timed from when it settled; cards flicked over in one go count as quick.
+        private void RegisterSwipesPast(int finalAbsolute)
+        {
+            if (finalAbsolute > _currentAbsoluteIndex)
+            {
+                for (var i = _currentAbsoluteIndex; i < finalAbsolute; i++)
+                {
+                    var local = i - _windowStartIndex;
+                    if (local < 0 || local >= _liveCards.Count)
+                    {
+                        continue;
+                    }
+
+                    var card = _liveCards[local];
+                    if (card.Data.type == EncounterType.Landing || card.IsLocked || _committedCards.Contains(card))
+                    {
+                        continue;
+                    }
+
+                    profileController.Pressure.RegisterSwipePast(i == _currentAbsoluteIndex ? Time.unscaledTime - _cardShownAt : 0f);
+                }
+            }
+
+            if (finalAbsolute != _currentAbsoluteIndex)
+            {
+                _cardShownAt = Time.unscaledTime;
+            }
         }
 
         private bool IsUnresolvedAmbush(int absoluteIndex)
@@ -552,7 +597,7 @@ namespace DoomScroller.Feed
 
         private EncounterData DrawRegular()
         {
-            if (_drawer.TryDraw(profileController.Health.IsAtFloor, out var card))
+            if (_drawer.TryDraw(profileController.Health.IsAtFloor, out var card, profileController.Pressure))
             {
                 return card;
             }
@@ -572,6 +617,7 @@ namespace DoomScroller.Feed
                 // Unparent immediately (rather than relying on deferred Destroy) so the
                 // layout group's next reflow no longer counts this card.
                 oldest.transform.SetParent(null);
+                _committedCards.Remove(oldest);
                 Destroy(oldest.gameObject);
                 _windowStartIndex++;
 

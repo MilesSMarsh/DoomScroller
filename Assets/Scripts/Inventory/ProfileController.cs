@@ -52,6 +52,8 @@ namespace DoomScroller.Inventory
         private RegionProgress _regions;
         private BossProgress _bosses;
         private Feed.BossGatePlacer _placer;
+        private Feed.SwipePressure _pressure;
+        private NoRiskStreak _streak;
         private ProfileView _profileView;
         private EquipSlotDetailView _equipSlotDetailView;
 
@@ -64,6 +66,8 @@ namespace DoomScroller.Inventory
         public RegionProgress Regions => _regions;
         public BossProgress Bosses => _bosses;
         public Feed.BossGatePlacer Placer => _placer;
+        public Feed.SwipePressure Pressure => _pressure;
+        public NoRiskStreak Streak => _streak;
 
         private ProfileSync _sync;
         private bool _applying;
@@ -165,6 +169,8 @@ namespace DoomScroller.Inventory
             _settings.Changed += Save;
             _regions.Changed += Save;
             _bosses.Changed += Save;
+            _pressure.Changed += Save;
+            _streak.Changed += Save;
             DailyMissionTracker.Board.Changed += Save;
         }
 
@@ -247,6 +253,9 @@ namespace DoomScroller.Inventory
             _regions = new RegionProgress(Feed.RegionCatalog.LoadFromResources());
             _bosses = new BossProgress(() => _health.UtcNow);
             _placer = new Feed.BossGatePlacer(new System.Random(), _regions.Catalog, _bosses.IsGateOpen);
+            var feedTuning = Feed.FeedTuning.Load();
+            _streak = new NoRiskStreak();
+            _pressure = new Feed.SwipePressure(feedTuning, _streak);
         }
 
         private void StartFresh()
@@ -282,6 +291,8 @@ namespace DoomScroller.Inventory
             _bosses.LoadFrom(json, save);
             _regions.UnlockOpenGateTargets(_bosses.IsGateOpen); // old offline saves with an open gate
             _placer.LoadState(save);
+            _pressure.LoadState(save.swipePressure, save.quickSwipePressure);
+            _streak.LoadState(save.noRiskStreak);
             DailyMissionTracker.Board.LoadState(save.dailyMissions);
         }
 
@@ -348,6 +359,9 @@ namespace DoomScroller.Inventory
             _regions.CaptureInto(data);
             _bosses.CaptureInto(data);
             _placer.CaptureInto(data);
+            data.swipePressure = _pressure.Pressure;
+            data.quickSwipePressure = _pressure.QuickPressure;
+            data.noRiskStreak = _streak.Count;
             data.autoConsumeRevivePotions = _settings.AutoConsumeRevivePotions;
             data.dailyMissions = DailyMissionTracker.Board.CaptureState();
             return JsonUtility.ToJson(data);

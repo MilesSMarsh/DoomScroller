@@ -270,5 +270,10 @@ namespace DoomScroller.Progression
         public List<string> openGateIds = new();
         public List<RegionCardCounter> regionCardCounters = new();
         public int feedCardsDrawn;
+
+        // Swipe pressure and no-risk streak (054), additive: older saves load at 0.
+        public int swipePressure;
+        public int quickSwipePressure;
+        public int noRiskStreak;
     }
 }
