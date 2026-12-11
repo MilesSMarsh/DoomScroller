@@ -89,7 +89,7 @@ namespace DoomScroller.Tests.EditMode
         }
 
         private BossGatePlacer Placer(World w, int seed = 1) =>
-            new BossGatePlacer(new System.Random(seed), w.Catalog, w.Bosses.IsGateOpen, w.Regions.IsUnlocked);
+            new BossGatePlacer(new System.Random(seed), w.Catalog, w.Bosses.IsGateOpen);
 
         private static List<EncounterData> Draw(BossGatePlacer p, World w, int count, Func<EncounterData, bool> live = null)
         {
@@ -185,20 +185,17 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Gate_IsTheNextCardAfterItOpens_ThenReappearsUntilTargetUnlocked()
+        public void Gate_IsTheNextCardAfterItOpens_ThenNeverRedrawn()
         {
             var w = MakeWorld(chance: 0f);
             var p = Placer(w);
             Draw(p, w, 3);
+            w.Regions.Unlock("forest");
             w.Bosses.ApplyFightResponse("boss", 1000, 1, true, "gate");
             p.QueueGate("valley");
 
-            Assert.AreEqual(w.Gate, p.Next(w.Valley, _ => false, () => w.Normal));
-            var later = Draw(p, w, 21);
-            Assert.AreEqual(w.Gate, later[20], "guaranteed again after 20 cards");
-
-            w.Regions.ApplyServerRegions("forest", new[] { "valley", "forest" });
-            Assert.IsFalse(Draw(p, w, 60).Contains(w.Gate), "never once the target is unlocked");
+            Assert.AreEqual(w.Gate, p.Next(w.Valley, _ => false, () => w.Normal), "shown even though the target is unlocked");
+            Assert.IsFalse(Draw(p, w, 80).Contains(w.Gate), "once only");
         }
 
         [Test]
@@ -297,13 +294,13 @@ namespace DoomScroller.Tests.EditMode
                 null, 1000, 1000, 1000, 3, true);
             var health = new PlayerHealth(100, 1f, 36f);
 
-            Assert.IsTrue(service.ApplyCommitted(attempt, response, health, null, w.Bosses, w.Catalog));
+            Assert.IsTrue(service.ApplyCommitted(attempt, response, health, null, w.Bosses, w.Regions));
             Assert.AreEqual(3, w.Bosses.TimesDefeated("boss"));
             Assert.IsTrue(w.Bosses.IsGateOpen("gate"));
 
             var damaged = new FightResponse(200, false, "f1", "boss", 1, false, 8, new FightResult { outcome = FightOutcome.Win },
                 null, 1000, 1, 1000, 9, false);
-            Assert.IsFalse(service.ApplyCommitted(attempt, damaged, health, null, w.Bosses, w.Catalog));
+            Assert.IsFalse(service.ApplyCommitted(attempt, damaged, health, null, w.Bosses, w.Regions));
             Assert.AreEqual(3, w.Bosses.TimesDefeated("boss"));
             Assert.AreEqual(1, revisions);
         }
@@ -316,31 +313,82 @@ namespace DoomScroller.Tests.EditMode
             var attempt = service.Begin("boss", 100, 1000, 0, 0);
             var response = new FightResponse(200, false, "f2", "boss", 1, false, 7, new FightResult { outcome = FightOutcome.Loss },
                 null, 1000, 640, 1000, 0, false);
-            service.ApplyCommitted(attempt, response, new PlayerHealth(100, 1f, 36f), null, w.Bosses, w.Catalog);
+            service.ApplyCommitted(attempt, response, new PlayerHealth(100, 1f, 36f), null, w.Bosses, w.Regions);
             Assert.AreEqual(640, w.Bosses.CurrentHp(w.Boss));
         }
 
         // ---- gate entry ----
 
         [Test]
-        public void Gate_UnlocksOnlyFromTheServerAnswer()
+        public void Gate_TravelsOnlyWhenTargetUnlocked_NoServerCall()
         {
             var w = MakeWorld();
             w.Bosses.ApplyFightResponse("boss", 1000, 1, true, "gate");
-            var client = new Client { Gate = new GateResponse(400, "Gate is not open yet.") };
+            var client = new Client();
             var service = new RegionGateService(client, w.Regions, w.Bosses);
 
-            var failed = service.EnterAsync(w.Gate).Result;
-            Assert.AreEqual(GateEntryStatus.Error, failed.Status);
-            Assert.AreEqual("Gate is not open yet.", failed.Message);
-            Assert.IsFalse(w.Regions.IsUnlocked("forest"));
+            Assert.AreEqual(GateEntryStatus.NotOpen, service.EnterAsync(w.Gate).Result.Status);
             Assert.AreEqual("valley", w.Regions.Current);
 
-            client.Gate = new GateResponse(200, null, "forest", new[] { "valley", "forest" }, 9);
-            var ok = service.EnterAsync(w.Gate).Result;
-            Assert.AreEqual(GateEntryStatus.Entered, ok.Status);
-            Assert.IsTrue(w.Regions.IsUnlocked("forest"));
+            w.Regions.Unlock("forest");
+            Assert.AreEqual(GateEntryStatus.Entered, service.EnterAsync(w.Gate).Result.Status);
             Assert.AreEqual("forest", w.Regions.Current);
+            Assert.AreEqual(0, client.GateCalls);
+        }
+
+        [Test]
+        public void BossWin_Online_ResponseUnlocksWithoutTravel()
+        {
+            var w = MakeWorld();
+            var service = new ServerFightService(new Client(), () => false, _ => { }, () => "f3");
+            var attempt = service.Begin("boss", 100, 1000, 0, 0);
+            var response = new FightResponse(200, false, "f3", "boss", 1, false, 7, new FightResult { outcome = FightOutcome.Win },
+                null, 1000, 1000, 1000, 1, true, new[] { "valley", "forest" });
+            service.ApplyCommitted(attempt, response, new PlayerHealth(100, 1f, 36f), null, w.Bosses, w.Regions);
+            Assert.IsTrue(w.Regions.IsUnlocked("forest"));
+            Assert.AreEqual("valley", w.Regions.Current);
+            Assert.IsTrue(w.Bosses.IsGateOpen("gate"));
+        }
+
+        [Test]
+        public void RecoveredPendingBossWin_AppliesUnlockedList()
+        {
+            var w = MakeWorld();
+            var response = new FightResponse(200, true, "f4", "boss", 1, false, 7, new FightResult { outcome = FightOutcome.Win },
+                null, 1000, 1000, 1000, 1, true, new[] { "valley", "forest" });
+            ServerFightService.ApplyUnlockedRegions(response, w.Regions);
+            Assert.IsTrue(w.Regions.IsUnlocked("forest"));
+            Assert.AreEqual("valley", w.Regions.Current);
+        }
+
+        [Test]
+        public void OfflineWin_UnlocksGateTarget_ForestBossUnlocksNothing()
+        {
+            var w = MakeWorld();
+            w.Bosses.RecordLocal(w.Boss, "gate", true, 0);
+            Assert.IsTrue(w.Regions.UnlockGateTarget(w.Gate));
+            Assert.IsTrue(w.Regions.IsUnlocked("forest"));
+            Assert.AreEqual("valley", w.Regions.Current);
+
+            // Forest has no gate: nothing to unlock.
+            var other = MakeWorld();
+            Assert.IsFalse(other.Regions.UnlockGateTarget(other.Forest.gate));
+            Assert.IsFalse(other.Regions.IsUnlocked("forest"));
+        }
+
+        [Test]
+        public void OldOfflineSave_WithOpenGate_GetsTargetUnlockedOnLoad()
+        {
+            var w = MakeWorld();
+            w.Bosses.RecordLocal(w.Boss, "gate", true, 0);
+            Assert.IsFalse(w.Regions.IsUnlocked("forest"));
+            Assert.IsTrue(w.Regions.UnlockOpenGateTargets(w.Bosses.IsGateOpen));
+            Assert.IsTrue(w.Regions.IsUnlocked("forest"));
+            Assert.IsFalse(w.Regions.UnlockOpenGateTargets(w.Bosses.IsGateOpen), "idempotent");
+
+            var closed = MakeWorld(forestExists: false);
+            closed.Bosses.RecordLocal(closed.Boss, "gate", true, 0);
+            Assert.IsFalse(closed.Regions.UnlockOpenGateTargets(closed.Bosses.IsGateOpen));
         }
 
         [Test]
@@ -355,18 +403,6 @@ namespace DoomScroller.Tests.EditMode
             var shut = MakeWorld();
             Assert.AreEqual(GateEntryStatus.NotOpen,
                 new RegionGateService(client, shut.Regions, shut.Bosses).EnterAsync(shut.Gate).Result.Status);
-            Assert.AreEqual(0, client.GateCalls);
-        }
-
-        [Test]
-        public void Gate_Offline_UnlocksAndTravelsLocally()
-        {
-            var w = MakeWorld();
-            w.Bosses.RecordLocal(w.Boss, "gate", true, 0);
-            var client = new Client { IsOffline = true };
-            var result = new RegionGateService(client, w.Regions, w.Bosses).EnterAsync(w.Gate).Result;
-            Assert.AreEqual(GateEntryStatus.Entered, result.Status);
-            Assert.AreEqual("forest", w.Regions.Current);
             Assert.AreEqual(0, client.GateCalls);
         }
 

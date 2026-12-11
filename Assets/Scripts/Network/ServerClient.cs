@@ -108,6 +108,7 @@ namespace DoomScroller.Network
             public bool hasPending; public string fightId; public string encounterId; public int seed;
             public bool reviveFired; public int revision; public FightResult result; public string error;
             public int bossHpBefore; public int bossHpAfter; public int bossMaxHp; public int timesDefeated; public bool gateOpened;
+            public string[] unlockedRegionIds;
         }
 
         public async Task<FightResponse> CommitFightAsync(string fightId, string encounterId, bool reviveArmed)
@@ -154,7 +155,7 @@ namespace DoomScroller.Network
             if (env == null) return new FightResponse(res.Ok ? 0 : res.Status, false, null, null, 0, false, 0, null, null);
             return new FightResponse(res.Status, env.hasPending, env.fightId, env.encounterId, env.seed, env.reviveFired,
                 env.revision, env.hasPending ? env.result : null, env.error,
-                env.bossHpBefore, env.bossHpAfter, env.bossMaxHp, env.timesDefeated, env.gateOpened);
+                env.bossHpBefore, env.bossHpAfter, env.bossMaxHp, env.timesDefeated, env.gateOpened, env.unlockedRegionIds);
         }
 
         public static ServerClient CreateDefault()

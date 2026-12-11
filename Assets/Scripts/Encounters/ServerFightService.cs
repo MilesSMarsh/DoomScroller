@@ -115,7 +115,7 @@ namespace DoomScroller.Encounters
         // "already lower / already spent" checks keep this safe if a reload of the server
         // profile (409, retry after reconnect) got there first. True when anything was applied.
         public bool ApplyCommitted(ServerFightAttempt attempt, FightResponse response, PlayerHealth health, PlayerLoadout loadout,
-            BossProgress bosses = null, RegionCatalog regions = null)
+            BossProgress bosses = null, RegionProgress regions = null)
         {
             if (!_applied.Add(attempt.FightId))
             {
@@ -149,10 +149,21 @@ namespace DoomScroller.Encounters
 
         // The boss fields of a response go to the local boss state (the server's numbers
         // overwrite any local estimate).
-        public static void ApplyBoss(string bossId, FightResponse response, BossProgress bosses, RegionCatalog regions)
+        public static void ApplyBoss(string bossId, FightResponse response, BossProgress bosses, RegionProgress regions)
         {
-            var gateId = regions?.FindByBoss(bossId)?.gate?.Id;
+            var gateId = regions?.Catalog.FindByBoss(bossId)?.gate?.Id;
+            // Unlock first so the gate card (queued by GateOpened) already finds its target open.
+            ApplyUnlockedRegions(response, regions);
             bosses.ApplyFightResponse(bossId, response.BossHpAfter, response.TimesDefeated, response.GateOpened, gateId);
+        }
+
+        // A boss win's unlocked list (073): the player stays in the current region.
+        public static void ApplyUnlockedRegions(FightResponse response, RegionProgress regions)
+        {
+            if (regions != null && response.UnlockedRegionIds != null && response.UnlockedRegionIds.Length > 0)
+            {
+                regions.ApplyServerRegions(regions.Current, response.UnlockedRegionIds);
+            }
         }
 
         // A pending fight was already applied to the profile that just loaded; only the

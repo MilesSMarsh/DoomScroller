@@ -7,8 +7,9 @@ namespace DoomScroller.Feed
     // Decides when a region's boss and Region Gate cards take the place of a normal draw (060).
     // Each region counts the cards drawn since its boss / gate last appeared; every card has
     // bossChancePerCard of being the boss, and the boss is guaranteed once the count reaches
-    // bossGuaranteeAfterCards. The gate follows the same rule once opened (its own counter),
-    // and is also queued straight in after a boss win. Plain C#, injected Random.
+    // bossGuaranteeAfterCards. The region gate is queued straight in after a boss win and shown
+    // once (the win unlocks the target region; the Crossroads handles later travel). Plain C#,
+    // injected Random.
     public class BossGatePlacer
     {
         // The boss is never offered within this many cards of a new game.
@@ -17,20 +18,17 @@ namespace DoomScroller.Feed
         private readonly Random _rng;
         private readonly RegionCatalog _catalog;
         private readonly Func<string, bool> _isGateOpen;
-        private readonly Func<string, bool> _isRegionUnlocked;
         private readonly Dictionary<string, int> _bossCards = new();
         private readonly Dictionary<string, int> _gateCards = new();
         private readonly HashSet<string> _pendingGate = new();
 
         public int CardsDrawn { get; private set; }
 
-        public BossGatePlacer(Random rng, RegionCatalog catalog, Func<string, bool> isGateOpen,
-            Func<string, bool> isRegionUnlocked)
+        public BossGatePlacer(Random rng, RegionCatalog catalog, Func<string, bool> isGateOpen)
         {
             _rng = rng ?? new Random();
             _catalog = catalog;
             _isGateOpen = isGateOpen;
-            _isRegionUnlocked = isRegionUnlocked;
         }
 
         public int BossCardCount(string regionId) => _bossCards.TryGetValue(regionId ?? "", out var n) ? n : 0;
@@ -57,7 +55,7 @@ namespace DoomScroller.Feed
             }
 
             var id = region.regionId;
-            var special = TryGate(region, isLive) ?? TryBoss(region, isLive);
+            var special = TryGate(region) ?? TryBoss(region, isLive);
             CardsDrawn++;
             if (special != null)
             {
@@ -80,7 +78,9 @@ namespace DoomScroller.Feed
             return drawNormal();
         }
 
-        private EncounterData TryGate(RegionDefinition region, Func<EncounterData, bool> isLive)
+        // The gate is drawn once: the card right after the boss win queues it (QueueGate). The
+        // boss win already unlocked the target, so later travel goes through the Crossroads.
+        private EncounterData TryGate(RegionDefinition region)
         {
             var gate = region.gate;
             if (gate == null || !_isGateOpen(gate.Id))
@@ -88,25 +88,7 @@ namespace DoomScroller.Feed
                 return null;
             }
 
-            var target = gate.targetRegionId;
-            if (_isRegionUnlocked(target))
-            {
-                _pendingGate.Remove(region.regionId);
-                return null;
-            }
-
-            if (_pendingGate.Remove(region.regionId))
-            {
-                return gate;
-            }
-
-            // A gate whose target has no region asset is closed: shown once on opening only.
-            if (!_catalog.Contains(target) || isLive(gate))
-            {
-                return null;
-            }
-
-            return Due(GateCardCount(region.regionId), region.gateGuaranteeAfterCards, region.bossChancePerCard) ? gate : null;
+            return _pendingGate.Remove(region.regionId) ? gate : null;
         }
 
         private EncounterData TryBoss(RegionDefinition region, Func<EncounterData, bool> isLive)

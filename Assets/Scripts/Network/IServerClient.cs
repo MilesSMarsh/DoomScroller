@@ -78,14 +78,16 @@ namespace DoomScroller.Network
         public readonly int BossMaxHp;
         public readonly int TimesDefeated;
         public readonly bool GateOpened;
+        // The unlocked region ids after a boss win (null/empty = unchanged).
+        public readonly string[] UnlockedRegionIds;
         public FightResponse(long status, bool hasPending, string fightId, string encounterId, int seed, bool reviveFired,
             int revision, FightResult result, string error, int bossHpBefore = 0, int bossHpAfter = 0, int bossMaxHp = 0,
-            int timesDefeated = 0, bool gateOpened = false)
+            int timesDefeated = 0, bool gateOpened = false, string[] unlockedRegionIds = null)
         {
             Status = status; HasPending = hasPending; FightId = fightId; EncounterId = encounterId; Seed = seed;
             ReviveFired = reviveFired; Revision = revision; Result = result; Error = error;
             BossHpBefore = bossHpBefore; BossHpAfter = bossHpAfter; BossMaxHp = bossMaxHp;
-            TimesDefeated = timesDefeated; GateOpened = gateOpened;
+            TimesDefeated = timesDefeated; GateOpened = gateOpened; UnlockedRegionIds = unlockedRegionIds;
         }
         public bool HasBoss => BossMaxHp > 0;
         public bool Ok => Status >= 200 && Status < 300;

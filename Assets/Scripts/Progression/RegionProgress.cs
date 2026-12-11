@@ -67,6 +67,25 @@ namespace DoomScroller.Progression
             Changed?.Invoke();
         }
 
+        // A boss win unlocks its gate's target region (no travel). False when the gate is
+        // null, the target has no region asset or it is already unlocked.
+        public bool UnlockGateTarget(EncounterData gate) => gate != null && Unlock(gate.targetRegionId);
+
+        // Old offline saves: every open gate gets its target unlocked. True if any changed.
+        public bool UnlockOpenGateTargets(Func<string, bool> isGateOpen)
+        {
+            var any = false;
+            foreach (var region in _catalog.Regions)
+            {
+                if (region.gate != null && isGateOpen(region.gate.Id))
+                {
+                    any |= UnlockGateTarget(region.gate);
+                }
+            }
+
+            return any;
+        }
+
         public void UnlockAll()
         {
             var changed = false;

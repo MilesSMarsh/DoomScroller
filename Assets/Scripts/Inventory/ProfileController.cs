@@ -246,7 +246,7 @@ namespace DoomScroller.Inventory
             _wallet = new PlayerWallet(startingGold);
             _regions = new RegionProgress(Feed.RegionCatalog.LoadFromResources());
             _bosses = new BossProgress(() => _health.UtcNow);
-            _placer = new Feed.BossGatePlacer(new System.Random(), _regions.Catalog, _bosses.IsGateOpen, _regions.IsUnlocked);
+            _placer = new Feed.BossGatePlacer(new System.Random(), _regions.Catalog, _bosses.IsGateOpen);
         }
 
         private void StartFresh()
@@ -280,6 +280,7 @@ namespace DoomScroller.Inventory
             _wallet.LoadState(save.gold);
             _regions.LoadState(save.currentRegionId, save.unlockedRegionIds);
             _bosses.LoadFrom(json, save);
+            _regions.UnlockOpenGateTargets(_bosses.IsGateOpen); // old offline saves with an open gate
             _placer.LoadState(save);
             DailyMissionTracker.Board.LoadState(save.dailyMissions);
         }

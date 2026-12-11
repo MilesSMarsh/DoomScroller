@@ -351,7 +351,12 @@ namespace DoomScroller.Encounters
             }
 
             var gateId = _profile.Regions.Catalog.FindByBoss(_data.Id)?.gate?.Id;
-            _profile.Bosses.RecordLocal(_data, gateId, fight.Result.outcome == FightOutcome.Win, fight.Result.finalEnemyHp);
+            var won = fight.Result.outcome == FightOutcome.Win;
+            _profile.Bosses.RecordLocal(_data, gateId, won, fight.Result.finalEnemyHp);
+            if (won)
+            {
+                _profile.Regions.UnlockGateTarget(_profile.Regions.Catalog.FindByBoss(_data.Id)?.gate);
+            }
         }
 
         private static IEnumerator WaitFor(Task task)
@@ -374,6 +379,7 @@ namespace DoomScroller.Encounters
             {
                 response = pending.Value;
                 _fights.MarkAlreadyApplied(attempt.FightId);
+                ServerFightService.ApplyUnlockedRegions(response, _profile?.Regions);
                 if (response.HasBoss && response.GateOpened && _profile != null)
                 {
                     // Recovered boss fight that opened the gate: queue the gate card again.
@@ -431,7 +437,7 @@ namespace DoomScroller.Encounters
                     }
                 }
 
-                _fights.ApplyCommitted(attempt, response, _health, loadout, _profile?.Bosses, _profile?.Regions.Catalog);
+                _fights.ApplyCommitted(attempt, response, _health, loadout, _profile?.Bosses, _profile?.Regions);
             }
 
             yield return StartCoroutine(_playback.Play(response.Result, attempt.StartHp, attempt.EnemyMaxHp, attempt.ReviveHp,

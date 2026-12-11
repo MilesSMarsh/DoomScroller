@@ -17,9 +17,8 @@ namespace DoomScroller.Encounters
         public GateEntryResult(GateEntryStatus status, string message = null) { Status = status; Message = message; }
     }
 
-    // Entering a Region Gate card (060). Online, the server validates the gate and answers with
-    // the unlocked list; only that answer unlocks and teleports. The offline build applies the
-    // same rule locally. A gate whose target has no region asset is closed: no action.
+    // Entering a Region Gate card (060, 074). A boss win unlocks the target, so Enter just
+    // travels (no server call); a locked target is NotOpen. A gate whose target has no region asset is closed: no action.
     public sealed class RegionGateService
     {
         private readonly IServerClient _client;
@@ -38,46 +37,25 @@ namespace DoomScroller.Encounters
         public static bool IsClosed(EncounterData gate, RegionCatalog catalog) =>
             gate == null || !catalog.Contains(gate.targetRegionId);
 
-        public async Task<GateEntryResult> EnterAsync(EncounterData gate)
+        public Task<GateEntryResult> EnterAsync(EncounterData gate)
         {
             if (IsClosed(gate, _regions.Catalog))
             {
-                return new GateEntryResult(GateEntryStatus.Closed, "Not open yet.");
+                return Task.FromResult(new GateEntryResult(GateEntryStatus.Closed, "Not open yet."));
             }
 
             if (!_bosses.IsGateOpen(gate.Id))
             {
-                return new GateEntryResult(GateEntryStatus.NotOpen, "Defeat the boss to open this gate.");
+                return Task.FromResult(new GateEntryResult(GateEntryStatus.NotOpen, "Defeat the boss to open this gate."));
             }
 
-            if (_client.IsOffline)
+            // The boss win already unlocked the target (074): travelling needs no server call.
+            if (_regions.TravelTo(gate.targetRegionId))
             {
-                var unlocked = _regions.Unlocked.ToList();
-                unlocked.Add(gate.targetRegionId);
-                _regions.ApplyServerRegions(gate.targetRegionId, unlocked);
-                return new GateEntryResult(GateEntryStatus.Entered);
+                return Task.FromResult(new GateEntryResult(GateEntryStatus.Entered));
             }
 
-            GateResponse response;
-            try
-            {
-                response = await _client.EnterGateAsync(gate.Id);
-            }
-            catch (Exception e)
-            {
-                return new GateEntryResult(GateEntryStatus.Error, "Could not reach the server: " + e.Message);
-            }
-
-            if (!response.Ok)
-            {
-                var message = !string.IsNullOrEmpty(response.Error) ? response.Error
-                    : response.Status == 0 ? "Could not reach the server." : "The gate would not open.";
-                return new GateEntryResult(GateEntryStatus.Error, message);
-            }
-
-            _takeRevision?.Invoke(response.Revision);
-            _regions.ApplyServerRegions(response.CurrentRegionId, response.UnlockedRegionIds);
-            return new GateEntryResult(GateEntryStatus.Entered);
+            return Task.FromResult(new GateEntryResult(GateEntryStatus.NotOpen, "Defeat the boss to open this gate."));
         }
     }
 }

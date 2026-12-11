@@ -123,6 +123,7 @@ namespace DoomScroller.UI
                 if (defeat)
                 {
                     var gateId = profile.Regions.Catalog.FindByBoss(boss.Id)?.gate?.Id;
+                    profile.Regions.UnlockGateTarget(profile.Regions.Catalog.FindByBoss(boss.Id)?.gate);
                     profile.Bosses.RecordLocal(boss, gateId, true, 0);
                 }
                 else
