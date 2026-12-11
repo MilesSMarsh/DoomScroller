@@ -7,7 +7,7 @@ using NpgsqlTypes;
 
 namespace DoomScroller.Server;
 
-public sealed record StoredFight(Guid FightId, string EncounterId, long Seed, string Outcome, bool ReviveFired, string ResultJson, bool Acknowledged);
+public sealed record StoredFight(Guid FightId, string EncounterId, long Seed, string Outcome, bool ReviveFired, string ResultJson, bool Acknowledged, string? ExtraJson = null);
 
 public enum CommitStatus { Committed, Duplicate, Conflict }
 
@@ -23,10 +23,10 @@ public interface IFightStore
 
 public sealed class NpgsqlFightStore(NpgsqlDataSource db) : IFightStore
 {
-    const string Columns = "fight_id, encounter_id, seed, outcome, revive_fired, result::text, acknowledged";
+    const string Columns = "fight_id, encounter_id, seed, outcome, revive_fired, result::text, acknowledged, extra::text";
 
     static StoredFight Read(NpgsqlDataReader r) =>
-        new(r.GetGuid(0), r.GetString(1), r.GetInt64(2), r.GetString(3), r.GetBoolean(4), r.GetString(5), r.GetBoolean(6));
+        new(r.GetGuid(0), r.GetString(1), r.GetInt64(2), r.GetString(3), r.GetBoolean(4), r.GetString(5), r.GetBoolean(6), r.IsDBNull(7) ? null : r.GetString(7));
 
     public async Task<StoredFight?> GetAsync(Guid playerId, Guid fightId, CancellationToken ct)
     {
@@ -59,8 +59,8 @@ public sealed class NpgsqlFightStore(NpgsqlDataSource db) : IFightStore
         await using var tx = await conn.BeginTransactionAsync(ct);
 
         await using (var ins = new NpgsqlCommand(
-            "INSERT INTO fight_records (player_id, fight_id, encounter_id, seed, outcome, revive_fired, result) " +
-            "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING", conn, tx))
+            "INSERT INTO fight_records (player_id, fight_id, encounter_id, seed, outcome, revive_fired, result, extra) " +
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING", conn, tx))
         {
             ins.Parameters.AddWithValue(playerId);
             ins.Parameters.AddWithValue(f.FightId);
@@ -69,6 +69,7 @@ public sealed class NpgsqlFightStore(NpgsqlDataSource db) : IFightStore
             ins.Parameters.AddWithValue(f.Outcome);
             ins.Parameters.AddWithValue(f.ReviveFired);
             ins.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = f.ResultJson });
+            ins.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = (object?)f.ExtraJson ?? DBNull.Value });
             if (await ins.ExecuteNonQueryAsync(ct) != 1) { await tx.RollbackAsync(ct); return (CommitStatus.Duplicate, 0); }
         }
 
@@ -127,9 +128,11 @@ public enum FightStatus { Ok, BadRequest, NotFound, Conflict }
 public sealed record FightOutcomeDto(FightStatus Status, StoredFight? Fight = null, int Revision = 0, string? Error = null);
 
 /// <summary>Resolves feed fights on the server. Stateless: everything comes from the store and the cached encounter data.</summary>
-public sealed class FightService(IProfileStore profiles, IFightStore fights, EncounterCatalog encounters, ISeedSource seeds, ProfileService profileService)
+public sealed class FightService(IProfileStore profiles, IFightStore fights, EncounterCatalog encounters, ISeedSource seeds, ProfileService profileService, RegionCatalog? regions = null, TimeProvider? time = null)
 {
     static readonly JsonSerializerOptions ResultJson = new() { IncludeFields = true };
+    readonly RegionCatalog regionCatalog = regions ?? RegionCatalog.Empty;
+    readonly TimeProvider clock = time ?? TimeProvider.System;
     const int ReviveStep = 10, ReviveMax = 100, ReviveEffectIndex = 1;
 
     public async Task<FightOutcomeDto> ResolveAsync(Guid playerId, string? fightIdText, string? encounterId, bool reviveArmed, CancellationToken ct)
@@ -151,18 +154,31 @@ public sealed class FightService(IProfileStore profiles, IFightStore fights, Enc
             if (row is null) return new(FightStatus.BadRequest, Error: "No profile; upload one first.");
             var doc = (JsonObject)JsonNode.Parse(row.Document)!;
             profileService.ApplyRegen(doc); // server clock; fight starts at the regenerated current max
+            RegionState.Normalize(doc, regionCatalog);
+            var homes = regionCatalog.Containing(enc.Id).ToList();
+            if (homes.Count > 0 && !homes.Any(r => RegionState.IsUnlocked(doc, r.Id)))
+                return new(FightStatus.BadRequest, Error: "That encounter is in a region you have not unlocked.");
+            var now = clock.GetUtcNow().UtcDateTime;
+            var bossHp = enc.IsBoss ? RegionState.ApplyRegen(doc, enc, now) : 0;
 
             var startHp = ProfileService.ReadInt(doc, ProfileService.CurrentMax);
             var revive = reviveArmed ? FindRevive(doc) : null;
             var seed = seeds.Next();
-            var input = BuildInput(doc, enc, startHp, seed, revive?.Percent);
+            var input = BuildInput(doc, enc, startHp, seed, revive?.Percent, enc.IsBoss ? bossHp : 0);
             var result = CombatSimulator.Resolve(input);
 
             if (result.outcome == FightOutcome.Loss) ApplyDefeatPenalty(doc);
             if (result.reviveFired && revive is not null) ConsumeRevive(doc, revive.PoolIndex);
 
+            string? extra = null;
+            if (enc.IsBoss)
+            {
+                var b = RegionState.RecordFight(doc, enc, regionCatalog, bossHp, result.outcome == FightOutcome.Win, result.finalEnemyHp, now);
+                extra = JsonSerializer.Serialize(new { bossHpBefore = b.HpBefore, bossHpAfter = b.HpAfter, bossMaxHp = b.MaxHp, timesDefeated = b.TimesDefeated, gateOpened = b.GateOpened });
+            }
+
             var fight = new StoredFight(fightId, enc.Id, seed, result.outcome.ToString(), result.reviveFired,
-                JsonSerializer.Serialize(result, ResultJson), false);
+                JsonSerializer.Serialize(result, ResultJson), false, extra);
             var (status, rev) = await fights.CommitAsync(playerId, fight, doc.ToJsonString(), row.Revision, ct);
             switch (status)
             {
@@ -188,7 +204,7 @@ public sealed class FightService(IProfileStore profiles, IFightStore fights, Enc
 
     // ---- Input building from the stored profile (SaveData JSON) ----
 
-    public static FightInput BuildInput(JsonObject doc, EncounterDef enc, int startHp, int seed, int? revivePercent)
+    public static FightInput BuildInput(JsonObject doc, EncounterDef enc, int startHp, int seed, int? revivePercent, int enemyStartHp = 0)
     {
         var pool = doc["itemPool"] as JsonArray ?? new JsonArray();
         var items = new List<LoadoutItem>();
@@ -204,7 +220,7 @@ public sealed class FightService(IProfileStore profiles, IFightStore fights, Enc
             player = LoadoutMapper.BuildPlayer(items, attrs ?? new int[0], startHp),
             enemy = new EnemySideInput
             {
-                maxHp = enc.Health, attackDamage = enc.AttackDamage, attackSpeed = enc.AttackSpeed,
+                maxHp = enc.Health, startHp = enemyStartHp, attackDamage = enc.AttackDamage, attackSpeed = enc.AttackSpeed,
                 canAttack = true, damageMultipliers = enc.Multipliers
             },
             seed = seed,

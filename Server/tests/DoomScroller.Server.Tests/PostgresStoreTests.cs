@@ -74,7 +74,7 @@ public sealed class PostgresStoreTests : IAsyncLifetime
     {
         await Migrator.RunAsync(db, NullLogger.Instance, CancellationToken.None);
         await using var c = db.CreateCommand("SELECT count(*) FROM migrations_applied");
-        Assert.Equal(4L, (long)(await c.ExecuteScalarAsync())!);
+        Assert.Equal(5L, (long)(await c.ExecuteScalarAsync())!);
     }
 
     [PgFact]
@@ -217,6 +217,20 @@ public sealed class PostgresStoreTests : IAsyncLifetime
         var got = (await profiles.GetAsync(p, default))!;
         Assert.Equal(2, got.Revision);
         Assert.Equal(2, (int)JsonNode.Parse(got.Document)!["gold"]!);
+    }
+
+    [PgFact]
+    public async Task Commit_StoresBossExtraJson()
+    {
+        Init();
+        var p = await NewPlayer();
+        await profiles.CreateAsync(p, "{\"gold\":1}", default);
+        var f = Fight(Guid.NewGuid()) with { ExtraJson = "{\"bossHpAfter\":7}" };
+        await fights.CommitAsync(p, f, "{\"gold\":2}", 1, default);
+        Assert.Equal(7, (int)JsonNode.Parse((await fights.GetAsync(p, f.FightId, default))!.ExtraJson!)!["bossHpAfter"]!);
+        var plain = Fight(Guid.NewGuid());
+        await fights.CommitAsync(p, plain, "{\"gold\":3}", 2, default);
+        Assert.Null((await fights.GetAsync(p, plain.FightId, default))!.ExtraJson);
     }
 
     [PgFact]

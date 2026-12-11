@@ -3,10 +3,11 @@ using DoomScroller.CombatCore;
 
 namespace DoomScroller.Server;
 
-public sealed record EncounterDef(string Id, string Type, int Health, int AttackDamage, float AttackSpeed, DamageMultiplierInput[] Multipliers)
+public sealed record EncounterDef(string Id, string Type, int Health, int AttackDamage, float AttackSpeed, DamageMultiplierInput[] Multipliers, float BossHpRegenPercentPerHour = 0f)
 {
-    /// <summary>Only plain Enemy cards resolve on the server in this slice (Ambush rules, dungeons and resource nodes come later).</summary>
-    public bool IsFight => Type == "Enemy";
+    /// <summary>Enemy and solo Boss cards resolve on the server (Ambush rules, dungeons and resource nodes come later).</summary>
+    public bool IsFight => Type is "Enemy" or "Boss";
+    public bool IsBoss => Type == "Boss";
 }
 
 /// <summary>Static encounter data, read once and cached for the life of the process.</summary>
@@ -36,7 +37,8 @@ public sealed class EncounterCatalog
                     });
             defs.Add(new EncounterDef(e.GetProperty("id").GetString()!, e.GetProperty("type").GetString()!,
                 e.GetProperty("enemyHealth").GetInt32(), e.GetProperty("enemyAttackDamage").GetInt32(),
-                e.GetProperty("enemyAttackSpeed").GetSingle(), mods.ToArray()));
+                e.GetProperty("enemyAttackSpeed").GetSingle(), mods.ToArray(),
+                e.TryGetProperty("bossHpRegenPercentPerHour", out var rg) ? rg.GetSingle() : 0f));
         }
         return new EncounterCatalog(defs);
     }

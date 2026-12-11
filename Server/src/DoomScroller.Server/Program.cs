@@ -47,6 +47,8 @@ public static class Migrator
     }
 }
 
+public sealed record GateRequest(string? GateEncounterId);
+public sealed record DebugBossRequest(string? BossId, int? Hp);
 public sealed record FightRequest(string? FightId, string? EncounterId, bool ReviveArmed);
 
 public partial class Program
@@ -82,6 +84,8 @@ public partial class Program
         // Static data, read once. ENCOUNTERS_PATH overrides the copy shipped next to the binary.
         var encPath = builder.Configuration["ENCOUNTERS_PATH"] ?? Path.Combine(AppContext.BaseDirectory, "data", "encounters.json");
         builder.Services.AddSingleton(sp => EncounterCatalog.LoadFile(encPath));
+        var regPath = builder.Configuration["REGIONS_PATH"] ?? Path.Combine(AppContext.BaseDirectory, "data", "regions.json");
+        builder.Services.AddSingleton(sp => RegionCatalog.LoadFile(regPath));
         builder.Services.AddSingleton(ProfileOptions.From(builder.Configuration));
         builder.Services.AddSingleton(TimeProvider.System);
 
@@ -222,6 +226,32 @@ public partial class Program
             var res = await svc.ResolveAsync((Guid)c.Items[AuthExtensions.PlayerIdItem]!, req.FightId, req.EncounterId, req.ReviveArmed, ct);
             return FightToHttp(sp, res);
         });
+        // Region Gate: the server unlocks the target region only if the gate was opened by a boss win.
+        app.MapPost("/regions/gate", async (GateRequest req, HttpContext c, IServiceProvider sp, CancellationToken ct) =>
+        {
+            var svc = RegionSvc(sp);
+            if (svc is null) return Results.Problem("Database not configured.", statusCode: 503);
+            var r = await svc.EnterGateAsync((Guid)c.Items[AuthExtensions.PlayerIdItem]!, req.GateEncounterId, ct);
+            return GateToHttp(sp, r);
+        });
+
+        // Dev only (DEBUG_ENDPOINTS=true; off in docker-compose.prod.yml): 404 otherwise.
+        if (cfg.GetValue("DEBUG_ENDPOINTS", false))
+        {
+            app.MapPost("/debug/set-boss-hp", async (DebugBossRequest req, HttpContext c, IServiceProvider sp, CancellationToken ct) =>
+            {
+                var svc = RegionSvc(sp);
+                if (svc is null) return Results.Problem("Database not configured.", statusCode: 503);
+                return GateToHttp(sp, await svc.DebugBossAsync((Guid)c.Items[AuthExtensions.PlayerIdItem]!, req.BossId, req.Hp, false, ct));
+            });
+            app.MapPost("/debug/defeat-boss", async (DebugBossRequest req, HttpContext c, IServiceProvider sp, CancellationToken ct) =>
+            {
+                var svc = RegionSvc(sp);
+                if (svc is null) return Results.Problem("Database not configured.", statusCode: 503);
+                return GateToHttp(sp, await svc.DebugBossAsync((Guid)c.Items[AuthExtensions.PlayerIdItem]!, req.BossId, null, true, ct));
+            });
+        }
+
         app.MapGet("/fights/pending", async (HttpContext c, IServiceProvider sp, CancellationToken ct) =>
         {
             var svc = FightSvc(sp);
@@ -252,31 +282,53 @@ public partial class Program
 
     static ProfileService? ProfileSvc(IServiceProvider sp) =>
         sp.GetService<IProfileStore>() is { } store
-            ? new ProfileService(store, sp.GetRequiredService<ProfileOptions>(), sp.GetRequiredService<TimeProvider>())
+            ? new ProfileService(store, sp.GetRequiredService<ProfileOptions>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<RegionCatalog>())
             : null;
 
     static FightService? FightSvc(IServiceProvider sp) =>
         sp.GetService<IFightStore>() is { } fights && ProfileSvc(sp) is { } profileSvc
             ? new FightService(sp.GetRequiredService<IProfileStore>(), fights, sp.GetRequiredService<EncounterCatalog>(),
-                sp.GetRequiredService<ISeedSource>(), profileSvc)
+                sp.GetRequiredService<ISeedSource>(), profileSvc,
+                sp.GetRequiredService<RegionCatalog>(), sp.GetRequiredService<TimeProvider>())
             : null;
+
+    static RegionService? RegionSvc(IServiceProvider sp) =>
+        sp.GetService<IProfileStore>() is { } store
+            ? new RegionService(store, sp.GetRequiredService<EncounterCatalog>(), sp.GetRequiredService<RegionCatalog>(), sp.GetRequiredService<TimeProvider>())
+            : null;
+
+    static IResult GateToHttp(IServiceProvider sp, GateResult r)
+    {
+        var now = sp.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+        return r.Status switch
+        {
+            RegionStatus.Ok => Results.Ok(new { revision = r.Revision, serverTimeUtc = now, regionId = r.RegionId, order = r.Order, currentRegionId = r.RegionId, unlockedRegionIds = r.UnlockedRegionIds }),
+            RegionStatus.Conflict => Results.Json(new { error = r.Error, serverTimeUtc = now }, statusCode: 409),
+            _ => Results.BadRequest(new { error = r.Error }),
+        };
+    }
+
+    static System.Text.Json.Nodes.JsonObject FightBody(FightOutcomeDto r, DateTime now)
+    {
+        var f = r.Fight!;
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["hasPending"] = true, ["fightId"] = f.FightId, ["encounterId"] = f.EncounterId, ["seed"] = f.Seed,
+            ["reviveFired"] = f.ReviveFired, ["revision"] = r.Revision, ["serverTimeUtc"] = now,
+            ["result"] = System.Text.Json.Nodes.JsonNode.Parse(f.ResultJson),
+        };
+        // Boss fights add bossHpBefore/After, bossMaxHp, timesDefeated, gateOpened (stored with the fight, so replays match).
+        if (f.ExtraJson is not null && System.Text.Json.Nodes.JsonNode.Parse(f.ExtraJson) is System.Text.Json.Nodes.JsonObject extra)
+            foreach (var kv in extra.ToList()) { extra.Remove(kv.Key); body[kv.Key] = kv.Value; }
+        return body;
+    }
 
     static IResult FightToHttp(IServiceProvider sp, FightOutcomeDto r)
     {
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
         return r.Status switch
         {
-            FightStatus.Ok => Results.Ok(new
-            {
-                hasPending = true,
-                fightId = r.Fight!.FightId,
-                encounterId = r.Fight.EncounterId,
-                seed = r.Fight.Seed,
-                reviveFired = r.Fight.ReviveFired,
-                revision = r.Revision,
-                serverTimeUtc = now,
-                result = System.Text.Json.Nodes.JsonNode.Parse(r.Fight.ResultJson),
-            }),
+            FightStatus.Ok => Results.Json(FightBody(r, now)),
             FightStatus.Conflict => Results.Json(new { error = r.Error, serverTimeUtc = now }, statusCode: 409),
             _ => Results.BadRequest(new { error = r.Error }),
         };

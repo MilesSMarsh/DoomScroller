@@ -81,8 +81,9 @@ public enum ProfileStatus { Ok, BadRequest, Conflict, Unavailable }
 public sealed record ProfileResult(ProfileStatus Status, string? Document = null, int Revision = 0, string? Error = null);
 
 /// <summary>Profile rules: server-owned regen clock and current max HP. Stateless; state lives in the store.</summary>
-public sealed class ProfileService(IProfileStore store, ProfileOptions options, TimeProvider time)
+public sealed class ProfileService(IProfileStore store, ProfileOptions options, TimeProvider time, RegionCatalog? regions = null)
 {
+    readonly RegionCatalog regionCatalog = regions ?? RegionCatalog.Empty;
     public const string TrueMax = "healthTrueMax", CurrentMax = "healthCurrentMax", LastRegen = "healthLastRegenUtcTicks";
     const double FloorFraction = 0.2;
     public const double DefeatPenaltyFraction = 0.10;
@@ -98,6 +99,7 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
         if (row is null) return new ProfileResult(ProfileStatus.Ok, null, 0);
         var doc = (JsonObject)JsonNode.Parse(row.Document)!;
         ApplyRegen(doc);
+        RegionState.Normalize(doc, regionCatalog);
         return new ProfileResult(ProfileStatus.Ok, doc.ToJsonString(), row.Revision);
     }
 
@@ -117,6 +119,10 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
             if (revision is not null and not 0) return new ProfileResult(ProfileStatus.Conflict, Revision: 0, Error: "No profile at that revision.");
             incoming[CurrentMax] = Math.Min(ReadInt(incoming, CurrentMax), trueMax);
             incoming[LastRegen] = Now.Ticks;
+            // Server-owned: a new profile starts with only the order-1 region unlocked and no boss state.
+            incoming.Remove(RegionState.BossKey);
+            incoming.Remove(RegionState.Unlocked);
+            RegionState.Normalize(incoming, regionCatalog);
             var json = incoming.ToJsonString();
             if (await store.CreateAsync(playerId, json, ct)) return new ProfileResult(ProfileStatus.Ok, json, 1);
             return new ProfileResult(ProfileStatus.Conflict, Revision: (await store.GetAsync(playerId, ct))?.Revision ?? 0, Error: "Stale revision.");
@@ -137,6 +143,7 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
             : serverCurrent;
         incoming[CurrentMax] = current;
         incoming[LastRegen] = stored[LastRegen]!.DeepClone();
+        RegionState.KeepServerOwned(incoming, stored, regionCatalog);
         var merged = incoming.ToJsonString();
         var newRev = await store.UpdateAsync(playerId, merged, row.Revision, ct);
         return newRev is null
