@@ -226,7 +226,7 @@ public partial class Program
             var res = await svc.ResolveAsync((Guid)c.Items[AuthExtensions.PlayerIdItem]!, req.FightId, req.EncounterId, req.ReviveArmed, ct);
             return FightToHttp(sp, res);
         });
-        // Region Gate: the server unlocks the target region only if the gate was opened by a boss win.
+        // Region Gate: travel only; a boss win unlocks the target region.
         app.MapPost("/regions/gate", async (GateRequest req, HttpContext c, IServiceProvider sp, CancellationToken ct) =>
         {
             var svc = RegionSvc(sp);
@@ -317,7 +317,7 @@ public partial class Program
             ["reviveFired"] = f.ReviveFired, ["revision"] = r.Revision, ["serverTimeUtc"] = now,
             ["result"] = System.Text.Json.Nodes.JsonNode.Parse(f.ResultJson),
         };
-        // Boss fights add bossHpBefore/After, bossMaxHp, timesDefeated, gateOpened (stored with the fight, so replays match).
+        // Boss fights add bossHpBefore/After, bossMaxHp, timesDefeated, gateOpened, regionUnlocked, unlockedRegionIds (stored with the fight, so replays match).
         if (f.ExtraJson is not null && System.Text.Json.Nodes.JsonNode.Parse(f.ExtraJson) is System.Text.Json.Nodes.JsonObject extra)
             foreach (var kv in extra.ToList()) { extra.Remove(kv.Key); body[kv.Key] = kv.Value; }
         return body;

@@ -34,7 +34,7 @@ public sealed class RegionCatalog
     }
 }
 
-public sealed record BossFightInfo(int HpBefore, int HpAfter, int MaxHp, int TimesDefeated, bool GateOpened);
+public sealed record BossFightInfo(int HpBefore, int HpAfter, int MaxHp, int TimesDefeated, bool GateOpened, string RegionUnlocked = "", string[]? UnlockedRegionIds = null);
 
 /// <summary>
 /// Server-owned boss/region state inside the profile JSON: "bossState" = { bosses: { id: { hp, lastUtcTicks, defeated } },
@@ -54,6 +54,9 @@ public static class RegionState
         var list = (doc[Unlocked] as JsonArray)?.Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null)
             .Where(s => s is not null && regions.Find(s) is not null).Distinct().ToList() ?? new List<string?>();
         if (!list.Contains(first.Id)) list.Insert(0, first.Id);
+        // An open gate means its boss was beaten: the target region is unlocked (backfills older profiles).
+        foreach (var r in regions.All)
+            if (r.GateId.Length > 0 && IsGateOpen(doc, r.GateId) && regions.Find(r.GateTargetRegionId) is { } t && !list.Contains(t.Id)) list.Add(t.Id);
         doc[Unlocked] = new JsonArray(list.Select(s => (JsonNode?)JsonValue.Create(s)).ToArray());
         var cur = doc[Current] is JsonValue c && c.TryGetValue<string>(out var cs) ? cs : null;
         if (cur is null || !list.Contains(cur)) doc[Current] = first.Id;
@@ -117,18 +120,26 @@ public static class RegionState
         var st = Bosses(doc)[boss.Id] as JsonObject ?? (JsonObject)(Bosses(doc)[boss.Id] = new JsonObject());
         var defeated = ProfileService.ReadInt(st, "defeated");
         var gateOpened = false;
+        var unlockedNow = "";
         int hpAfter;
         if (won)
         {
             defeated++;
             hpAfter = boss.Health;
-            gateOpened = OpenGate(doc, regions.ByBoss(boss.Id));
+            var home = regions.ByBoss(boss.Id);
+            gateOpened = OpenGate(doc, home);
+            if (home is not null && regions.Find(home.GateTargetRegionId) is { } target && !IsUnlocked(doc, target.Id))
+            {
+                (doc[Unlocked] as JsonArray ?? (JsonArray)(doc[Unlocked] = new JsonArray())).Add(target.Id);
+                unlockedNow = target.Id;
+            }
         }
         else hpAfter = Math.Clamp(finalEnemyHp, 1, boss.Health);
         st["hp"] = hpAfter;
         st["lastUtcTicks"] = now.Ticks;
         st["defeated"] = defeated;
-        return new BossFightInfo(hpBefore, hpAfter, boss.Health, defeated, gateOpened);
+        var ids = (doc[Unlocked] as JsonArray)?.Select(n => n!.GetValue<string>()).ToArray() ?? Array.Empty<string>();
+        return new BossFightInfo(hpBefore, hpAfter, boss.Health, defeated, gateOpened, unlockedNow, ids);
     }
 
     /// <summary>True only when this call newly opened it.</summary>
@@ -152,7 +163,7 @@ public enum RegionStatus { Ok, BadRequest, NotFound, Conflict }
 
 public sealed record GateResult(RegionStatus Status, string? Error = null, string? RegionId = null, int Order = 0, string[]? UnlockedRegionIds = null, int Revision = 0);
 
-/// <summary>Region Gate entry and dev-only boss debug operations.</summary>
+/// <summary>Region Gate travel (never unlocks) and dev-only boss debug operations.</summary>
 public sealed class RegionService(IProfileStore profiles, EncounterCatalog encounters, RegionCatalog regions, TimeProvider time)
 {
     public async Task<GateResult> EnterGateAsync(Guid playerId, string? gateId, CancellationToken ct)
@@ -169,7 +180,7 @@ public sealed class RegionService(IProfileStore profiles, EncounterCatalog encou
             var target = regions.Find(src.GateTargetRegionId);
             if (target is null) return new(RegionStatus.BadRequest, "Gate target region is not open yet.");
 
-            if (!RegionState.IsUnlocked(doc, target.Id)) ((JsonArray)doc[RegionState.Unlocked]!).Add(target.Id);
+            if (!RegionState.IsUnlocked(doc, target.Id)) return new(RegionStatus.BadRequest, "Gate target region is not open yet.");
             doc[RegionState.Current] = target.Id;
             var json = doc.ToJsonString();
             var rev = json == row.Document ? row.Revision : await profiles.UpdateAsync(playerId, json, row.Revision, ct);

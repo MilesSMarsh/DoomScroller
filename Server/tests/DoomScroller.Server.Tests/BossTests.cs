@@ -157,7 +157,7 @@ public class BossTests
     }
 
     [Fact]
-    public async Task Gate_endpoint_unlocks_and_travels_and_is_idempotent()
+    public async Task Gate_endpoint_only_travels_after_the_boss_win_unlocked_the_target()
     {
         var rig = new Rig(Profile());
         await rig.Fight("BossEasy");
@@ -171,6 +171,50 @@ public class BossTests
         Assert.Equal(RegionStatus.Ok, (await rig.Regs.EnterGateAsync(rig.Player, "Gate1", default)).Status);
         Assert.Equal(2, ((JsonArray)(await rig.Doc())["unlockedRegionIds"]!).Count);
         Assert.True((await rig.Profiles.GetAsync(rig.Player, default))!.Revision >= rev);
+    }
+
+    [Fact]
+    public async Task First_win_unlocks_next_region_keeps_current_and_later_wins_change_nothing()
+    {
+        var rig = new Rig(Profile());
+        var first = Rig.Extra(await rig.Fight("BossEasy"));
+        Assert.Equal("r2", first["regionUnlocked"]!.GetValue<string>());
+        Assert.Equal(new[] { "r1", "r2" }, first["unlockedRegionIds"]!.AsArray().Select(n => n!.GetValue<string>()));
+        var doc = await rig.Doc();
+        Assert.True(RegionState.IsUnlocked(doc, "r2"));
+        Assert.Equal("r1", doc["currentRegionId"]!.GetValue<string>());
+        var second = Rig.Extra(await rig.Fight("BossEasy"));
+        Assert.Equal("", second["regionUnlocked"]!.GetValue<string>());
+        Assert.Equal(2, second["unlockedRegionIds"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public async Task Winning_a_boss_whose_target_region_does_not_exist_unlocks_nothing()
+    {
+        var rig = new Rig(Profile("r1", "r2"));
+        await rig.Regs.DebugBossAsync(rig.Player, "BossHard", null, true, default);
+        var doc = await rig.Doc();
+        Assert.True(RegionState.IsGateOpen(doc, "Gate2"));
+        Assert.Equal(new[] { "r1", "r2" }, doc["unlockedRegionIds"]!.AsArray().Select(n => n!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Gate_entry_with_the_boss_unbeaten_is_refused_and_never_unlocks()
+    {
+        var rig = new Rig(Profile());
+        var r = await rig.Regs.EnterGateAsync(rig.Player, "Gate1", default);
+        Assert.Equal(RegionStatus.BadRequest, r.Status);
+        Assert.Contains("not open yet", r.Error);
+        Assert.False(RegionState.IsUnlocked(await rig.Doc(), "r2"));
+    }
+
+    [Fact]
+    public void Normalize_backfills_unlock_for_open_gates()
+    {
+        var doc = Profile();
+        doc["bossState"] = new JsonObject { ["gatesOpen"] = new JsonArray("Gate1", "Gate2") };
+        RegionState.Normalize(doc, Regions);
+        Assert.Equal(new[] { "r1", "r2" }, doc["unlockedRegionIds"]!.AsArray().Select(n => n!.GetValue<string>()));
     }
 
     [Fact]
@@ -306,6 +350,8 @@ public class BossTests
         var f = await (await c.PostAsJsonAsync("/fights", new { fightId = Guid.NewGuid(), encounterId = "BossEasy" })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(2, f.GetProperty("timesDefeated").GetInt32()); // the debug defeat counted as one
         Assert.False(f.GetProperty("gateOpened").GetBoolean());
+        Assert.Equal("", f.GetProperty("regionUnlocked").GetString());
+        Assert.Equal(2, f.GetProperty("unlockedRegionIds").GetArrayLength());
         Assert.Equal(1, f.GetProperty("bossMaxHp").GetInt32());
         Assert.True(f.TryGetProperty("bossHpBefore", out _) && f.TryGetProperty("bossHpAfter", out _));
         var pending = await (await c.GetAsync("/fights/pending")).Content.ReadFromJsonAsync<JsonElement>();

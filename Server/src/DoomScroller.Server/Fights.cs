@@ -174,7 +174,7 @@ public sealed class FightService(IProfileStore profiles, IFightStore fights, Enc
             if (enc.IsBoss)
             {
                 var b = RegionState.RecordFight(doc, enc, regionCatalog, bossHp, result.outcome == FightOutcome.Win, result.finalEnemyHp, now);
-                extra = JsonSerializer.Serialize(new { bossHpBefore = b.HpBefore, bossHpAfter = b.HpAfter, bossMaxHp = b.MaxHp, timesDefeated = b.TimesDefeated, gateOpened = b.GateOpened });
+                extra = JsonSerializer.Serialize(new { bossHpBefore = b.HpBefore, bossHpAfter = b.HpAfter, bossMaxHp = b.MaxHp, timesDefeated = b.TimesDefeated, gateOpened = b.GateOpened, regionUnlocked = b.RegionUnlocked, unlockedRegionIds = b.UnlockedRegionIds });
             }
 
             var fight = new StoredFight(fightId, enc.Id, seed, result.outcome.ToString(), result.reviveFired,
