@@ -73,5 +73,5 @@ gains a Crossroads section where they see every region and travel to any unlocke
 - Question for Miles: before it unlocks, should the Crossroads be hidden entirely (spec default) or shown as a locked section with a "Beat a region boss to open the Crossroads" teaser?
   - Answered (Miles, 2026-12-11): hidden completely.
 - Approved for merge (Miles, 2026-12-11).
-- [ ] (manual, Miles) Village swipe strip with Crossroads shown and hidden (labels, last page, no blank page); Crossroads rows fit at iPhone 9:16 and desktop size.
+- [x] (manual, Miles) Village swipe strip with Crossroads shown and hidden (labels, last page, no blank page); Crossroads rows fit at iPhone 9:16 and desktop size.
 - Tokens for 062: none new; Crossroads reuses card/rowSurface/rowLocked/captionText/statusText/subtitleText.

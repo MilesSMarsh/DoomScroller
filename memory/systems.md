@@ -100,7 +100,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   XP and gold are multiplied by it, and each rolled item/material is kept with that
   probability, at the one grant point per path (fight win in `CombatResolutionView`,
   Dungeon rooms/final chest, Resource nodes). Feed cards show the scaled XP and gold.
-- Gap: Inn 2×/3× offline multiplier; streak multiplier (054) not yet composed with the factor.
+- Gap: Inn 2×/3× offline multiplier.
 - Revive: restores a percent of the fight's start HP (see Combat):
   the asset's `potionAmount` (30) is the base percent, +10 per Alchemist level
   (`RevivePercentPerLevel`), 7 levels, capped at 100. Carry cap is 3 for every potion
@@ -156,12 +156,21 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   while `Health.IsAtFloor`; the drawer skips undrawable types/entries and logs a warning
   if nothing is drawable. Ambushes
   already in the live window are not removed when the player hits the floor.
+- Swipe pressure and streaks (054): `Feed/SwipePressure` counts cards swiped past
+  (pressure) and cards shown under `quickSwipeSeconds` (quick-swipe pressure);
+  `Progression/NoRiskStreak` counts back-to-back Treasure/Resource plays (skips don't
+  reset it). Pressure and streak each multiply Treasure/Resource draw weight down to
+  their floors; quick-swipe pressure raises Ambush weight to a low cap. Committing an
+  Enemy/Ambush/Boss at or above `pressureResetMinTier` (by `EncounterData.difficultyTier`
+  Easy/Base/Stretch, placeholder tags) clears pressure and streak. Rewards are never cut
+  by the streak. All numbers in `Resources/FeedTuning.asset` (placeholders); state saved
+  in `SaveData`. Debug panel shows pressure/streak with a Reset button.
 - Key files: `Feed/FeedController.cs`, `Feed/FeedDrawRules.cs`, `Feed/FeedCardView.cs`,
   `Feed/MaxHealthChangeTracker.cs`, `Feed/RegionDefinition.cs`, `Feed/RegionCatalog.cs`,
   `Feed/RegionFeedDrawer.cs`, `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
 - Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
   leave the feed stuck between cards in the browser build.
-- Gap: boss/gate cards and messages unstyled (061/062); difficulty tags, swipe pressure, streak penalty, swipe-back
+- Gap: boss/gate cards and messages unstyled (061/062); real difficulty tags (all placeholders), swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
   badge sims (64 per fight card) is unchecked. Odds-drop-after-defeat not yet seen on
