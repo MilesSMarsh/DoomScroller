@@ -35,7 +35,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   defeat penalty. After the replay the fight is acknowledged (fire and forget).
 - Pending fight: `EncounterFlowController` runs `GET /fights/pending` after the profile
   loads, hides the feed meanwhile, and replays an unacknowledged fight via
-  `CombatResolutionView.ShowPending` (no re-apply; start HP rebuilt as current + 25%
+  `CombatResolutionView.ShowPending` (no re-apply; start HP rebuilt as current + 10%
   penalty on a loss, Revive bar assumes 50%), then acknowledges it. Unknown encounter →
   acknowledged and skipped.
 - Playback: device fights (dungeon steps, fallbacks) resolve up front via
@@ -78,9 +78,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   a loss drops max HP by 10% of true max (half-to-even, floored at 20%; a loss at the floor
   changes nothing); regen 1% of true max per 36 s (`ProfileOptions.RegenPercentPerInterval`,
   env `REGEN_PERCENT_PER_INTERVAL`/`REGEN_INTERVAL_SECONDS`; the clock advances only by
-  whole paid intervals), so full recovery takes ~48 min. Gap: the client mirror still
-  uses 25% (`DefeatPenaltyFraction = 0.25`) and 10 HP / 30 s until 056; ship 055 with 056.
-  The client mirror is serialized on `ProfileController` and runs on server time:
+  whole paid intervals), so full recovery takes ~48 min. The client mirror
+  (`PlayerHealth.DefeatPenaltyFor`/`FloorFor`, same rounding) uses the same numbers for
+  device-resolved fights and dungeon rooms; regen % and interval are serialized on
+  `ProfileController` (defaults 1% / 36 s) and run on server time:
   `PlayerHealth.SetServerTime` applies an offset from the server UTC, so the device
   clock changes nothing. Current max HP is taken from the server after load and every save.
 - Key files: `Progression/PlayerHealth.cs`, `Inventory/ProfileController.cs`.
@@ -93,8 +94,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Gap: Restoration is a flat `potionAmount` HP; GDD wants a % of true max. Restoration
   25 HP and potion gold values (Revive 40, Restoration 20) are placeholders without
   economy-balance-analyst sign-off. No shop sells potions yet.
-- Gap: GDD wants 10% loss, 1% of true max per 36 s, Inn 2×/3× offline multiplier,
-  every fight starting at full current max HP, rewards scaling with max HP, server time.
+- Rewards scale with max HP: `Progression/RewardScaling.Factor` = current max / true max.
+  XP and gold are multiplied by it, and each rolled item/material is kept with that
+  probability, at the one grant point per path (fight win in `CombatResolutionView`,
+  Dungeon rooms/final chest, Resource nodes). Feed cards show the scaled XP and gold.
+- Gap: Inn 2×/3× offline multiplier; streak multiplier (054) not yet composed with the factor.
 - Revive: restores a percent of the fight's start HP (see Combat):
   the asset's `potionAmount` (30) is the base percent, +10 per Alchemist level
   (`RevivePercentPerLevel`), 7 levels, capped at 100. Carry cap is 3 for every potion
