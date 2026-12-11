@@ -121,17 +121,17 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Boss/gate flow (060): `Feed/BossGatePlacer` (called by `FeedController.DrawNext`; the
   shuffle is `DrawRegular`) puts the boss in at `bossChancePerCard`, guaranteed after
   `bossGuaranteeAfterCards`, never in a new game's first 10 cards or twice in the live
-  window; after a boss win the gate is the next card and redraws until its target is
-  unlocked (a closed gate shows once). Counters live in `SaveData` (saved with the next
+  window; after the first boss win the gate is the next card, shown once and never
+  redrawn (closed gates too; a queued gate isn't saved). Counters live in `SaveData` (saved with the next
   normal save). `Progression/BossProgress` keeps boss HP/defeats/opened gates (server
   numbers overwrite local estimates); boss fights go through `POST /fights` from
   remaining HP (a 400 shows an error, no device fallback online); `Progression/BossLoot`
-  rolls the key item at chance × reward factor. Gate Enter → `Encounters/RegionGateService`
-  → `POST /regions/gate`; only the server's answer unlocks and travels. The offline build
-  does all of this locally. Tests `BossFlowTests`.
-- Gap: GDD now has the first boss win unlock the next region and the gate only travel
-  (and keep recurring); code still unlocks on gate entry and stops drawing the gate once
-  its target is unlocked (074).
+  rolls the key item at chance × reward factor. A boss win unlocks the gate's target
+  (074): online from the fight response's `unlockedRegionIds`
+  (`RegionProgress.ApplyServerRegions`), offline locally; the player stays put. Gate
+  Enter → `Encounters/RegionGateService` → `TravelTo` (locked target = not open, no
+  server call). Old saves with an open gate get its target unlocked on load. Tests
+  `BossFlowTests`.
 - Regions authored (052): `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and
   `Region_Forest` (order 2, 9 cards, HP 100–300). Type weights are placeholders for 066.
   Bosses (058): Green Valley `Boss_UlmarStormRoc` (key item `RocPinion`, 35%), Forest
@@ -393,10 +393,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   remaining HP (hourly regen, % of max); `bossState` in the profile JSON holds each
   boss's HP/clock/defeated flag and opened gates. A win respawns the boss at full and
   opens the region's gate; the response carries boss HP before/after, times defeated and
-  gate opened. `POST /regions/gate` unlocks the gate's target region and moves the
-  player there (only if the gate is open; closed target → error). Gap: GDD wants the
-  boss win to unlock the target and the gate to be travel-only, with a backfill for
-  open gates (073). Profiles without
+  gate opened. The first win also unlocks the gate's target region (073; response adds
+  `regionUnlocked`, `unlockedRegionIds`); the current region doesn't change.
+  `POST /regions/gate` only travels (400 if the gate is closed or the target locked).
+  `Normalize` backfills the unlock for open gates whose target exists. Profiles without
   region fields get the order-1 region on read/upload/fight. Rewards still roll on the
   client. Static data: `Server/data/regions.json`. Migration `005_fight_extra.sql`.
   Dev-only `/debug/set-boss-hp` and `/debug/defeat-boss` exist only when
