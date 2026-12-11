@@ -21,7 +21,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   toggle in the Potions tab).
 - `Combat/FightInputBuilder` builds `FightInput` from `PlayerLoadout` +
   `PlayerAttributes` + `EncounterData`/`DungeonStep`/resource node + start HP; used by
-  `CombatResolver`, `WinOddsEstimator`, dungeon and resource-node views.
+  `CombatResolver`, `WinOddsEstimator`, dungeon and resource-node views. An optional
+  enemy start HP (`EnemySideInput.startHp`, 0 = full) lets a boss fight from its
+  remaining HP; `FightResult.finalEnemyHp` reports where it ended.
 - Feed fights (Enemy/Ambush cards) resolve on the server: on tap-in
   `CombatResolutionView` asks `Encounters/ServerFightService` to `POST /fights` with a
   fight id made once per tap-in (reused by every retry; a 409 is resent up to 2 times)
@@ -136,7 +138,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `Feed/RegionFeedDrawer.cs`, `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
 - Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
   leave the feed stuck between cards in the browser build.
-- Gap: no region UI (053), Region Gate/boss (057–060), difficulty tags, swipe pressure, streak penalty, swipe-back
+- Gap: no region UI (053), boss/gate placement and flow (060), difficulty tags, swipe pressure, streak penalty, swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
   badge sims (64 per fight card) is unchecked. Odds-drop-after-defeat not yet seen on
@@ -144,15 +146,26 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 
 ## Encounters and dungeons
 - Types (`Feed/EncounterType.cs`): Treasure, Enemy, Dungeon, Tavern (Village), Resource,
-  Landing, WanderingMerchant, Ambush. `Encounters/EncounterFlowController.cs` routes a
-  committed card to its view.
+  Landing, WanderingMerchant, Ambush, Boss, RegionGate. `Encounters/EncounterFlowController.cs`
+  routes a committed card to its view.
+- Boss/RegionGate data (057): Boss fields on `EncounterData` (HP regen %/h, epithet,
+  intro/victory/defeat lines, `keyItem` + drop chance + rarity; `lootTable` is the loot
+  package); gate fields `targetRegionId`/`targetRegionName`. `Editor/EncounterDataEditor`
+  shows only the card type's fields. `RegionDefinition` holds `boss`, `gate`,
+  `bossChancePerCard`, `bossGuaranteeAfterCards` (20), `gateGuaranteeAfterCards`;
+  neither is in `cards`, and the shuffle never draws them. Validation: gate target is
+  not its own region (missing target = closed gate, info); a boss must be above its
+  region's Enemy HP/damage range.
+- Key items: `MaterialDefinition.bossDrop` materials are never stocked by Market or
+  Merchant, never rolled by generic/resource rolls, and can't be sold
+  (`ItemData.IsBossDrop`); otherwise normal crafting materials.
 - Dungeon: authored rooms (Fight/Rest/Treasure), each rolling whether it appears; horizontal
   paging; loss or leaving locks the run. `Encounters/DungeonGenerator.cs`, `DungeonView.cs`,
   `DungeonStepPageView.cs`.
 - Resource node: timed damage-dealing minigame, stacked reward thresholds.
   `Encounters/ResourceEncounterView.cs`.
 - Gap: dungeon run state isn't saved per room; no 3-minute background rule; equipment
-  lock during a run should be verified. No Boss or Events types.
+  lock during a run should be verified. No Events type.
 
 ## Loot and items
 - Every drop has a rarity and rolled stats/abilities. Weapons roll from authored
@@ -342,8 +355,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Built (encounter data): `EncounterData.Id` = asset name. `Editor/EncounterDataExporter`
   (menu DoomScroller > Export Encounter Data, or batch `ExportBatch`) writes
   `Server/data/encounters.json` (id, type, enemy HP/damage/speed, damage-type
-  multipliers) for every fight-type encounter; an EditMode test fails if the committed
-  file is stale. The server loads it at startup (`Encounters.cs`).
+  multipliers; Boss entries add HP regen) for every fight-type encounter, and
+  `Server/data/regions.json` (id, order, card ids, boss id, gate id, gate target); an
+  EditMode test fails if either committed file is stale. The server loads it at startup (`Encounters.cs`).
 - Built (server fights): `POST /fights` (client fight id GUID, encounter id, armed-Revive
   flag) builds `FightInput` from the stored profile (via `LoadoutMapper`) and the cached
   encounter data, draws the seed, runs CombatCore, and in one transaction writes the

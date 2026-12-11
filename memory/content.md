@@ -21,7 +21,8 @@ below; every asset needs its `.meta`. Scripts are in `Assets/Scripts/`.
 ## EncounterData
 One asset per feed card. Current mix: Enemy 12, Resource 9, Dungeon 6, Ambush 3,
 Treasure 2, Tavern 1, Landing 1, WanderingMerchant 1. `EncounterType` is serialized by
-ordinal — append new values only. Key fields: `title`, `type`, `artwork`,
+ordinal — append new values only (Boss, RegionGate were last appended). Boss and gate
+fields are listed in `memory/systems.md` (Encounters). Key fields: `title`, `type`, `artwork`,
 `foregroundArt`, `cardColor`, `description`, `baseXpReward`, `goldReward`, `lootTable`
 (`percentByRarity[5]` — all-zero always rolls Plain; min/max item count; optional
 `weapons` / `equipment` / `materials` lists to pick from, else a generic roll), enemy stats `enemyHealth` /
@@ -78,7 +79,7 @@ table. Both are referenced (3 each) by `ProfileController.startingInventory`;
 now 23 Weapon (every weapon but the starter), 12 Equipment, 3 Material — Rope,
 SilverIngot, SteelIngot), output ref,
 `outputRarity`, `goldCost`, `ingredients` (material + count), `prerequisiteRecipes`
-(the recipe tree). `MaterialDefinition`: name, icon, colour, `goldValue`.
+(the recipe tree). `MaterialDefinition`: name, icon, colour, `goldValue`, `bossDrop` (key item: boss-only, never sold or stocked).
 
 ## Editor tools
 - `Assets/Editor/EncounterCreatorWindow.cs` — author encounters.
@@ -89,6 +90,6 @@ None. Every file under `Resources/` follows its folder's naming convention, no s
 (`ResourcesNamingTests` enforces the renamed set).
 
 ## Not yet defined
-Regions, solo/world/raid bosses, Events cards, keeper dialogue, the economy table, and
+World/raid bosses, Events cards, keeper dialogue, the economy table, and
 first-session card ordering have no data format yet. Tone and naming come from
 `memory/narrative.md` once Miles writes it.
