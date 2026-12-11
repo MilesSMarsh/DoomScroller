@@ -70,10 +70,10 @@ public sealed class InMemoryProfileStore : IProfileStore
 }
 
 /// <summary>Regen and size settings. GDD: 1% of true max every 36 s.</summary>
-public sealed record ProfileOptions(double RegenPercentPerInterval = 1.0, double RegenIntervalSeconds = 36, int MaxDocumentBytes = 1_000_000)
+public sealed record ProfileOptions(double RegenPercentPerInterval = 1.0, double RegenIntervalSeconds = 36, int MaxDocumentBytes = 1_000_000, int SessionGraceResetMinutes = 60)
 {
     public static ProfileOptions From(IConfiguration c) => new(
-        c.GetValue("REGEN_PERCENT_PER_INTERVAL", 1.0), c.GetValue("REGEN_INTERVAL_SECONDS", 36.0), c.GetValue("PROFILE_MAX_BYTES", 1_000_000));
+        c.GetValue("REGEN_PERCENT_PER_INTERVAL", 1.0), c.GetValue("REGEN_INTERVAL_SECONDS", 36.0), c.GetValue("PROFILE_MAX_BYTES", 1_000_000), c.GetValue("SESSION_GRACE_RESET_MINUTES", 60));
 }
 
 public enum ProfileStatus { Ok, BadRequest, Conflict, Unavailable }
@@ -123,6 +123,7 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
             incoming.Remove(RegionState.BossKey);
             incoming.Remove(RegionState.Unlocked);
             RegionState.Normalize(incoming, regionCatalog);
+            incoming[LifetimeCards] = 0; incoming[SessionCards] = 0; incoming.Remove(SessionStart);
             var json = incoming.ToJsonString();
             if (await store.CreateAsync(playerId, json, ct)) return new ProfileResult(ProfileStatus.Ok, json, 1);
             return new ProfileResult(ProfileStatus.Conflict, Revision: (await store.GetAsync(playerId, ct))?.Revision ?? 0, Error: "Stale revision.");
@@ -144,11 +145,70 @@ public sealed class ProfileService(IProfileStore store, ProfileOptions options, 
         incoming[CurrentMax] = current;
         incoming[LastRegen] = stored[LastRegen]!.DeepClone();
         RegionState.KeepServerOwned(incoming, stored, regionCatalog);
+        GuardAmbushGrace(incoming, stored);
         var merged = incoming.ToJsonString();
         var newRev = await store.UpdateAsync(playerId, merged, row.Revision, ct);
         return newRev is null
             ? new ProfileResult(ProfileStatus.Conflict, Revision: (await store.GetAsync(playerId, ct))?.Revision ?? 0, Error: "Stale revision.")
             : new ProfileResult(ProfileStatus.Ok, merged, newRev.Value);
+    }
+
+    public const string LifetimeCards = "lifetimeCardsShown", SessionCards = "sessionCardsShown", SessionStart = "sessionGraceStartedUtc";
+    public const int NewAccountGraceCards = 30;
+
+    /// <summary>
+    /// Ambush grace counters only move forward (task 072). Out-of-rule uploads are replaced by stored values.
+    /// A stored profile without the fields is a pre-grace account: lifetime counts as at least 30 and the
+    /// session fields accept the upload. sessionGraceStartedUtc is a tick count (or ISO string) in UTC.
+    /// </summary>
+    void GuardAmbushGrace(JsonObject incoming, JsonObject stored)
+    {
+        var now = Now;
+        var hadLifetime = stored.ContainsKey(LifetimeCards);
+        var storedLifetime = hadLifetime ? Math.Max(0, ReadInt(stored, LifetimeCards)) : NewAccountGraceCards;
+        incoming[LifetimeCards] = Math.Max(storedLifetime, Math.Max(0, ReadInt(incoming, LifetimeCards)));
+
+        var storedStart = ReadTime(stored, SessionStart);
+        var inStart = ReadTime(incoming, SessionStart);
+        if (storedStart is null)
+        {
+            // No stored session: accept the upload's start if not in the future, else start now.
+            if (inStart is null) { incoming.Remove(SessionStart); incoming[SessionCards] = Math.Max(0, ReadInt(incoming, SessionCards)); }
+            else
+            {
+                incoming[SessionStart] = Math.Min(inStart.Value.Ticks, now.Ticks);
+                incoming[SessionCards] = Math.Max(0, ReadInt(incoming, SessionCards));
+            }
+            return;
+        }
+        var resetAfter = TimeSpan.FromMinutes(options.SessionGraceResetMinutes);
+        var newSession = inStart is { } s && s - storedStart.Value >= resetAfter && s <= now;
+        if (newSession)
+        {
+            incoming[SessionStart] = inStart!.Value.Ticks;
+            incoming[SessionCards] = Math.Max(0, ReadInt(incoming, SessionCards));
+            return;
+        }
+        // Same session: start can't move earlier than stored or later than now; cards can't decrease.
+        var start = inStart is null ? storedStart.Value : Max(storedStart.Value, Min(inStart.Value, now));
+        incoming[SessionStart] = start.Ticks;
+        incoming[SessionCards] = Math.Max(ReadInt(stored, SessionCards), ReadInt(incoming, SessionCards));
+    }
+
+    static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+    static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+    static DateTime? ReadTime(JsonObject o, string k)
+    {
+        if (o[k] is not JsonValue v) return null;
+        try
+        {
+            if (v.TryGetValue<string>(out var str))
+                return DateTime.TryParse(str, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d) && d.Ticks > 0 ? d : null;
+            var t = ReadLong(o, k);
+            return t > 0 && t <= DateTime.MaxValue.Ticks ? new DateTime(t, DateTimeKind.Utc) : null;
+        }
+        catch (InvalidOperationException) { return null; }
     }
 
     /// <summary>Credits whole regen intervals elapsed on the server clock; capped at true max, floored at 20% of it.</summary>
