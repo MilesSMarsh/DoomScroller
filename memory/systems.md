@@ -402,6 +402,12 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Dev-only `/debug/set-boss-hp` and `/debug/defeat-boss` exist only when
   `DEBUG_ENDPOINTS` is true (`docker-compose.yml`; never in the prod compose).
   `Server/src/DoomScroller.Server/Bosses.cs`, tests `BossTests.cs`.
+- Built (server ambush grace guard, 072): `PUT /profile` keeps `lifetimeCardsShown`
+  from shrinking (missing on a stored profile = 30), clamps `sessionGraceStartedUtc`
+  (UTC ticks) between stored and server now, and lets `sessionCardsShown` reset only
+  when a new session starts at least `SESSION_GRACE_RESET_MINUTES` (60) after the stored
+  one; bad values are replaced with stored ones. New profiles start at 0. Client side is
+  071. Tests `AmbushGraceTests.cs`.
 - Docker: build context is the repo root (`Server/docker-compose.yml`); the repo-root
   `.dockerignore` is an allowlist (server source, `Server/data/`, CombatCore) so Unity's
   `Library/` isn't sent.

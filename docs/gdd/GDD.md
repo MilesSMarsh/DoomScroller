@@ -178,7 +178,7 @@ skimming past them.
 | Dungeon | Pages sideways through rooms (Fight, Rest, Treasure); Rest rooms grant a buff for the rest of the run | Clear every fight to reach a guaranteed final reward; a loss, leaving early or closing the app ends and locks the run, keeping loot from cleared rooms | Built |
 | Village | Visits Tavern, Inn, Market, Blacksmith, Alchemist, Quest Board, and the Crossroads (region travel, after the first boss win) | No risk | Built (Quest Board to host daily missions; Crossroads planned) |
 | Wandering Merchant | Buys from randomly rolled stock | No risk | Built |
-| Region Gate | Taps Enter to travel to the next region (already unlocked by the boss win); appears only after the region's solo boss is first beaten. A gate to a region that doesn't exist yet shows as not open | No risk | Built (travel-only rule planned) |
+| Region Gate | Taps Enter to travel to the next region (already unlocked by the boss win); appears once, after the region's solo boss is first beaten (later travel is through the Village Crossroads). A gate to a region that doesn't exist yet shows as not open | No risk | Built (travel-only rule planned) |
 | Boss | Fights a solo, raid or world boss (see [Boss types](#boss-types)) | Win: loot by contribution tier. Loss: a normal defeat for that player only | Planned |
 | Events | Other one-off cards | To be designed | Planned |
 
