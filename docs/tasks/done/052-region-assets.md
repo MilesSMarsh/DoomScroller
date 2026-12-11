@@ -53,5 +53,5 @@ when the player travels.
 - In no region (off the feed): Enemy_Frostfang, Enemy_FrostTouchedWraith, Enemy_CinderWisp, Enemy_EmberforgeWarden, Dungeon_FrostfangHollow, Dungeon_EmberforgeRuins, Dungeon_SunkenCistern, Treasure_SunkenCache, Resource_FrozenCache, Resource_SulfurVent. Forest has no Treasure card, so no Treasure weight.
 - Question for Miles: Forest has no Treasure card (Sunken Cache left the feed); add one for Forest in 063? (answered below)
   - Answered (Miles, 2026-12-10): yes
-- [ ] (manual, Miles) Run tools/run-editmode-tests.sh or the suite in the Editor; headless run was blocked by your open Editor and MCP was down.
+- [x] (manual, Miles) Run tools/run-editmode-tests.sh or the suite in the Editor; headless run was blocked by your open Editor and MCP was down.
 - Approved for merge (Miles, 2026-12-10).

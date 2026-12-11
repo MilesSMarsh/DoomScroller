@@ -116,8 +116,19 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   never drawn (one warning). No region assets → all non-Landing cards at uniform weight
   (one warning). `Progression/RegionProgress` + `SaveData.currentRegionId` /
   `unlockedRegionIds` (old saves load into the order-1 region). Travel
-  (`FeedController.RebuildForRegion`) clears every card and redraws. Debug panel: "Unlock
-  all regions", "Travel: next region".
+  (`FeedController.RebuildForRegion`) clears every card and redraws. Debug panel: "Set boss HP
+  10%", "Defeat boss (open gate)" (059 dev endpoints online, local offline), "Travel: next region".
+- Boss/gate flow (060): `Feed/BossGatePlacer` (called by `FeedController.DrawNext`; the
+  shuffle is `DrawRegular`) puts the boss in at `bossChancePerCard`, guaranteed after
+  `bossGuaranteeAfterCards`, never in a new game's first 10 cards or twice in the live
+  window; after a boss win the gate is the next card and redraws until its target is
+  unlocked (a closed gate shows once). Counters live in `SaveData` (saved with the next
+  normal save). `Progression/BossProgress` keeps boss HP/defeats/opened gates (server
+  numbers overwrite local estimates); boss fights go through `POST /fights` from
+  remaining HP (a 400 shows an error, no device fallback online); `Progression/BossLoot`
+  rolls the key item at chance × reward factor. Gate Enter → `Encounters/RegionGateService`
+  → `POST /regions/gate`; only the server's answer unlocks and travels. The offline build
+  does all of this locally. Tests `BossFlowTests`.
 - Regions authored (052): `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and
   `Region_Forest` (order 2, 9 cards, HP 100–300). Type weights are placeholders for 066.
   Bosses (058): Green Valley `Boss_UlmarStormRoc` (key item `RocPinion`, 35%), Forest
@@ -142,7 +153,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `Feed/RegionFeedDrawer.cs`, `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
 - Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
   leave the feed stuck between cards in the browser build.
-- Gap: no region UI (053), boss/gate placement and flow (060), difficulty tags, swipe pressure, streak penalty, swipe-back
+- Gap: no region UI (053); boss/gate cards and messages unstyled (061/062); difficulty tags, swipe pressure, streak penalty, swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
   badge sims (64 per fight card) is unchecked. Odds-drop-after-defeat not yet seen on
