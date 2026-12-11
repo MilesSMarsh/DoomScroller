@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42bb6d83593991d92a621c1f3f3596be, type: 3}
+  m_Name: Region_GreenValley
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.RegionDefinition
+  regionId: green_valley
+  displayName: Green Valley
+  tagline: Rolling fields and farm roads where every adventurer begins.
+  order: 1
+  enemyHealth:
+    min: 20
+    max: 100
+  enemyAttackDamage:
+    min: 5
+    max: 11
+  baseXpReward:
+    min: 50
+    max: 140
+  cards:
+  - {fileID: 11400000, guid: c56531fad4e2993b5b405c6a7ed78878, type: 2}
+  - {fileID: 11400000, guid: 8be2bb5911ac42e19cb34e8748102e74, type: 2}
+  - {fileID: 11400000, guid: ee954e25f585a5a31a33f6b8e6f4458c, type: 2}
+  - {fileID: 11400000, guid: 71ec15ed5d07582c19edee574dc72734, type: 2}
+  - {fileID: 11400000, guid: c69ea0421e010ca439779d7db242e8fa, type: 2}
+  - {fileID: 11400000, guid: 5d61d6065cc28973da4b0c3ce88574aa, type: 2}
+  - {fileID: 11400000, guid: 3ea944ea5604c6e1f8c25200a6b7a778, type: 2}
+  - {fileID: 11400000, guid: e4ff54498b3df1469bc3d5257484a5ad, type: 2}
+  - {fileID: 11400000, guid: a8807ca58ccd66a0f9b36f865a401b98, type: 2}
+  - {fileID: 11400000, guid: f7d574aeda2c07675ad816afcdafb573, type: 2}
+  - {fileID: 11400000, guid: 81c163f2e6187887dbefe1151d286290, type: 2}
+  - {fileID: 11400000, guid: b515ef895df42a8dd9e9677f3678c1bf, type: 2}
+  - {fileID: 11400000, guid: 1adbd9131d5b00605a2c633dca973270, type: 2}
+  - {fileID: 11400000, guid: c5c15c8fdb522a4ce9bb81b7da663806, type: 2}
+  - {fileID: 11400000, guid: 7b1b2fe62f2741049f366491d1864b4a, type: 2}
+  - {fileID: 11400000, guid: a0bb0340a1545d0d8bb99fb1b417b1a0, type: 2}
+  - {fileID: 11400000, guid: ac1af1d16e666e4f9a2aeeee211d001c, type: 2}
+  - {fileID: 11400000, guid: 7e68f7f88316440ba688ce60fa8b2ad8, type: 2}
+  - {fileID: 11400000, guid: 5ccd3e53066c408d84d1ece6d869743d, type: 2}
+  - {fileID: 11400000, guid: 49af66e8aabd4453816e217c017de8da, type: 2}
+  - {fileID: 11400000, guid: 65b1ee49719e49539455addfd31a2097, type: 2}
+  - {fileID: 11400000, guid: ffe14cbcb9e14e9499d2eab1b3f510a5, type: 2}
+  - {fileID: 11400000, guid: 9b4cf95fea1d402691e51f9a96f84c12, type: 2}
+  - {fileID: 11400000, guid: ecb48db7b6564911bc3bc52ff37c473a, type: 2}
+  typeWeights:
+  - type: 1
+    weight: 58
+  - type: 4
+    weight: 18
+  - type: 0
+    weight: 8
+  - type: 2
+    weight: 6
+  - type: 6
+    weight: 4
+  - type: 3
+    weight: 3
+  - type: 7
+    weight: 3
