@@ -99,8 +99,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   migrated).
 
 ## Feed
-- Infinite vertical feed from a shuffled pool of `EncounterData` loaded from
-  `Resources/Encounters`. Card shows title, art, live reward line from its loot table,
+- Infinite vertical feed drawn from the player's current region (051):
+  `Feed/RegionDefinition` assets (`Resources/Regions/`, order, encounter list, per-type
+  weights, `Validate()`) loaded by `Feed/RegionCatalog`; `Feed/RegionFeedDrawer` picks a
+  type by weight, then a card from that type's shuffle bag. Encounters in no region are
+  never drawn (one warning). No region assets → all non-Landing cards at uniform weight
+  (one warning). `Progression/RegionProgress` + `SaveData.currentRegionId` /
+  `unlockedRegionIds` (old saves load into the order-1 region). Travel
+  (`FeedController.RebuildForRegion`) clears every card and redraws. Debug panel: "Unlock
+  all regions", "Travel: next region". Card shows title, art, live reward line from its loot table,
   odds badge, typed action button. A tap commits — no hold.
 - Odds badge: `WinOddsEstimator` tier word only (Likely / Risky / Long shot), placeholder
   per-tier colours from static `FeedBadge` (in `FeedCardView.cs`). Hidden on non-fight
@@ -109,16 +116,15 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Constitution); `Feed/MaxHealthChangeTracker` skips `Health.Changed` events that leave
   it unchanged.
 - Draw rules: `FeedDrawRules.IsDrawable(type, playerAtFloor)` blocks new Ambush draws
-  while `Health.IsAtFloor`. `DrawNext` skips undrawable entries but leaves them in the
-  shuffle bag (each drawable entry still once per pass); refills when only undrawable
-  entries remain; if none are drawable it logs a warning and draws one anyway. Ambushes
+  while `Health.IsAtFloor`; the drawer skips undrawable types/entries and logs a warning
+  if nothing is drawable. Ambushes
   already in the live window are not removed when the player hits the floor.
 - Key files: `Feed/FeedController.cs`, `Feed/FeedDrawRules.cs`, `Feed/FeedCardView.cs`,
-  `Feed/MaxHealthChangeTracker.cs`,
-  `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
+  `Feed/MaxHealthChangeTracker.cs`, `Feed/RegionDefinition.cs`, `Feed/RegionCatalog.cs`,
+  `Feed/RegionFeedDrawer.cs`, `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
 - Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
   leave the feed stuck between cards in the browser build.
-- Gap: no regions, difficulty ranges, swipe pressure, streak penalty, swipe-back
+- Gap: no region UI (053), Region Gate/boss (057–060), difficulty tags, swipe pressure, streak penalty, swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
   badge sims (64 per fight card) is unchecked. Odds-drop-after-defeat not yet seen on

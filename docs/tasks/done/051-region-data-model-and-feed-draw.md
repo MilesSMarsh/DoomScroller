@@ -2,7 +2,7 @@
 
 **Owner:** gameplay-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#feed-generation (Regions, Card mix, Resets and return trips), #semester-scope (Must 5)
 **Depends on:** none
 

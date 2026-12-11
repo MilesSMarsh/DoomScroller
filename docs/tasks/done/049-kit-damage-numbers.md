@@ -52,5 +52,5 @@ the Hearth game.
 ## Notes
 - If 047/048 are building at the same time, add tokens after theirs merge so
   `UiKitTheme.cs` and the theme assets don't conflict.
-- [ ] (manual, Miles) Hearth pop-up look not screenshotted (Unity MCP unavailable); widened pop-up box 220 to 300 so "REVIVED!" does not wrap in Noto Sans Bold.
+- [x] (manual, Miles) Hearth pop-up look not screenshotted (Unity MCP unavailable); widened pop-up box 220 to 300 so "REVIVED!" does not wrap in Noto Sans Bold.
 - Approved for merge (Miles, 2026-12-10).
