@@ -48,3 +48,8 @@ MonoBehaviour:
     weight: 3
   - type: 7
     weight: 2
+  boss: {fileID: 11400000, guid: 3d57bdaa449892fd1b4db8b8c193b0b2, type: 2}
+  gate: {fileID: 11400000, guid: 68815482c3721bd49bd77ac0677c0e4b, type: 2}
+  bossChancePerCard: 0.05
+  bossGuaranteeAfterCards: 20
+  gateGuaranteeAfterCards: 20

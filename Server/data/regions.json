@@ -1,0 +1,55 @@
+{
+    "regions": [
+        {
+            "id": "green_valley",
+            "order": 1,
+            "cardIds": [
+                "Enemy_Wolf",
+                "Enemy_RogueSlime",
+                "Enemy_QuillbackBoar",
+                "Enemy_MarshLeech",
+                "Enemy_WidowSpider",
+                "Ambush_Bandit",
+                "Ambush_HighwayCutthroat",
+                "Dungeon_WidowsThicket",
+                "Resource_SturdyTree",
+                "Resource_LargeThicket",
+                "Resource_LargeBoulder",
+                "Resource_IronVein",
+                "Resource_SilverVein",
+                "Resource_WebbedHollow",
+                "Treasure_GlitteringChest",
+                "Merchant_WanderingTrader",
+                "Tavern_TheTavern",
+                "Enemy_GriskGoblin",
+                "Enemy_DewdropSlime",
+                "Enemy_BurrowBadger",
+                "Enemy_StonehornRam",
+                "Ambush_GoblinRaidingParty",
+                "Resource_GrassyQuarry",
+                "Resource_WildHerbPatch"
+            ],
+            "bossId": "Boss_UlmarStormRoc",
+            "gateId": "RegionGate_ToForest",
+            "gateTargetRegionId": "forest"
+        },
+        {
+            "id": "forest",
+            "order": 2,
+            "cardIds": [
+                "Enemy_RustboundGolem",
+                "Enemy_BonewroughtSentinel",
+                "Enemy_HollowCrownRevenant",
+                "Ambush_IroncladRaider",
+                "Resource_AncientOak",
+                "Dungeon_BonewroughtDepths",
+                "Dungeon_HollowCrownCrypt",
+                "Merchant_WanderingTrader",
+                "Tavern_TheTavern"
+            ],
+            "bossId": "Boss_TorvunRootbackGolem",
+            "gateId": "RegionGate_ToDesert",
+            "gateTargetRegionId": "desert"
+        }
+    ]
+}

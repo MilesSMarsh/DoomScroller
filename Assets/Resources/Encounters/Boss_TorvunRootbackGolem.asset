@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
+  m_Name: Boss_TorvunRootbackGolem
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
+  title: Torvun the Rootback Golem
+  type: 8
+  artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
+  cardColor: {r: 0.22, g: 0.38, b: 0.2, a: 1}
+  description: A stone golem as old as the woodland, with whole trees growing from
+    its back.
+  baseXpReward: 450
+  goldReward: 320
+  lootTable:
+    percentByRarity:
+    - 0
+    - 15
+    - 40
+    - 33
+    - 12
+    minItemCount: 5
+    maxItemCount: 7
+    weapons:
+    - {fileID: 11400000, guid: 1c5cf3276ea44c4f827787ed2d6962a6, type: 2}
+    - {fileID: 11400000, guid: ccd56c215f2e4f068055c1b903edd374, type: 2}
+    - {fileID: 11400000, guid: 9dd92052529243c5902afebed29358a4, type: 2}
+    - {fileID: 11400000, guid: 2e172e9457c34ca1b6a824591a53a10d, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: ed633eb4e8c241b5ab0edb55644737af, type: 2}
+    - {fileID: 11400000, guid: 54bd996e71704879baac64a0b966870f, type: 2}
+    - {fileID: 11400000, guid: 93ccfe3ba10d4a06bc1a2c4a1f4294ec, type: 2}
+    - {fileID: 11400000, guid: 2c472724a26f4119bf13b334ea7eb506, type: 2}
+    materials:
+    - {fileID: 11400000, guid: 1d611f11dfc3d430781a7a7299b625fe, type: 2}
+    - {fileID: 11400000, guid: 554ad8eca2d3b9eb9b9e0f5aec1b0247, type: 2}
+    - {fileID: 11400000, guid: fd13e7c61e6f74e0cb289324075bf947, type: 2}
+    - {fileID: 11400000, guid: b19ce57e120ebb5c7827ba8c7f32c082, type: 2}
+  enemyHealth: 700
+  enemyAttackDamage: 28
+  enemyAttackSpeed: 0.7
+  bossHpRegenPercentPerHour: 10
+  epithet: Rootback Golem
+  introLine: Stone grinds on stone as the oldest trees in the Forest begin to walk.
+  victoryLine: The golem sinks to its knees, and the trees on its back fall still.
+  defeatLine: The golem turns back toward the deep wood, unhurried and unbroken.
+  keyItem: {fileID: 11400000, guid: 0229f728859a72d50ae11a694d62e9f2, type: 2}
+  keyItemDropChance: 0.3
+  keyItemRarity: 3
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers:
+  - type: 1
+    multiplier: 1.5
+  - type: 0
+    multiplier: 1.25
+  - type: 4
+    multiplier: 1.15
+  - type: 2
+    multiplier: 0.6
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

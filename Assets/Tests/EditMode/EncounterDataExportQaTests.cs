@@ -65,7 +65,7 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void IsFight_TrueOnlyForEnemyAndAmbush()
+        public void IsFight_TrueOnlyForEnemyAmbushAndBoss()
         {
             var all = (EncounterType[])Enum.GetValues(typeof(EncounterType));
             foreach (var type in all)
@@ -73,7 +73,7 @@ namespace DoomScroller.Tests.EditMode
                 var e = MakeEncounter("X", type);
                 try
                 {
-                    bool expected = type == EncounterType.Enemy || type == EncounterType.Ambush;
+                    bool expected = type == EncounterType.Enemy || type == EncounterType.Ambush || type == EncounterType.Boss;
                     Assert.AreEqual(expected, EncounterDataExporter.IsFight(e), "IsFight wrong for " + type);
                 }
                 finally
@@ -287,8 +287,8 @@ namespace DoomScroller.Tests.EditMode
             var json = EncounterDataExporter.ExportCurrentAssets();
             var export = JsonUtility.FromJson<EncounterDataExporter.ExportFile>(json);
             Assert.IsNotEmpty(export.encounters);
-            Assert.IsTrue(export.encounters.All(e => e.type == "Enemy" || e.type == "Ambush"),
-                "Only Enemy/Ambush may appear in encounters.json (dungeon rooms and resource nodes stay device-resolved).");
+            Assert.IsTrue(export.encounters.All(e => e.type == "Enemy" || e.type == "Ambush" || e.type == "Boss"),
+                "Only Enemy/Ambush/Boss may appear in encounters.json (dungeon rooms and resource nodes stay device-resolved).");
             Assert.AreEqual(export.encounters.Length, export.encounters.Select(e => e.id).Distinct().Count());
         }
     }
