@@ -421,6 +421,11 @@ namespace DoomScroller.Encounters
                 {
                     DailyMissionTracker.Board.RecordEnemyDefeated();
                 }
+                // Rewards shrink with current max HP; scaled once here, the single place a
+                // fight win grants them. The base XP still derives the gold fallback.
+                var rewardFactor = RewardScaling.Factor(_health);
+                var baseXp = xpReward;
+                xpReward = RewardScaling.ScaleAmount(baseXp, rewardFactor);
                 var previousLevel = progression.Level;
                 progression.AddXp(xpReward);
 
@@ -428,7 +433,7 @@ namespace DoomScroller.Encounters
                 // on anything created before loot tables existed, which RollLootTable
                 // treats as "exactly one, always Plain" — the exact behavior this
                 // replaced).
-                var items = RewardGenerator.RollLootTable(_data.lootTable);
+                var items = RewardScaling.KeepItems(RewardGenerator.RollLootTable(_data.lootTable), rewardFactor, new System.Random());
                 foreach (var rolledItem in items)
                 {
                     loadout.AddToInventory(rolledItem);
@@ -436,7 +441,7 @@ namespace DoomScroller.Encounters
 
                 // Not granted here — RewardChestView.Show only stores it, and actually
                 // adds it to the wallet once the chest is opened.
-                var goldReward = RewardGenerator.ResolveGoldReward(_data.goldReward, xpReward);
+                var goldReward = RewardScaling.ScaleAmount(RewardGenerator.ResolveGoldReward(_data.goldReward, baseXp), rewardFactor);
 
                 // A Treasure card's own chest art; a Combat win keeps the generic chest —
                 // _data.foregroundArt there is the creature portrait, not a chest.

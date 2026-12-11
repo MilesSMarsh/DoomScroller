@@ -13,9 +13,26 @@ namespace DoomScroller.Progression
     public class PlayerHealth
     {
         // A defeat costs this fraction of TrueMaxHealth off CurrentMaxHealth, down to
-        // Floor — never lower, so repeated losses can't lock you out entirely.
-        private const float DefeatPenaltyFraction = 0.25f;
-        private const float FloorFraction = 0.2f;
+        // Floor — never lower, so repeated losses can't lock you out entirely. Mirrors
+        // the server (ProfileService.DefeatPenaltyFraction); keep the two in step.
+        public const double DefeatPenaltyFraction = 0.10;
+        private const double FloorFraction = 0.2;
+
+        // GDD regen: 1% of TrueMaxHealth per 36 s. Defaults for ProfileController.
+        public const float DefaultRegenPercentPerInterval = 1f;
+        public const float DefaultRegenIntervalSeconds = 36f;
+
+        // Server rule: round half to even.
+        public static int DefeatPenaltyFor(int trueMax)
+        {
+            return (int)Math.Round(trueMax * DefeatPenaltyFraction, MidpointRounding.ToEven);
+        }
+
+        // Server rule: round half away from zero, never below 1.
+        public static int FloorFor(int trueMax)
+        {
+            return Math.Max(1, (int)Math.Round(trueMax * FloorFraction, MidpointRounding.AwayFromZero));
+        }
 
         public int TrueMaxHealth { get; private set; }
         public int CurrentMaxHealth { get; private set; }
@@ -26,7 +43,7 @@ namespace DoomScroller.Progression
         // Regenerate() call, the same way backgrounding the app already is today.
         public long LastRegenUtcTicks => _lastRegenUtc.Ticks;
 
-        private readonly int _regenPerInterval;
+        private readonly double _regenPercentPerInterval;
         private readonly float _regenIntervalSeconds;
         private DateTime _lastRegenUtc;
         private readonly Func<DateTime> _deviceUtcNow;
@@ -51,17 +68,17 @@ namespace DoomScroller.Progression
 
         // Never lower than this, however many defeats in a row — rounded, floored at 1
         // so a very low TrueMaxHealth can't compute a floor of 0.
-        public int Floor => Mathf.Max(1, Mathf.RoundToInt(TrueMaxHealth * FloorFraction));
+        public int Floor => FloorFor(TrueMaxHealth);
 
         public bool IsAtFloor => CurrentMaxHealth <= Floor;
 
-        public PlayerHealth(int trueMaxHealth, int regenPerInterval, float regenIntervalSeconds, Func<DateTime> deviceUtcNow = null, Func<double> monotonicSeconds = null)
+        public PlayerHealth(int trueMaxHealth, float regenPercentPerInterval, float regenIntervalSeconds, Func<DateTime> deviceUtcNow = null, Func<double> monotonicSeconds = null)
         {
             _monotonicSeconds = monotonicSeconds ?? (() => DefaultMonotonic.Elapsed.TotalSeconds);
             _deviceUtcNow = deviceUtcNow ?? (() => DateTime.UtcNow);
             TrueMaxHealth = trueMaxHealth;
             CurrentMaxHealth = trueMaxHealth;
-            _regenPerInterval = regenPerInterval;
+            _regenPercentPerInterval = regenPercentPerInterval;
             _regenIntervalSeconds = regenIntervalSeconds;
             _lastRegenUtc = Now;
         }
@@ -105,8 +122,13 @@ namespace DoomScroller.Progression
         // Called once when a fight ends in defeat (including leaving one early).
         public void ApplyDefeatPenalty()
         {
-            var penalty = Mathf.RoundToInt(TrueMaxHealth * DefeatPenaltyFraction);
-            CurrentMaxHealth = Mathf.Max(Floor, CurrentMaxHealth - penalty);
+            // A loss at the floor changes nothing.
+            if (CurrentMaxHealth <= Floor)
+            {
+                return;
+            }
+
+            CurrentMaxHealth = Mathf.Max(Floor, CurrentMaxHealth - DefeatPenaltyFor(TrueMaxHealth));
             Changed?.Invoke();
         }
 
@@ -165,15 +187,28 @@ namespace DoomScroller.Progression
                 return;
             }
 
+            // Same math as ProfileService.ApplyRegen: whole intervals only, and the clock
+            // advances only by the intervals that paid for the HP granted.
             var elapsedSeconds = (Now - _lastRegenUtc).TotalSeconds;
-            var ticks = (int)(elapsedSeconds / _regenIntervalSeconds);
-            if (ticks <= 0)
+            var ticks = (long)(elapsedSeconds / _regenIntervalSeconds);
+            var perInterval = TrueMaxHealth * _regenPercentPerInterval / 100.0;
+            var gain = perInterval > 0 ? (long)Math.Floor(ticks * perInterval + 1e-9) : 0;
+            if (gain <= 0)
             {
                 return;
             }
 
-            CurrentMaxHealth = Mathf.Min(TrueMaxHealth, CurrentMaxHealth + ticks * _regenPerInterval);
-            _lastRegenUtc += TimeSpan.FromSeconds(ticks * _regenIntervalSeconds);
+            var used = Math.Min(ticks, (long)Math.Ceiling(gain / perInterval - 1e-9));
+            CurrentMaxHealth = (int)Math.Min(TrueMaxHealth, CurrentMaxHealth + gain);
+            if (CurrentMaxHealth >= TrueMaxHealth)
+            {
+                _lastRegenUtc = Now;
+            }
+            else
+            {
+                _lastRegenUtc += TimeSpan.FromSeconds(used * _regenIntervalSeconds);
+            }
+
             Changed?.Invoke();
         }
 
@@ -204,7 +239,13 @@ namespace DoomScroller.Progression
             }
 
             var missing = TrueMaxHealth - CurrentMaxHealth;
-            var ticksNeeded = Mathf.CeilToInt(missing / (float)Mathf.Max(1, _regenPerInterval));
+            var perInterval = TrueMaxHealth * _regenPercentPerInterval / 100.0;
+            if (perInterval <= 0)
+            {
+                return float.PositiveInfinity;
+            }
+
+            var ticksNeeded = (int)Math.Max(1, Math.Ceiling(missing / perInterval - 1e-9));
             return SecondsUntilNextTick() + (ticksNeeded - 1) * _regenIntervalSeconds;
         }
     }

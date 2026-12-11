@@ -94,7 +94,7 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsTrue(service.ApplyCommitted(attempt, response, health, null));
             Assert.IsFalse(service.ApplyCommitted(attempt, response, health, null));
 
-            Assert.AreEqual(75, health.CurrentMaxHealth);
+            Assert.AreEqual(90, health.CurrentMaxHealth);
             Assert.AreEqual(9, _revision);
         }
 
@@ -108,7 +108,7 @@ namespace DoomScroller.Tests.EditMode
 
             service.ApplyCommitted(attempt, Fight(200, FightOutcome.Loss), health, null);
 
-            Assert.AreEqual(75, health.CurrentMaxHealth);
+            Assert.AreEqual(90, health.CurrentMaxHealth);
         }
 
         [Test]
@@ -139,7 +139,7 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsFalse(service.ApplyCommitted(attempt, pending, health, null));
             Assert.IsTrue(service.AcknowledgeAsync(pending.FightId).Result);
 
-            Assert.AreEqual(75, health.CurrentMaxHealth);
+            Assert.AreEqual(90, health.CurrentMaxHealth);
             Assert.AreEqual(new[] { "pending", "ack:old" }, client.Calls);
         }
     }

@@ -101,7 +101,7 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Result_PenaltyArithmetic_IsTwentyFivePercentClampedToFloor()
+        public void Result_PenaltyArithmetic_IsTenPercentClampedToFloor()
         {
             var loadout = Loadout(12);
             var data = MakeEncounter(120, 10, 1f);
@@ -109,7 +109,7 @@ namespace DoomScroller.Tests.EditMode
 
             var floor = new PlayerHealth(TrueMax, 0, 1f).Floor;
             Assert.AreEqual(20, floor);
-            Assert.AreEqual(Mathf.Max(floor, r.Hp - 25), r.HpAfterPenalty);
+            Assert.AreEqual(Mathf.Max(floor, r.Hp - PlayerHealth.DefeatPenaltyFor(TrueMax)), r.HpAfterPenalty);
         }
 
         [Test]

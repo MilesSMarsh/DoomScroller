@@ -34,6 +34,7 @@ namespace DoomScroller.Encounters
         private EncounterData _data;
         private PlayerLoadout _loadout;
         private PlayerAttributes _attributes;
+        private PlayerHealth _health;
         private GameSettings _settings;
 
         private Text _titleText;
@@ -196,8 +197,9 @@ namespace DoomScroller.Encounters
             return view;
         }
 
-        public void Show(EncounterData data, PlayerLoadout loadout, PlayerAttributes attributes, GameSettings settings)
+        public void Show(EncounterData data, PlayerLoadout loadout, PlayerAttributes attributes, GameSettings settings, PlayerHealth health = null)
         {
+            _health = health;
             gameObject.SetActive(true);
             _data = data;
             _loadout = loadout;
@@ -297,15 +299,32 @@ namespace DoomScroller.Encounters
                 return;
             }
 
+            var rewardFactor = RewardScaling.Factor(_health);
+            var rng = new System.Random();
+            var granted = 0;
             foreach (var threshold in cleared)
             {
-                var amount = Mathf.Max(1, Mathf.RoundToInt(threshold.rewardAmount * _attributes.ResourceYieldMultiplier));
+                var rolled = Mathf.Max(1, Mathf.RoundToInt(threshold.rewardAmount * _attributes.ResourceYieldMultiplier));
+                // Each material is kept with probability = factor (weakened gatherers lose some).
+                var amount = RewardScaling.KeepCount(rolled, rewardFactor, rng);
+                if (amount == 0)
+                {
+                    continue;
+                }
+
+                granted += amount;
                 for (var i = 0; i < amount; i++)
                 {
                     _loadout.AddToInventory(MaterialGenerator.GenerateFromDefinition(threshold.rewardMaterial, threshold.rewardRarity));
                 }
 
                 CreateRewardLine(threshold, amount);
+            }
+
+            if (granted == 0)
+            {
+                CreateLabel(_rewardLines, "NoReward", "Your weakened state left you empty-handed this time.",
+                    28, FontStyle.Italic, 60);
             }
         }
 

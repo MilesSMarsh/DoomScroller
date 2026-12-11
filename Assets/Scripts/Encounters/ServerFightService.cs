@@ -31,8 +31,6 @@ namespace DoomScroller.Encounters
         // Used only to draw a recovered (pending) fight's Revive HP bar; the potion that
         // fired is already gone from the loaded profile, so its percent is unknown.
         public const int AssumedRevivePercent = 50;
-        // Mirrors PlayerHealth's defeat penalty; only used to rebuild a recovered loss's start HP.
-        private const float DefeatPenaltyFraction = 0.25f;
 
         private readonly IServerClient _client;
         private readonly Func<bool> _reviveArmed;
@@ -160,7 +158,7 @@ namespace DoomScroller.Encounters
                 return health.CurrentMaxHealth;
             }
 
-            var penalty = Mathf.RoundToInt(health.TrueMaxHealth * DefeatPenaltyFraction);
+            var penalty = PlayerHealth.DefeatPenaltyFor(health.TrueMaxHealth);
             return Mathf.Min(health.TrueMaxHealth, health.CurrentMaxHealth + penalty);
         }
     }

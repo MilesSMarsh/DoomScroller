@@ -157,7 +157,7 @@ namespace DoomScroller.Tests.EditMode
             var changed = service.ApplyCommitted(attempt, Resp(200, FightOutcome.Loss, reviveFired: true), health, null);
 
             Assert.IsTrue(changed);
-            Assert.AreEqual(75, health.CurrentMaxHealth);
+            Assert.AreEqual(90, health.CurrentMaxHealth);
         }
 
         [Test]
@@ -191,10 +191,8 @@ namespace DoomScroller.Tests.EditMode
         {
             var service = Make(new QaClient());
             var health = new PlayerHealth(100, 10, 30f);
-            health.ApplyDefeatPenalty();
-            health.ApplyDefeatPenalty();
-            health.ApplyDefeatPenalty(); // 100 -> 75 -> 50 -> 25 (floor)
-            var attempt = service.Begin("enc", 25, 50, 50, 0);
+            for (var i = 0; i < 8; i++) health.ApplyDefeatPenalty(); // 100 -> ... -> 20 (floor)
+            var attempt = service.Begin("enc", 20, 50, 50, 0);
 
             service.ApplyCommitted(attempt, Resp(200, FightOutcome.Loss), health, null);
 
@@ -325,7 +323,7 @@ namespace DoomScroller.Tests.EditMode
             var changed = service.ApplyCommitted(new ServerFightAttempt { FightId = "old", StartHp = 100 }, pending, health, null);
 
             Assert.IsFalse(changed);
-            Assert.AreEqual(75, health.CurrentMaxHealth);
+            Assert.AreEqual(90, health.CurrentMaxHealth);
         }
 
         // --- Recovered replay numbers ---------------------------------------------------
@@ -334,16 +332,16 @@ namespace DoomScroller.Tests.EditMode
         public void Recovered_start_hp_is_unchanged_for_a_win()
         {
             var health = new PlayerHealth(100, 10, 30f);
-            health.ApplyDefeatPenalty(); // 75
+            health.ApplyDefeatPenalty(); // 90
 
-            Assert.AreEqual(75, ServerFightService.RecoveredStartHp(health, new FightResult { outcome = FightOutcome.Win }));
+            Assert.AreEqual(90, ServerFightService.RecoveredStartHp(health, new FightResult { outcome = FightOutcome.Win }));
         }
 
         [Test]
         public void Recovered_start_hp_adds_the_penalty_back_for_a_loss()
         {
             var health = new PlayerHealth(100, 10, 30f);
-            health.ApplyDefeatPenalty(); // 75
+            health.ApplyDefeatPenalty(); // 90
 
             Assert.AreEqual(100, ServerFightService.RecoveredStartHp(health, new FightResult { outcome = FightOutcome.Loss }));
         }
@@ -352,13 +350,13 @@ namespace DoomScroller.Tests.EditMode
         public void Recovered_start_hp_is_capped_at_true_max_for_a_loss()
         {
             var health = new PlayerHealth(100, 10, 30f);
-            health.ApplyDefeatPenalty(); // 75
-            health.ApplyDefeatPenalty(); // 50
-            health.ApplyDefeatPenalty(); // 25
+            health.ApplyDefeatPenalty(); // 90
+            health.ApplyDefeatPenalty(); // 80
+            health.ApplyDefeatPenalty(); // 70
 
             var start = ServerFightService.RecoveredStartHp(health, new FightResult { outcome = FightOutcome.Loss });
 
-            Assert.AreEqual(50, start);
+            Assert.AreEqual(80, start);
             Assert.LessOrEqual(start, health.TrueMaxHealth);
         }
 
@@ -368,7 +366,7 @@ namespace DoomScroller.Tests.EditMode
             var health = new PlayerHealth(100, 10, 30f);
             health.ApplyDefeatPenalty();
 
-            Assert.AreEqual(75, ServerFightService.RecoveredStartHp(health, null));
+            Assert.AreEqual(90, ServerFightService.RecoveredStartHp(health, null));
         }
 
         // --- Revive counting -----------------------------------------------------------

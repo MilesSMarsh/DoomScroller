@@ -153,7 +153,7 @@ namespace DoomScroller.Encounters
             }
             else if (data.type == EncounterType.Resource)
             {
-                _resourceEncounterView.Show(data, profileController.Loadout, profileController.Attributes, profileController.Settings);
+                _resourceEncounterView.Show(data, profileController.Loadout, profileController.Attributes, profileController.Settings, profileController.Health);
             }
             else if (data.type == EncounterType.WanderingMerchant)
             {

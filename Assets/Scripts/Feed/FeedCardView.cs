@@ -53,6 +53,22 @@ namespace DoomScroller.Feed
         private WinOddsTier _tier;
 
         public EncounterData Data => _data;
+        private float _rewardFactor = 1f;
+
+        // Re-renders the reward line with XP and gold scaled by the player's current max HP.
+        public void SetRewardFactor(float factor)
+        {
+            if (Mathf.Approximately(_rewardFactor, factor) && _rewardDetailText != null && _rewardDetailText.text.Length > 0)
+            {
+                return;
+            }
+
+            _rewardFactor = factor;
+            if (_data != null && _rewardDetailText != null)
+            {
+                _rewardDetailText.text = ExpectedRewardText(_data, _rewardFactor);
+            }
+        }
 
         // "Locked" covers both outcomes: a win completes the encounter, a loss locks it
         // out too (no infinite retries against the same card) — see SetLocked.
@@ -217,7 +233,7 @@ namespace DoomScroller.Feed
             _titleText.text = data.title;
             _badgeText.text = BaseBadgeText(data);
             _rewardText.text = data.description;
-            _rewardDetailText.text = ExpectedRewardText(data);
+            _rewardDetailText.text = ExpectedRewardText(data, _rewardFactor);
 
             _actionBannerText.text = ActionLabel(data.type).ToUpperInvariant();
             _actionBannerImage.color = ActionColor(data.type);
@@ -232,17 +248,20 @@ namespace DoomScroller.Feed
         // Gear" default. Dungeon spans Plain up to a guaranteed Runed treasure room (see
         // DungeonGenerator, which keeps its own hardcoded per-depth progression); Tavern
         // never grants anything.
-        private static string ExpectedRewardText(EncounterData data)
+        internal static string ExpectedRewardText(EncounterData data, float factor = 1f)
         {
+            var xp = DoomScroller.Progression.RewardScaling.ScaleAmount(data.baseXpReward, factor);
+            var gold = DoomScroller.Progression.RewardScaling.ScaleAmount(
+                DoomScroller.Progression.RewardGenerator.ResolveGoldReward(data.goldReward, data.baseXpReward), factor);
             return data.type switch
             {
                 EncounterType.Tavern => "No combat — shop, chat, and upgrade",
-                EncounterType.Dungeon => $"+{data.baseXpReward}+ XP · Plain → Runed Gear",
+                EncounterType.Dungeon => $"+{xp}+ XP · Plain → Runed Gear",
                 EncounterType.Resource => $"Deal damage in {data.resourceTimerSeconds:0}s for resources",
                 EncounterType.Landing => "",
                 EncounterType.Enemy or EncounterType.Ambush or EncounterType.Treasure =>
-                    DoomScroller.Progression.RewardGenerator.DescribeLootTable(data.lootTable, data.baseXpReward),
-                _ => $"+{data.baseXpReward} XP · Plain Gear"
+                    DoomScroller.Progression.RewardGenerator.DescribeLootTable(data.lootTable, xp) + $" · {gold} gold",
+                _ => $"+{xp} XP · Plain Gear"
             };
         }
 

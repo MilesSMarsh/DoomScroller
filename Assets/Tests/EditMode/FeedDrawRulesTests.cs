@@ -35,7 +35,7 @@ namespace DoomScroller.Tests.EditMode
         public void IsAtFloor_TrueAfterRepeatedDefeats()
         {
             var health = MakeHealth();
-            for (var i = 0; i < 5; i++)
+            for (var i = 0; i < 8; i++)
             {
                 health.ApplyDefeatPenalty();
             }

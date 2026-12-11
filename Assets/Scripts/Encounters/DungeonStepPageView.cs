@@ -174,17 +174,20 @@ namespace DoomScroller.Encounters
             {
                 if (_step.IsFinalTreasureRoom)
                 {
+                    var factor = RewardScaling.Factor(health);
+                    var xp = RewardScaling.ScaleAmount(_step.XpReward, factor);
+                    var items = RewardScaling.KeepItems(_step.RewardItems, factor, new System.Random());
                     var previousLevel = progression.Level;
-                    progression.AddXp(_step.XpReward);
-                    foreach (var item in _step.RewardItems)
+                    progression.AddXp(xp);
+                    foreach (var item in items)
                     {
                         loadout.AddToInventory(item);
                     }
                     // Everything banked across the whole run, plus this room's own —
                     // opening this one chest is what actually grants all of it at once.
-                    AccumulatedGold = accumulatedGold + _step.GoldReward;
+                    AccumulatedGold = accumulatedGold + RewardScaling.ScaleAmount(_step.GoldReward, factor);
 
-                    ShowRewardChest(_step.XpReward, AccumulatedGold, _step.RewardItems, progression, previousLevel, wallet);
+                    ShowRewardChest(xp, AccumulatedGold, items, progression, previousLevel, wallet);
                     _advanceHintText.text = "";
                     // The run ends here regardless, so this doesn't feed a next step —
                     // set for consistency only.
@@ -195,13 +198,15 @@ namespace DoomScroller.Encounters
                     // A mid-run pickup — gold + item(s), never XP (that's reserved for
                     // actually finishing the run) — and the run continues afterward, so
                     // this doesn't touch progression.Level/AddXp at all.
-                    foreach (var item in _step.RewardItems)
+                    var bonusFactor = RewardScaling.Factor(health);
+                    var bonusItems = RewardScaling.KeepItems(_step.RewardItems, bonusFactor, new System.Random());
+                    foreach (var item in bonusItems)
                     {
                         loadout.AddToInventory(item);
                     }
-                    AccumulatedGold = accumulatedGold + _step.GoldReward;
+                    AccumulatedGold = accumulatedGold + RewardScaling.ScaleAmount(_step.GoldReward, bonusFactor);
 
-                    ShowRewardChest(0, AccumulatedGold, _step.RewardItems, progression, progression.Level, wallet);
+                    ShowRewardChest(0, AccumulatedGold, bonusItems, progression, progression.Level, wallet);
                     _advanceHintText.text = "◂ Swipe left to press deeper into the dungeon";
                     // No fight happened here, so HP carries through exactly as it was
                     // entering this room — unlike Rest, a treasure pickup doesn't heal.

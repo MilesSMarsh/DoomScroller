@@ -40,13 +40,13 @@ namespace DoomScroller.Tests.EditMode
             var refreshes = new List<bool>();
             health.Changed += () => refreshes.Add(tracker.ShouldRefresh(health.CurrentMaxHealth));
 
-            health.ApplyDefeatPenalty(); // 100 -> 75
+            health.ApplyDefeatPenalty(); // 100 -> 90
 
             CollectionAssert.AreEqual(new[] { true }, refreshes);
         }
 
         [Test]
-        public void DefeatAtFloor_FiresChanged_ButTrackerDoesNotRefresh()
+        public void DefeatAtFloor_DoesNotFireChanged()
         {
             var health = new PlayerHealth(100, 10, 30f);
             var tracker = new MaxHealthChangeTracker();
@@ -54,28 +54,28 @@ namespace DoomScroller.Tests.EditMode
             var refreshes = new List<bool>();
             health.Changed += () => refreshes.Add(tracker.ShouldRefresh(health.CurrentMaxHealth));
 
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i < 10; i++)
             {
                 health.ApplyDefeatPenalty();
             }
 
-            // 100 -> 75 -> 50 -> 25 -> 20 (floor), then two more defeats at the floor.
+            // 100 -> 90 -> ... -> 20 (floor) in eight losses; a loss at the floor changes nothing.
             Assert.AreEqual(health.Floor, health.CurrentMaxHealth);
-            Assert.AreEqual(6, refreshes.Count, "Changed should fire once per defeat");
-            CollectionAssert.AreEqual(new[] { true, true, true, true, false, false }, refreshes);
+            Assert.AreEqual(8, refreshes.Count, "Changed should fire once per loss that lowers HP");
+            CollectionAssert.AreEqual(new[] { true, true, true, true, true, true, true, true }, refreshes);
         }
 
         [Test]
         public void RegenTick_RaisesCurrentMax_TrackerRefreshes()
         {
             var health = new PlayerHealth(100, 10, 30f);
-            health.ApplyDefeatPenalty(); // 75
+            health.ApplyDefeatPenalty(); // 90
             var tracker = new MaxHealthChangeTracker();
             tracker.ShouldRefresh(health.CurrentMaxHealth);
             var refreshes = new List<bool>();
             health.Changed += () => refreshes.Add(tracker.ShouldRefresh(health.CurrentMaxHealth));
 
-            health.FullyHeal(); // 75 -> 100
+            health.FullyHeal(); // 90 -> 100
 
             CollectionAssert.AreEqual(new[] { true }, refreshes);
         }
@@ -84,15 +84,15 @@ namespace DoomScroller.Tests.EditMode
         public void TrueMaxIncrease_ThatMovesCurrentMax_TrackerRefreshes()
         {
             var health = new PlayerHealth(100, 10, 30f);
-            health.ApplyDefeatPenalty(); // current 75
+            health.ApplyDefeatPenalty(); // current 90
             var tracker = new MaxHealthChangeTracker();
             tracker.ShouldRefresh(health.CurrentMaxHealth);
             var refreshes = new List<bool>();
             health.Changed += () => refreshes.Add(tracker.ShouldRefresh(health.CurrentMaxHealth));
 
-            health.SetTrueMaxHealth(110); // current 75 -> 85
+            health.SetTrueMaxHealth(110); // current 90 -> 100
 
-            Assert.AreEqual(85, health.CurrentMaxHealth);
+            Assert.AreEqual(100, health.CurrentMaxHealth);
             CollectionAssert.AreEqual(new[] { true }, refreshes);
         }
 

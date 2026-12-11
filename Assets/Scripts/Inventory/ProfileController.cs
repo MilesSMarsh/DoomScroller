@@ -26,10 +26,10 @@ namespace DoomScroller.Inventory
 
         [Header("Health / Energy Gate")]
         [SerializeField] private int maxHealth = 100;
-        [SerializeField] private int regenPerInterval = 10;
-        [Tooltip("Real seconds between regen ticks. Defaults are tuned for quick testing — " +
-                  "raise this for real energy-system pacing (e.g. 60-300s).")]
-        [SerializeField] private float regenIntervalSeconds = 30f;
+        [Tooltip("Percent of true max HP regained per interval (GDD: 1). Matches the server.")]
+        [SerializeField] private float regenPercentPerInterval = PlayerHealth.DefaultRegenPercentPerInterval;
+        [Tooltip("Real seconds between regen ticks (GDD: 36). Matches the server.")]
+        [SerializeField] private float regenIntervalSeconds = PlayerHealth.DefaultRegenIntervalSeconds;
 
         [Header("Attributes")]
         [Tooltip("How much TrueMaxHealth one Constitution point is worth — recomputed on " +
@@ -204,7 +204,7 @@ namespace DoomScroller.Inventory
         {
             _loadout = new PlayerLoadout(startingInventory, playerSprite);
             _progression = new PlayerProgression();
-            _health = new PlayerHealth(maxHealth, regenPerInterval, regenIntervalSeconds);
+            _health = new PlayerHealth(maxHealth, regenPercentPerInterval, regenIntervalSeconds);
             _attributes = new PlayerAttributes();
             _settings = new GameSettings();
             _wallet = new PlayerWallet(startingGold);

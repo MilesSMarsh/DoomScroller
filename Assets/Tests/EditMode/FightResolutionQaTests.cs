@@ -398,13 +398,13 @@ namespace DoomScroller.Tests.EditMode
 
         // ---- Defeat max-HP rule (the server applies the same rule to the stored profile) ----
 
-        // Pinned values: 25% of true max rounded like Mathf.RoundToInt (half to even), floored at
+        // Pinned values: 10% of true max rounded half to even, floored at
         // max(1, round(20% of true max)). The server's ApplyDefeatPenalty must produce the same numbers.
-        [TestCase(10, 8)]
-        [TestCase(30, 22)]
-        [TestCase(50, 38)]
-        [TestCase(101, 76)]
-        public void DefeatPenalty_LowersCurrentMaxOnce_ByRoundedQuarter(int trueMax, int expectedAfterOneLoss)
+        [TestCase(10, 9)]
+        [TestCase(30, 27)]
+        [TestCase(50, 45)]
+        [TestCase(101, 91)]
+        public void DefeatPenalty_LowersCurrentMaxOnce_ByRoundedTenth(int trueMax, int expectedAfterOneLoss)
         {
             var health = new PlayerHealth(trueMax, 1, 60f);
             health.ApplyDefeatPenalty();
