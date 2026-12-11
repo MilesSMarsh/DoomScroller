@@ -156,8 +156,8 @@ namespace DoomScroller.Tests.EditMode
 
         private EncounterData Draw()
         {
-            var method = typeof(FeedController).GetMethod("DrawNext", AnyInstance);
-            Assert.IsNotNull(method, "FeedController.DrawNext not found");
+            var method = typeof(FeedController).GetMethod("DrawRegular", AnyInstance);
+            Assert.IsNotNull(method, "FeedController.DrawRegular not found");
             return (EncounterData)method.Invoke(_feed, null);
         }
 

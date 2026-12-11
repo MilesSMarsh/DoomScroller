@@ -92,7 +92,7 @@ namespace DoomScroller.Encounters
             }
 
             var data = Resources.LoadAll<EncounterData>("Encounters").FirstOrDefault(e => e.Id == pending.EncounterId);
-            if (data == null || (data.type != EncounterType.Enemy && data.type != EncounterType.Ambush))
+            if (data == null || (data.type != EncounterType.Enemy && data.type != EncounterType.Ambush && data.type != EncounterType.Boss))
             {
                 Debug.LogWarning("[ServerFight] Pending fight for unknown encounter " + pending.EncounterId + "; acknowledging.");
                 await fights.AcknowledgeAsync(pending.FightId);
@@ -117,6 +117,7 @@ namespace DoomScroller.Encounters
             profileController.Loaded += OnProfileLoaded;
 
             _resolutionView.ReturnToFeedRequested += OnBackToFeed;
+            _resolutionView.ErrorRaised += ShowMessage;
             _resolutionView.EncounterWon += feedController.MarkWon;
             _resolutionView.EncounterLost += feedController.MarkLost;
 
@@ -137,8 +138,77 @@ namespace DoomScroller.Encounters
             _wanderingMerchantView.ReturnToFeedRequested += OnBackToFeed;
         }
 
+        private bool _enteringGate;
+        private UnityEngine.UI.Text _toast;
+        private float _toastUntil;
+
+        // Region Gate cards are not a screen: Enter asks the server, then the feed teleports.
+        private async Task EnterGateAsync(EncounterData gate)
+        {
+            if (_enteringGate)
+            {
+                return;
+            }
+
+            _enteringGate = true;
+            try
+            {
+                var service = new RegionGateService(ServerSession.Client, profileController.Regions, profileController.Bosses,
+                    profileController.TakeServerRevision);
+                var result = await service.EnterAsync(gate);
+                if (result.Status == GateEntryStatus.Error || result.Status == GateEntryStatus.NotOpen)
+                {
+                    ShowMessage(result.Message);
+                }
+            }
+            finally
+            {
+                _enteringGate = false;
+            }
+        }
+
+        // A short plain message over the feed (gate and boss errors). Styling is 062's.
+        private void ShowMessage(string message)
+        {
+            Debug.LogWarning("[060] " + message);
+            if (_toast == null)
+            {
+                var go = new GameObject("Message", typeof(RectTransform));
+                go.transform.SetParent(transform, false);
+                var rect = (RectTransform)go.transform;
+                rect.anchorMin = new Vector2(0f, 0.85f);
+                rect.anchorMax = new Vector2(1f, 0.95f);
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                _toast = go.AddComponent<UnityEngine.UI.Text>();
+                _toast.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                _toast.fontSize = 36;
+                _toast.alignment = TextAnchor.MiddleCenter;
+                _toast.color = Color.white;
+                _toast.raycastTarget = false;
+            }
+
+            _toast.text = message;
+            _toast.gameObject.SetActive(true);
+            _toastUntil = Time.unscaledTime + 4f;
+        }
+
+        private void Update()
+        {
+            if (_toast != null && _toast.gameObject.activeSelf && Time.unscaledTime > _toastUntil)
+            {
+                _toast.gameObject.SetActive(false);
+            }
+        }
+
         private void OnEncounterSelected(EncounterData data)
         {
+            if (data.type == EncounterType.RegionGate)
+            {
+                _ = EnterGateAsync(data);
+                return;
+            }
+
             feedController.gameObject.SetActive(false);
 
             if (data.type == EncounterType.Dungeon)

@@ -201,6 +201,26 @@ namespace DoomScroller.Progression
         public int qualityLevel;
     }
 
+    // Boss state kept in the client's own save (the offline build's only copy; online the
+    // server's "bossState" wins). See BossProgress.
+    [Serializable]
+    public class BossStateEntry
+    {
+        public string bossId;
+        public int hp;
+        public long lastUtcTicks;
+        public int defeated;
+    }
+
+    // Cards drawn in a region since its boss / gate card last appeared (060).
+    [Serializable]
+    public class RegionCardCounter
+    {
+        public string regionId;
+        public int bossCards;
+        public int gateCards;
+    }
+
     // Everything persisted across a session. itemPool holds every distinct ItemData
     // reference the loadout currently touches (owned, equipped, known-potion-type, or
     // revive-upgraded) exactly once; every other list below references it by index so
@@ -244,5 +264,11 @@ namespace DoomScroller.Progression
         // Regions (051). Missing in older saves: load as current = unlocked = the order-1 region.
         public string currentRegionId;
         public List<string> unlockedRegionIds = new();
+
+        // Boss and gate placement (060), all additive: older saves load with empty lists/0.
+        public List<BossStateEntry> bossProgress = new();
+        public List<string> openGateIds = new();
+        public List<RegionCardCounter> regionCardCounters = new();
+        public int feedCardsDrawn;
     }
 }

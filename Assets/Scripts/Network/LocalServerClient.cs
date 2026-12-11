@@ -8,7 +8,8 @@ namespace DoomScroller.Network
 {
     // Offline IServerClient for the browser build: no network, the profile lives in local
     // storage. Fights are not resolved here: CommitFight answers 400 so the existing
-    // device fallback in CombatResolutionView resolves them. Regen is credited by
+    // device fallback in CombatResolutionView resolves them (bosses too, with their HP kept
+    // in the local profile; gate entry is applied locally by RegionGateService). Regen is credited by
     // PlayerHealth from healthLastRegenUtcTicks, so nothing extra is needed for time away.
     public sealed class LocalServerClient : IServerClient
     {
@@ -23,6 +24,7 @@ namespace DoomScroller.Network
             _utcNow = utcNow ?? (() => DateTime.UtcNow);
         }
 
+        public bool IsOffline => true;
         public bool IsSignedIn => true;
         public string PlayerId => LocalPlayerId;
         public string Username => LocalPlayerId;

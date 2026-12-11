@@ -107,6 +107,7 @@ namespace DoomScroller.Network
         {
             public bool hasPending; public string fightId; public string encounterId; public int seed;
             public bool reviveFired; public int revision; public FightResult result; public string error;
+            public int bossHpBefore; public int bossHpAfter; public int bossMaxHp; public int timesDefeated; public bool gateOpened;
         }
 
         public async Task<FightResponse> CommitFightAsync(string fightId, string encounterId, bool reviveArmed)
@@ -120,6 +121,30 @@ namespace DoomScroller.Network
         public async Task<bool> AcknowledgeFightAsync(string fightId) =>
             (await SendAsync("POST", "/fights/" + Uri.EscapeDataString(fightId) + "/ack")).Ok;
 
+        [Serializable] class GateRequest { public string gateEncounterId; }
+        [Serializable] class BossDebugRequest { public string bossId; public int hp; }
+        [Serializable]
+        class GateEnvelope { public int revision; public string currentRegionId; public string[] unlockedRegionIds; public string error; }
+
+        public async Task<GateResponse> EnterGateAsync(string gateEncounterId)
+        {
+            var res = await SendAsync("POST", "/regions/gate", JsonUtility.ToJson(new GateRequest { gateEncounterId = gateEncounterId }));
+            GateEnvelope env = null;
+            if (!string.IsNullOrEmpty(res.Body))
+            {
+                try { env = JsonUtility.FromJson<GateEnvelope>(res.Body); }
+                catch (ArgumentException) { env = null; }
+            }
+            if (env == null) return new GateResponse(res.Status, null);
+            return new GateResponse(res.Status, env.error, env.currentRegionId, env.unlockedRegionIds, env.revision);
+        }
+
+        public async Task<bool> DebugSetBossHpAsync(string bossId, int hp) =>
+            (await SendAsync("POST", "/debug/set-boss-hp", JsonUtility.ToJson(new BossDebugRequest { bossId = bossId, hp = hp }))).Ok;
+
+        public async Task<bool> DebugDefeatBossAsync(string bossId) =>
+            (await SendAsync("POST", "/debug/defeat-boss", JsonUtility.ToJson(new BossDebugRequest { bossId = bossId }))).Ok;
+
         static FightResponse ParseFight(ServerResponse res)
         {
             if (res.Status == 0 || string.IsNullOrEmpty(res.Body)) return new FightResponse(res.Status, false, null, null, 0, false, 0, null, null);
@@ -128,7 +153,8 @@ namespace DoomScroller.Network
             catch (ArgumentException) { env = null; }
             if (env == null) return new FightResponse(res.Ok ? 0 : res.Status, false, null, null, 0, false, 0, null, null);
             return new FightResponse(res.Status, env.hasPending, env.fightId, env.encounterId, env.seed, env.reviveFired,
-                env.revision, env.hasPending ? env.result : null, env.error);
+                env.revision, env.hasPending ? env.result : null, env.error,
+                env.bossHpBefore, env.bossHpAfter, env.bossMaxHp, env.timesDefeated, env.gateOpened);
         }
 
         public static ServerClient CreateDefault()

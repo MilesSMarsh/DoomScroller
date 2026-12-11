@@ -50,6 +50,8 @@ namespace DoomScroller.Inventory
         private GameSettings _settings;
         private PlayerWallet _wallet;
         private RegionProgress _regions;
+        private BossProgress _bosses;
+        private Feed.BossGatePlacer _placer;
         private ProfileView _profileView;
         private EquipSlotDetailView _equipSlotDetailView;
 
@@ -60,6 +62,8 @@ namespace DoomScroller.Inventory
         public GameSettings Settings => _settings;
         public PlayerWallet Wallet => _wallet;
         public RegionProgress Regions => _regions;
+        public BossProgress Bosses => _bosses;
+        public Feed.BossGatePlacer Placer => _placer;
 
         private ProfileSync _sync;
         private bool _applying;
@@ -100,6 +104,37 @@ namespace DoomScroller.Inventory
         // Revision after a server-resolved fight changed the stored profile.
         public void TakeServerRevision(int revision) => _sync?.SetRevision(revision);
 
+        // Re-reads the server profile and applies only its boss state and regions (after a dev
+        // endpoint changed them); unsaved local edits are untouched.
+        public async System.Threading.Tasks.Task RefreshBossStateAsync()
+        {
+            if (ServerSession.Client == null || ServerSession.Client.IsOffline)
+            {
+                return;
+            }
+
+            var response = await ServerSession.Client.LoadProfileAsync();
+            if (!response.Ok || string.IsNullOrEmpty(response.Json))
+            {
+                return;
+            }
+
+            _applying = true;
+            try
+            {
+                var save = JsonUtility.FromJson<SaveData>(response.Json);
+                _sync?.SetRevision(response.Revision);
+                _regions.LoadState(save.currentRegionId, save.unlockedRegionIds);
+                _bosses.LoadFrom(response.Json, save);
+                _regions.NotifyLoaded();
+                _bosses.NotifyLoaded();
+            }
+            finally
+            {
+                _applying = false;
+            }
+        }
+
         private void Awake()
         {
             BuildDefaultState();
@@ -129,6 +164,7 @@ namespace DoomScroller.Inventory
             _wallet.Changed += Save;
             _settings.Changed += Save;
             _regions.Changed += Save;
+            _bosses.Changed += Save;
             DailyMissionTracker.Board.Changed += Save;
         }
 
@@ -209,6 +245,8 @@ namespace DoomScroller.Inventory
             _settings = new GameSettings();
             _wallet = new PlayerWallet(startingGold);
             _regions = new RegionProgress(Feed.RegionCatalog.LoadFromResources());
+            _bosses = new BossProgress(() => _health.UtcNow);
+            _placer = new Feed.BossGatePlacer(new System.Random(), _regions.Catalog, _bosses.IsGateOpen, _regions.IsUnlocked);
         }
 
         private void StartFresh()
@@ -241,6 +279,8 @@ namespace DoomScroller.Inventory
             _settings.LoadState(save.autoConsumeRevivePotions);
             _wallet.LoadState(save.gold);
             _regions.LoadState(save.currentRegionId, save.unlockedRegionIds);
+            _bosses.LoadFrom(json, save);
+            _placer.LoadState(save);
             DailyMissionTracker.Board.LoadState(save.dailyMissions);
         }
 
@@ -259,6 +299,7 @@ namespace DoomScroller.Inventory
                 _settings.NotifyLoaded();
                 _wallet.NotifyLoaded();
                 _regions.NotifyLoaded();
+                _bosses.NotifyLoaded();
             }
             finally
             {
@@ -304,6 +345,8 @@ namespace DoomScroller.Inventory
             data.attributeUnspentPoints = _attributes.UnspentPoints;
             data.gold = _wallet.Gold;
             _regions.CaptureInto(data);
+            _bosses.CaptureInto(data);
+            _placer.CaptureInto(data);
             data.autoConsumeRevivePotions = _settings.AutoConsumeRevivePotions;
             data.dailyMissions = DailyMissionTracker.Board.CaptureState();
             return JsonUtility.ToJson(data);

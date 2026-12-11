@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DoomScroller.Feed;
 using DoomScroller.Inventory;
 using DoomScroller.Network;
 using DoomScroller.Progression;
@@ -18,6 +19,8 @@ namespace DoomScroller.Encounters
         public string EncounterId;
         public int StartHp;
         public int EnemyMaxHp;
+        // A boss starts at its remaining HP; 0 = full (every other fight).
+        public int EnemyStartHp;
         public int ReviveHp;
         public int ReviveCountBefore;
     }
@@ -111,7 +114,8 @@ namespace DoomScroller.Encounters
         // Revive). Take its revision and make the local copy match, once per fight id. The
         // "already lower / already spent" checks keep this safe if a reload of the server
         // profile (409, retry after reconnect) got there first. True when anything was applied.
-        public bool ApplyCommitted(ServerFightAttempt attempt, FightResponse response, PlayerHealth health, PlayerLoadout loadout)
+        public bool ApplyCommitted(ServerFightAttempt attempt, FightResponse response, PlayerHealth health, PlayerLoadout loadout,
+            BossProgress bosses = null, RegionCatalog regions = null)
         {
             if (!_applied.Add(attempt.FightId))
             {
@@ -128,6 +132,12 @@ namespace DoomScroller.Encounters
                 changed = true;
             }
 
+            if (bosses != null && response.HasBoss)
+            {
+                ApplyBoss(attempt.EncounterId, response, bosses, regions);
+                changed = true;
+            }
+
             if (response.ReviveFired && loadout != null && CountRevivePotions(loadout) >= attempt.ReviveCountBefore)
             {
                 loadout.ConsumeRevivePotion(loadout.GetBestRevivePotion());
@@ -135,6 +145,14 @@ namespace DoomScroller.Encounters
             }
 
             return changed;
+        }
+
+        // The boss fields of a response go to the local boss state (the server's numbers
+        // overwrite any local estimate).
+        public static void ApplyBoss(string bossId, FightResponse response, BossProgress bosses, RegionCatalog regions)
+        {
+            var gateId = regions?.FindByBoss(bossId)?.gate?.Id;
+            bosses.ApplyFightResponse(bossId, response.BossHpAfter, response.TimesDefeated, response.GateOpened, gateId);
         }
 
         // A pending fight was already applied to the profile that just loaded; only the

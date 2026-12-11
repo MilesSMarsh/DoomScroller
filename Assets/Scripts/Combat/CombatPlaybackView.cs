@@ -193,7 +193,7 @@ namespace DoomScroller.Combat
         // instant win. reviveHp is the HP a fired Revive restores (see FightReplay.ReviveHp);
         // the carried Revive potion is spent here only if the result says it fired.
         public IEnumerator Play(FightResult result, int playerStartHp, int enemyMaxHp, int reviveHp,
-            PlayerLoadout loadout, Sprite enemySprite, Color enemyColor, bool consumeRevive = true)
+            PlayerLoadout loadout, Sprite enemySprite, Color enemyColor, bool consumeRevive = true, int enemyStartHp = 0)
         {
             _playerPortrait.sprite = loadout.PlayerSprite;
             _playerBaseColor = loadout.PlayerSprite != null ? Color.white : UiKit.Theme.portraitPlaceholder;
@@ -217,10 +217,10 @@ namespace DoomScroller.Combat
             }
 
             UpdateHealthBar(_playerHealthFill, _playerHealthLabel, playerStartHp, playerStartHp);
-            UpdateHealthBar(_enemyHealthFill, _enemyHealthLabel, enemyMaxHp, enemyMaxHp);
+            UpdateHealthBar(_enemyHealthFill, _enemyHealthLabel, enemyStartHp > 0 ? Mathf.Min(enemyStartHp, enemyMaxHp) : enemyMaxHp, enemyMaxHp);
 
             var beats = result.beats ?? new CombatBeat[0];
-            var timeline = FightReplay.BuildHpTimeline(result, playerStartHp, enemyMaxHp, reviveHp);
+            var timeline = FightReplay.BuildHpTimeline(result, playerStartHp, enemyMaxHp, reviveHp, enemyStartHp);
 
             // Seed each ability's cooldown bar toward its first cast (every active
             // ability starts on cooldown with nothing having cast yet).
@@ -545,6 +545,10 @@ namespace DoomScroller.Combat
             var label = go.AddComponent<Text>();
             StylePopup(label, kind);
             label.alignment = TextAnchor.MiddleCenter;
+            // Noto Sans lines are ~1.36 em tall: a 54 px hit is ~74 px, taller than the
+            // 70 px box, and UGUI's default Truncate then draws nothing. Let it overflow.
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.text = text;
 
             var startPoint = LocalPointIn(_effectsLayer, anchor);

@@ -65,17 +65,19 @@ namespace DoomScroller.UI
             MakeButton(panelRect, "PenaltyButton", "Apply Defeat Penalty", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(0.5f, 1), new Vector2(0, -144), new Vector2(640, 100), OnPenalty);
 
-            MakeButton(panelRect, "UnlockRegionsButton", "Unlock all regions", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(0, -264), new Vector2(640, 100), OnUnlockRegions);
+            MakeButton(panelRect, "BossHpButton", "Set boss HP 10%", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+                new Vector2(0.5f, 1), new Vector2(0, -264), new Vector2(640, 100), () => _ = OnBossDebugAsync(false));
+            MakeButton(panelRect, "DefeatBossButton", "Defeat boss (open gate)", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+                new Vector2(0.5f, 1), new Vector2(0, -384), new Vector2(640, 100), () => _ = OnBossDebugAsync(true));
             MakeButton(panelRect, "TravelNextButton", "Travel: next region", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
-                new Vector2(0.5f, 1), new Vector2(0, -384), new Vector2(640, 100), OnTravelNext);
+                new Vector2(0.5f, 1), new Vector2(0, -504), new Vector2(640, 100), OnTravelNext);
 
             _result = MakeLabel(panelRect, "Result", "", 30);
             var resultRect = (RectTransform)_result.transform;
             resultRect.anchorMin = Vector2.zero;
             resultRect.anchorMax = Vector2.one;
             resultRect.offsetMin = new Vector2(24, 24);
-            resultRect.offsetMax = new Vector2(-24, -504);
+            resultRect.offsetMax = new Vector2(-24, -624);
             _result.alignment = TextAnchor.UpperLeft;
 
             _panel.SetActive(false);
@@ -97,11 +99,59 @@ namespace DoomScroller.UI
             Debug.Log("Apply Defeat Penalty: " + message);
         }
 
-        private void OnUnlockRegions()
+        // Online: the server's dev endpoints, then re-read the profile. Offline: the local boss
+        // state. Targets the current region's boss.
+        private async System.Threading.Tasks.Task OnBossDebugAsync(bool defeat)
         {
-            var regions = _feed.DebugProfile.Regions;
-            regions.UnlockAll();
-            _result.text = "Unlocked: " + string.Join(", ", regions.Unlocked);
+            var profile = _feed.DebugProfile;
+            var boss = profile.Regions.Catalog.Find(profile.Regions.Current)?.boss;
+            if (boss == null)
+            {
+                _result.text = "This region has no boss.";
+                return;
+            }
+
+            var client = Network.ServerSession.Client;
+            if (client == null)
+            {
+                _result.text = "Not connected.";
+                return;
+            }
+
+            if (client.IsOffline)
+            {
+                if (defeat)
+                {
+                    var gateId = profile.Regions.Catalog.FindByBoss(boss.Id)?.gate?.Id;
+                    profile.Bosses.RecordLocal(boss, gateId, true, 0);
+                }
+                else
+                {
+                    profile.Bosses.DebugSetHp(boss, Mathf.Max(1, boss.enemyHealth / 10));
+                }
+
+                _result.text = defeat ? "Boss defeated locally; gate open." : "Boss HP set to 10%.";
+                return;
+            }
+
+            var ok = defeat
+                ? await client.DebugDefeatBossAsync(boss.Id)
+                : await client.DebugSetBossHpAsync(boss.Id, Mathf.Max(1, boss.enemyHealth / 10));
+            if (!ok)
+            {
+                _result.text = "Server debug endpoint unavailable (needs DEBUG_ENDPOINTS=true).";
+                return;
+            }
+
+            var wasOpen = profile.Bosses.IsGateOpen(profile.Regions.Catalog.Find(profile.Regions.Current).gate?.Id);
+            await profile.RefreshBossStateAsync();
+            var gate = profile.Regions.Catalog.Find(profile.Regions.Current).gate;
+            if (defeat && gate != null && !wasOpen)
+            {
+                profile.Bosses.NotifyGateOpened(gate.Id);
+            }
+
+            _result.text = defeat ? "Boss defeated on the server; gate open." : "Boss HP set to 10%.";
         }
 
         private void OnTravelNext()

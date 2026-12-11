@@ -71,17 +71,48 @@ namespace DoomScroller.Network
         public readonly int Revision;
         public readonly FightResult Result;
         public readonly string Error;
+        // Boss fights only (BossMaxHp > 0): the boss's HP before/after, times defeated, and
+        // whether this win opened the region's gate.
+        public readonly int BossHpBefore;
+        public readonly int BossHpAfter;
+        public readonly int BossMaxHp;
+        public readonly int TimesDefeated;
+        public readonly bool GateOpened;
         public FightResponse(long status, bool hasPending, string fightId, string encounterId, int seed, bool reviveFired,
-            int revision, FightResult result, string error)
+            int revision, FightResult result, string error, int bossHpBefore = 0, int bossHpAfter = 0, int bossMaxHp = 0,
+            int timesDefeated = 0, bool gateOpened = false)
         {
             Status = status; HasPending = hasPending; FightId = fightId; EncounterId = encounterId; Seed = seed;
             ReviveFired = reviveFired; Revision = revision; Result = result; Error = error;
+            BossHpBefore = bossHpBefore; BossHpAfter = bossHpAfter; BossMaxHp = bossMaxHp;
+            TimesDefeated = timesDefeated; GateOpened = gateOpened;
+        }
+        public bool HasBoss => BossMaxHp > 0;
+        public bool Ok => Status >= 200 && Status < 300;
+    }
+
+    // Result of POST /regions/gate. 400 = Error says why (gate not open, target not available);
+    // 409 = profile changed, retry; 0 = no response.
+    public readonly struct GateResponse
+    {
+        public readonly long Status;
+        public readonly string Error;
+        public readonly string CurrentRegionId;
+        public readonly string[] UnlockedRegionIds;
+        public readonly int Revision;
+        public GateResponse(long status, string error, string currentRegionId = null, string[] unlockedRegionIds = null, int revision = 0)
+        {
+            Status = status; Error = error; CurrentRegionId = currentRegionId;
+            UnlockedRegionIds = unlockedRegionIds ?? new string[0]; Revision = revision;
         }
         public bool Ok => Status >= 200 && Status < 300;
     }
 
     public interface IServerClient
     {
+        // True for the offline build: no server, so boss fights and gates resolve on the device.
+        bool IsOffline => false;
+
         // True while a token is held. There is no anonymous sign-in: the player registers or logs in.
         bool IsSignedIn { get; }
         string PlayerId { get; }
@@ -121,5 +152,12 @@ namespace DoomScroller.Network
 
         // POST /fights/{id}/ack once the replay has been shown. True when the server recorded it.
         Task<bool> AcknowledgeFightAsync(string fightId) => Task.FromResult(false);
+
+        // POST /regions/gate: unlocks the gate's target region and makes it current (server-validated).
+        Task<GateResponse> EnterGateAsync(string gateEncounterId) => Task.FromResult(new GateResponse(0, null));
+
+        // Dev-only server endpoints (/debug/set-boss-hp, /debug/defeat-boss); 404 when off.
+        Task<bool> DebugSetBossHpAsync(string bossId, int hp) => Task.FromResult(false);
+        Task<bool> DebugDefeatBossAsync(string bossId) => Task.FromResult(false);
     }
 }

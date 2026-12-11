@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using System.Threading.Tasks;
 using DoomScroller.Combat;
 using DoomScroller.CombatCore;
@@ -188,6 +189,9 @@ namespace DoomScroller.Encounters
             return view;
         }
 
+        // A fight that cannot continue (boss rejected by the server); shown over the feed.
+        public event Action<string> ErrorRaised;
+
         public void BindServer(ServerFightService fights, ProfileController profile)
         {
             _fights = fights;
@@ -220,7 +224,13 @@ namespace DoomScroller.Encounters
             // Ambush is combat-wise identical to Enemy (see EncounterType.Ambush) — both
             // get the full animated beat-by-beat playback, only Treasure/other non-combat
             // types reveal straight to an outcome with no fight to show.
-            var isFight = data.type == EncounterType.Enemy || data.type == EncounterType.Ambush;
+            var isFight = data.type == EncounterType.Enemy || data.type == EncounterType.Ambush || data.type == EncounterType.Boss;
+            // A boss fights from its remaining HP (regen estimated locally, the server decides).
+            var enemyStartHp = data.type == EncounterType.Boss && _profile != null ? _profile.Bosses.CurrentHp(data) : 0;
+            if (pending.HasValue && pending.Value.HasBoss)
+            {
+                enemyStartHp = pending.Value.BossHpBefore;
+            }
             _playback.gameObject.SetActive(isFight);
 
             // Always enter at full of whatever CurrentMaxHealth currently is — the
@@ -233,7 +243,7 @@ namespace DoomScroller.Encounters
             if (_serverFight)
             {
                 // The seed is the server's; this input only supplies the replay's HP numbers.
-                var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth, 0);
+                var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth, 0, enemyStartHp);
                 var startHp = pending.HasValue ? ServerFightService.RecoveredStartHp(health, pending.Value.Result) : health.CurrentMaxHealth;
                 var revivePercent = input.reviveArmed ? input.revivePercent : ServerFightService.AssumedRevivePercent;
                 attempt = pending.HasValue
@@ -241,11 +251,13 @@ namespace DoomScroller.Encounters
                     : _fights.Begin(data.Id, startHp, 0, 0, ServerFightService.CountRevivePotions(loadout));
                 attempt.StartHp = startHp;
                 attempt.EnemyMaxHp = input.enemy.maxHp;
+                attempt.EnemyStartHp = enemyStartHp;
                 attempt.ReviveHp = FightReplay.ReviveHp(startHp, revivePercent);
             }
             else
             {
-                fight = CombatResolver.ResolveEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth);
+                fight = CombatResolver.ResolveEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth, null, enemyStartHp);
+                RecordLocalBoss(fight);
             }
 
             _outcomeText.text = "";
@@ -325,7 +337,21 @@ namespace DoomScroller.Encounters
 
             var startHp = fight.Input.player.startHp;
             return _playback.Play(fight.Result, startHp, fight.Input.enemy.maxHp,
-                FightReplay.ReviveHp(startHp, fight.Input.revivePercent), loadout, _data.foregroundArt, _data.cardColor);
+                FightReplay.ReviveHp(startHp, fight.Input.revivePercent), loadout, _data.foregroundArt, _data.cardColor,
+                enemyStartHp: fight.Input.enemy.startHp);
+        }
+
+        // Offline build: a device-resolved boss fight updates the boss HP kept in the local
+        // profile, with the server's rules (BossProgress.RecordLocal).
+        private void RecordLocalBoss(CombatResolver.ResolvedFight fight)
+        {
+            if (fight == null || _data.type != EncounterType.Boss || _profile == null)
+            {
+                return;
+            }
+
+            var gateId = _profile.Regions.Catalog.FindByBoss(_data.Id)?.gate?.Id;
+            _profile.Bosses.RecordLocal(_data, gateId, fight.Result.outcome == FightOutcome.Win, fight.Result.finalEnemyHp);
         }
 
         private static IEnumerator WaitFor(Task task)
@@ -348,6 +374,11 @@ namespace DoomScroller.Encounters
             {
                 response = pending.Value;
                 _fights.MarkAlreadyApplied(attempt.FightId);
+                if (response.HasBoss && response.GateOpened && _profile != null)
+                {
+                    // Recovered boss fight that opened the gate: queue the gate card again.
+                    _profile.Bosses.NotifyGateOpened(_profile.Regions.Catalog.FindByBoss(_data.Id)?.gate?.Id);
+                }
             }
             else
             {
@@ -363,13 +394,24 @@ namespace DoomScroller.Encounters
 
                     if (response.Status == 400)
                     {
+                        // A boss never falls back to the device online: the server owns its HP.
+                        if (_data.type == EncounterType.Boss && ServerSession.Client?.IsOffline != true)
+                        {
+                            Debug.LogWarning("[ServerFight] Boss fight rejected: " + response.Error);
+                            _serverFailed = true;
+                            ErrorRaised?.Invoke(string.IsNullOrEmpty(response.Error) ? "The boss fight was rejected." : response.Error);
+                            yield break;
+                        }
+
                         // The server can't resolve this card (not in its catalog yet, or a type
                         // it doesn't handle): fall back to a device-resolved fight so the card
                         // still plays, with the usual local defeat penalty.
                         Debug.LogWarning("[ServerFight] Commit rejected, resolving on device: " + response.Error);
                         _serverFight = false;
                         _leaveButtonGo.SetActive(_data.type != EncounterType.Ambush);
-                        var local = CombatResolver.ResolveEncounter(loadout, _attributes, _settings, _data, _health.CurrentMaxHealth);
+                        var local = CombatResolver.ResolveEncounter(loadout, _attributes, _settings, _data, _health.CurrentMaxHealth,
+                            null, attempt.EnemyStartHp);
+                        RecordLocalBoss(local);
                         yield return StartCoroutine(PlayFight(local, loadout));
                         yield break;
                     }
@@ -389,11 +431,11 @@ namespace DoomScroller.Encounters
                     }
                 }
 
-                _fights.ApplyCommitted(attempt, response, _health, loadout);
+                _fights.ApplyCommitted(attempt, response, _health, loadout, _profile?.Bosses, _profile?.Regions.Catalog);
             }
 
             yield return StartCoroutine(_playback.Play(response.Result, attempt.StartHp, attempt.EnemyMaxHp, attempt.ReviveHp,
-                loadout, _data.foregroundArt, _data.cardColor, consumeRevive: false));
+                loadout, _data.foregroundArt, _data.cardColor, consumeRevive: false, enemyStartHp: attempt.EnemyStartHp));
 
             // Fire and forget: if it fails the fight just replays once more next launch.
             _ = _fights.AcknowledgeAsync(attempt.FightId);
@@ -434,6 +476,12 @@ namespace DoomScroller.Encounters
                 // treats as "exactly one, always Plain" — the exact behavior this
                 // replaced).
                 var items = RewardScaling.KeepItems(RewardGenerator.RollLootTable(_data.lootTable), rewardFactor, new System.Random());
+                var keyItem = BossLoot.RollKeyItem(_data, rewardFactor, new System.Random());
+                if (keyItem != null)
+                {
+                    items = items.Append(keyItem).ToArray();
+                }
+
                 foreach (var rolledItem in items)
                 {
                     loadout.AddToInventory(rolledItem);

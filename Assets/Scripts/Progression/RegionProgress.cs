@@ -59,6 +59,14 @@ namespace DoomScroller.Progression
             return true;
         }
 
+        // The server's answer to a Region Gate entry: its unlocked list and the region to
+        // travel to. Fires Changed once (the feed then teleports and redraws).
+        public void ApplyServerRegions(string currentId, IEnumerable<string> unlockedIds)
+        {
+            LoadState(currentId, unlockedIds);
+            Changed?.Invoke();
+        }
+
         public void UnlockAll()
         {
             var changed = false;

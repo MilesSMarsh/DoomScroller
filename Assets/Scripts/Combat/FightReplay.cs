@@ -38,12 +38,14 @@ namespace DoomScroller.Combat
         }
 
         // HP of both sides after each beat, in order. Misses deal no damage.
-        public static BeatHp[] BuildHpTimeline(FightResult result, int playerStartHp, int enemyMaxHp, int reviveHp)
+        public static BeatHp[] BuildHpTimeline(FightResult result, int playerStartHp, int enemyMaxHp, int reviveHp,
+            int enemyStartHp = 0)
         {
             var beats = result.beats ?? new CombatBeat[0];
             var timeline = new BeatHp[beats.Length];
             var playerHp = playerStartHp;
-            var enemyHp = enemyMaxHp;
+            // A boss may start below max; 0 = full.
+            var enemyHp = enemyStartHp > 0 ? Math.Min(enemyStartHp, enemyMaxHp) : enemyMaxHp;
 
             for (var i = 0; i < beats.Length; i++)
             {

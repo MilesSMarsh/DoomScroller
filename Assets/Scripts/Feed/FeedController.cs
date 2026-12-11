@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DoomScroller.Combat;
+using DoomScroller.Encounters;
 using DoomScroller.Inventory;
 using DoomScroller.UI;
 using UnityEngine;
@@ -32,6 +33,7 @@ namespace DoomScroller.Feed
         private RegionFeedDrawer _drawer;
         private EncounterData[] _allEncounters;
         private string _feedRegionId;
+        private RegionDefinition _feedRegion;
         private EncounterData _landingCard;
         private FeedCardView _activeCard;
 
@@ -66,6 +68,8 @@ namespace DoomScroller.Feed
             profileController.Loadout.Changed += RefreshAllChances;
             _healthTracker.ShouldRefresh(profileController.Health.CurrentMaxHealth);
             profileController.Health.Changed += OnHealthChanged;
+            profileController.Bosses.Changed += RefreshAllChances;
+            profileController.Bosses.GateOpened += OnGateOpened;
         }
 
         private void OnDestroy()
@@ -78,6 +82,48 @@ namespace DoomScroller.Feed
             profileController.Regions.Changed -= OnRegionChanged;
             profileController.Loadout.Changed -= RefreshAllChances;
             profileController.Health.Changed -= OnHealthChanged;
+            profileController.Bosses.Changed -= RefreshAllChances;
+            profileController.Bosses.GateOpened -= OnGateOpened;
+        }
+
+        // A boss win opened a gate: it becomes the next card drawn. When the feed is on screen
+        // (debug button) the cards drawn ahead are replaced now; otherwise MarkWon does it once
+        // the player is back on the feed.
+        private void OnGateOpened(string gateId)
+        {
+            var region = profileController.Regions.Catalog.FindByGate(gateId);
+            if (region == null)
+            {
+                return;
+            }
+
+            profileController.Placer.QueueGate(region.regionId);
+            if (isActiveAndEnabled && _pager != null)
+            {
+                InsertQueuedGateNext();
+            }
+        }
+
+        // Replaces the not-yet-seen cards after the current one so the queued gate is drawn next.
+        private void InsertQueuedGateNext()
+        {
+            if (_feedRegion == null || !profileController.Placer.HasPendingGate(_feedRegionId))
+            {
+                return;
+            }
+
+            while (_windowEndIndex - 1 > _currentAbsoluteIndex)
+            {
+                var last = _liveCards[_liveCards.Count - 1];
+                _liveCards.RemoveAt(_liveCards.Count - 1);
+                last.transform.SetParent(null);
+                Destroy(last.gameObject);
+                _windowEndIndex--;
+            }
+
+            EnsureFilledThrough(_currentAbsoluteIndex + AheadBuffer);
+            Canvas.ForceUpdateCanvases();
+            _pager.Configure(_pageHeight, Mathf.Max(_windowEndIndex - _windowStartIndex, 1));
         }
 
         // Travel is a teleport: when the current region differs from the one the feed was
@@ -144,6 +190,7 @@ namespace DoomScroller.Feed
             var catalog = regions.Catalog;
             var region = catalog.Find(regions.Current);
             _feedRegionId = regions.Current;
+            _feedRegion = region;
 
             if (region == null)
             {
@@ -312,6 +359,13 @@ namespace DoomScroller.Feed
                 return;
             }
 
+            // A closed Region Gate (target region not built yet) has no action.
+            if (card.Data.type == EncounterType.RegionGate &&
+                RegionGateService.IsClosed(card.Data, profileController.Regions.Catalog))
+            {
+                return;
+            }
+
             // No energy gate any more — you can always enter a fight, however low your
             // current max HP has dropped (see PlayerHealth). A weakened ceiling is
             // already the consequence.
@@ -328,6 +382,10 @@ namespace DoomScroller.Feed
         public void MarkWon(EncounterData data)
         {
             _activeCard?.SetLocked(true, "Completed");
+            if (data != null && data.type == EncounterType.Boss)
+            {
+                InsertQueuedGateNext();
+            }
         }
 
         public void MarkLost(EncounterData data)
@@ -469,11 +527,30 @@ namespace DoomScroller.Feed
         private WinOddsResult EstimateOdds(EncounterData data)
         {
             return WinOddsEstimator.Estimate(profileController.Loadout, profileController.Attributes,
-                profileController.Health.CurrentMaxHealth, data, new System.Random(_rng.Next()));
+                profileController.Health.CurrentMaxHealth, data, new System.Random(_rng.Next()),
+                enemyStartHp: data.type == EncounterType.Boss ? profileController.Bosses.CurrentHp(data) : 0);
         }
 
         // Region draw: weighted type, then that type's shuffle bag (see RegionFeedDrawer).
         private EncounterData DrawNext()
+        {
+            return profileController.Placer.Next(_feedRegion, IsLive, DrawRegular);
+        }
+
+        private bool IsLive(EncounterData data)
+        {
+            foreach (var card in _liveCards)
+            {
+                if (card.Data == data)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private EncounterData DrawRegular()
         {
             if (_drawer.TryDraw(profileController.Health.IsAtFloor, out var card))
             {

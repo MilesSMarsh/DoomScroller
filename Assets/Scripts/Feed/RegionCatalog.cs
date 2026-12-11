@@ -42,6 +42,12 @@ namespace DoomScroller.Feed
         public RegionDefinition Find(string id) =>
             string.IsNullOrEmpty(id) ? null : _regions.Find(r => r.regionId == id);
 
+        public RegionDefinition FindByBoss(string bossId) =>
+            string.IsNullOrEmpty(bossId) ? null : _regions.Find(r => r.boss != null && r.boss.Id == bossId);
+
+        public RegionDefinition FindByGate(string gateId) =>
+            string.IsNullOrEmpty(gateId) ? null : _regions.Find(r => r.gate != null && r.gate.Id == gateId);
+
         public bool Contains(string id) => Find(id) != null;
 
         // Feed-eligible encounters (from `all`) that no region lists.

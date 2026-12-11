@@ -60,6 +60,9 @@ namespace DoomScroller.Progression
             ? _anchorServerUtc.AddSeconds(_monotonicSeconds() - _anchorMonotonic)
             : _deviceUtcNow();
 
+        // Current server-anchored UTC (boss HP regen uses the same clock).
+        public DateTime UtcNow => Now;
+
         public event Action Changed;
 
         // Tells listeners (screens, the feed) that state was replaced by a server load.
