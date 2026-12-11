@@ -129,6 +129,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   rolls the key item at chance × reward factor. Gate Enter → `Encounters/RegionGateService`
   → `POST /regions/gate`; only the server's answer unlocks and travels. The offline build
   does all of this locally. Tests `BossFlowTests`.
+- Gap: GDD now has the first boss win unlock the next region and the gate only travel
+  (and keep recurring); code still unlocks on gate entry and stops drawing the gate once
+  its target is unlocked (074).
 - Regions authored (052): `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and
   `Region_Forest` (order 2, 9 cards, HP 100–300). Type weights are placeholders for 066.
   Bosses (058): Green Valley `Boss_UlmarStormRoc` (key item `RocPinion`, 35%), Forest
@@ -237,7 +240,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Alchemist: one Revive upgrade track (+10 percentage points per level, "Maxed" at 100%).
   Costs (15 gold + 10/level, 2 materials + 1/level) and the Tavern per-level refill
   surcharge are placeholders.
-- Gap: Quest Board is an empty shell. Buildings don't unlock progressively. Inn doesn't
+- Gap: Quest Board is an empty shell. No Crossroads section (region travel, 053). Buildings don't unlock progressively. Inn doesn't
   apply an offline regen multiplier. Prices don't follow the economy table yet (067/068).
 
 ## Social
@@ -391,7 +394,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   boss's HP/clock/defeated flag and opened gates. A win respawns the boss at full and
   opens the region's gate; the response carries boss HP before/after, times defeated and
   gate opened. `POST /regions/gate` unlocks the gate's target region and moves the
-  player there (only if the gate is open; closed target → error). Profiles without
+  player there (only if the gate is open; closed target → error). Gap: GDD wants the
+  boss win to unlock the target and the gate to be travel-only, with a backfill for
+  open gates (073). Profiles without
   region fields get the order-1 region on read/upload/fight. Rewards still roll on the
   client. Static data: `Server/data/regions.json`. Migration `005_fight_extra.sql`.
   Dev-only `/debug/set-boss-hp` and `/debug/defeat-boss` exist only when

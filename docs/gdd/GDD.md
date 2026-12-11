@@ -125,8 +125,9 @@ The player returns for daily missions and long-term power.
 
 - **Daily missions** on the Quest Board (planned) give bonus rewards for goals such as
   clearing a dungeon or defeating a number of enemies.
-- Each session builds toward the next region: beating a region's solo boss puts its
-  Region Gate card in the feed, and entering the gate opens the next region.
+- Each session builds toward the next region: the first win against a region's solo
+  boss unlocks the next region and puts that region's Region Gate card in the feed as
+  a quick way there.
 - Max HP regenerates while the app is closed, so a day's losses are recovered by the
   next session.
 
@@ -135,10 +136,14 @@ The player returns for daily missions and long-term power.
 The feed is built from regions and rewards engaging with the cards in front of you over
 skimming past them.
 
-- **Regions:** the feed is split into regions, each with a fixed difficulty range. Once a
-  player beats a region's solo boss, that region's Region Gate card enters the feed, and
-  entering it unlocks the next region and moves the player there; travel replaces the
-  feed's cards with the new region's. Each region takes longer and is harder to clear
+- **Regions:** the feed is split into regions, each with a fixed difficulty range. The
+  first win against a region's solo boss unlocks the next region (the server records
+  it) and adds that region's Region Gate card to the feed; entering the gate is a quick
+  trip to the unlocked region. Travel replaces the feed's cards with the new region's.
+  After the first Green Valley boss win, the Village gains a **Crossroads** section
+  (hidden until then) listing every region: current, unlocked with a Travel button, and
+  locked until the previous region's boss is beaten. The Crossroads and the gate are the
+  only ways to switch regions. Each region takes longer and is harder to clear
   than the one before; the first takes about an hour. Card difficulty comes from the region, not
   the player's gear, so upgrades make a region feel visibly easier, and re-equipping
   can't change the difficulty of cards already in the feed.
@@ -156,7 +161,8 @@ skimming past them.
   forced fights easier. Ambushes don't appear while a player is at the 20% floor.
 - **Resets and return trips:** playing a combat card at or above the region's base
   difficulty resets swipe pressure, so tapping a trivial fight can't clear it. Players
-  can return to any unlocked region freely, with normal rewards. Each new region's
+  can return to any unlocked region freely from the Village's Crossroads, with normal
+  rewards. Each new region's
   resource rewards are tuned to be more efficient to farm than earlier regions', so an
   overpowered character returning to an old region is never the best way to gather
   materials. The Economy Balance Analyst owns this curve.
@@ -170,9 +176,9 @@ skimming past them.
 | Treasure | Taps Collect, opens a chest | No risk | Built |
 | Resource node | Gear hits a node that never fights back for a fixed time | Damage dealt sets reward tiers, which stack; no loss | Built |
 | Dungeon | Pages sideways through rooms (Fight, Rest, Treasure); Rest rooms grant a buff for the rest of the run | Clear every fight to reach a guaranteed final reward; a loss, leaving early or closing the app ends and locks the run, keeping loot from cleared rooms | Built |
-| Village | Visits Tavern, Inn, Market, Blacksmith, Alchemist, Quest Board | No risk | Built (Quest Board to host daily missions) |
+| Village | Visits Tavern, Inn, Market, Blacksmith, Alchemist, Quest Board, and the Crossroads (region travel, after the first boss win) | No risk | Built (Quest Board to host daily missions; Crossroads planned) |
 | Wandering Merchant | Buys from randomly rolled stock | No risk | Built |
-| Region Gate | Taps Enter to travel to the next region; appears only after the region's solo boss is beaten | No risk | Planned |
+| Region Gate | Taps Enter to travel to the next region (already unlocked by the boss win); appears only after the region's solo boss is first beaten. A gate to a region that doesn't exist yet shows as not open | No risk | Built (travel-only rule planned) |
 | Boss | Fights a solo, raid or world boss (see [Boss types](#boss-types)) | Win: loot by contribution tier. Loss: a normal defeat for that player only | Planned |
 | Events | Other one-off cards | To be designed | Planned |
 
@@ -270,7 +276,7 @@ online at the same moment, except for live world and raid boss fights.
 
 | Type | How it works | Players | Build model |
 |---|---|---|---|
-| Solo boss | A named, fixed-power enemy that sits outside the feed's power band and can be re-encountered. Damage it takes persists between attempts, so a player can wear it down over several tries. It slowly regains HP over time, so many weak attempts can't chip it down. It is a rare card in its region's feed, guaranteed after a set number of cards, and stays fightable after it is beaten (it respawns at full HP). A win drops a large loot package and a chance at the boss's key item, a strong crafting material; the first win opens the region's Region Gate. | 1 | Async. The server stores each player's remaining boss HP. |
+| Solo boss | A named, fixed-power enemy that sits outside the feed's power band and can be re-encountered. Damage it takes persists between attempts, so a player can wear it down over several tries. It slowly regains HP over time, so many weak attempts can't chip it down. It is a rare card in its region's feed, guaranteed after a set number of cards, and stays fightable after it is beaten (it respawns at full HP). A win drops a large loot package and a chance at the boss's key item, a strong crafting material; the first win unlocks the next region and opens the region's Region Gate. | 1 | Async. The server stores each player's remaining boss HP. |
 | World boss | A rare encounter that only some players come across in the feed. Finding one drops the player into a live fight with others who found it, split into shards so each fight stays a manageable size. Every participant's loadout fights together in one shared simulation, with damage split among the players currently fighting; players watch, with no input during the fight. | Players who find it, grouped into shards | Live. The server runs one shared simulation per shard and streams it. |
 | Raid boss | The final boss, found only in the last region. It runs as the same kind of live, shared simulation, open over a longer window so more players can join. | Everyone who joins during the window | Live. The server runs one shared simulation and streams it. |
 
