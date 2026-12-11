@@ -12,7 +12,7 @@ below; every asset needs its `.meta`. Scripts are in `Assets/Scripts/`.
 | `WeaponDefinition` (`Inventory/WeaponDefinition.cs`) | `WeaponDefinitions/` | 24 | weapon name | `WeaponGenerator`, `SaveData` |
 | `AbilityDefinition` (`Inventory/AbilityDefinition.cs`) | `Abilities/` | 20 | `Ability_*` | `WeaponGenerator` |
 | `PassiveDefinition` (`Inventory/PassiveDefinition.cs`) | `Abilities/` | 18 | `Passive_*` | `WeaponGenerator` |
-| `MaterialDefinition` (`Inventory/MaterialDefinition.cs`) | `MaterialDefinitions/` | 20 | material name | `MarketGenerator`, `PlayerLoadout`, `SaveData` |
+| `MaterialDefinition` (`Inventory/MaterialDefinition.cs`) | `MaterialDefinitions/` | 22 | material name | `MarketGenerator`, `PlayerLoadout`, `SaveData` |
 | `RecipeDefinition` (`Inventory/RecipeDefinition.cs`) | `RecipeDefinitions/` | 38 | `Recipe_<Output>` | `RecipeCatalog` |
 | `EquipmentDefinition` (`Inventory/EquipmentDefinition.cs`) | `EquipmentDefinitions/` | 12 | item name | `SaveData` |
 | `ItemData` (`Inventory/ItemData.cs`, static items e.g. potions) | `Items/` | 2 | `Potion_<Effect>` | `SaveData` |
@@ -20,7 +20,7 @@ below; every asset needs its `.meta`. Scripts are in `Assets/Scripts/`.
 
 ## EncounterData
 One asset per feed card. Current mix: Enemy 12, Resource 9, Dungeon 6, Ambush 3,
-Treasure 2, Tavern 1, Landing 1, WanderingMerchant 1. `EncounterType` is serialized by
+Treasure 2, Tavern 1, Landing 1, WanderingMerchant 1, Boss 2, RegionGate 2. `EncounterType` is serialized by
 ordinal — append new values only (Boss, RegionGate were last appended). Boss and gate
 fields are listed in `memory/systems.md` (Encounters). Key fields: `title`, `type`, `artwork`,
 `foregroundArt`, `cardColor`, `description`, `baseXpReward`, `goldReward`, `lootTable`

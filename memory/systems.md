@@ -120,6 +120,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   all regions", "Travel: next region".
 - Regions authored (052): `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and
   `Region_Forest` (order 2, 9 cards, HP 100–300). Type weights are placeholders for 066.
+  Bosses (058): Green Valley `Boss_UlmarStormRoc` (key item `RocPinion`, 35%), Forest
+  `Boss_TorvunRootbackGolem` (700 HP / 28 dmg, key `GolemCore`, 30%); keys are Relic,
+  gold value 0; boss regen 10%/h; `bossChancePerCard` 0.05, guarantees 20 (placeholders).
+  Gates: `RegionGate_ToForest` → forest; `RegionGate_ToDesert` → desert (no asset, closed).
   Ten later-region cards (Frost/Ember/Cinder/Sulfur/Sunken) are in no region, so they never
   draw. Forest has no Treasure card yet (063). Card shows title, art, live reward line from its loot table,
   odds badge, typed action button. A tap commits — no hold.
