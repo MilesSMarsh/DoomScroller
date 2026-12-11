@@ -52,6 +52,8 @@ so it keeps context). After two failed rounds, escalate to Miles.
 ## Testing budget
 
 Tests cost tokens to write and maintain, so keep them few and useful:
+- Keep the EditMode suite around 500 tests (Miles, 2026-12-11). A spec that adds tests
+  near that ceiling also removes or merges overlapping ones in the same system.
 - The building agent writes the tests: at most ~5 per spec, covering the acceptance
   criteria that could regress (rules, limits, save/load). Add them to the system's
   existing test file; no duplicate `*QaTests` files.

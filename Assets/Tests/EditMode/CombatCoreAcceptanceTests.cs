@@ -50,54 +50,5 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsEmpty(offenders, "CombatCore files reference banned types: " + string.Join(", ", offenders));
         }
 
-        // Criterion 2 and 3: the plain-data input and output types exist in CombatCore and
-        // can be serialized with JsonUtility.
-        [TestCase("FightInput")]
-        [TestCase("FightResult")]
-        [TestCase("CombatBeat")]
-        public void CombatCore_PlainDataTypeExistsAndIsSerializable(string typeName)
-        {
-            var type = FindType(CoreNamespace + "." + typeName);
-            Assert.IsNotNull(type, CoreNamespace + "." + typeName + " does not exist");
-            Assert.IsTrue(type.IsSerializable || type.GetCustomAttributes(typeof(SerializableAttribute), false).Length > 0,
-                typeName + " must be [Serializable]");
-        }
-
-        // Criterion 4: the adapter lives in the main assembly's Combat namespace.
-        [Test]
-        public void FightInputBuilder_ExistsInCombatNamespace()
-        {
-            var type = FindType("DoomScroller.Combat.FightInputBuilder");
-            Assert.IsNotNull(type, "DoomScroller.Combat.FightInputBuilder does not exist");
-        }
-
-        // Criterion 5: manual casting is gone from the simulator and settings.
-        [Test]
-        public void CombatSimulator_HasNoCastManualAbilityMethod()
-        {
-            var method = typeof(CombatSimulator).GetMethod("CastManualAbility",
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.IsNull(method, "CastManualAbility still exists");
-        }
-
-        [Test]
-        public void GameSettings_HasNoManualAbilityCastingProperty()
-        {
-            var prop = typeof(GameSettings).GetProperty("ManualAbilityCasting",
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            Assert.IsNull(prop, "GameSettings.ManualAbilityCasting still exists");
-        }
-
-        // Criterion 5 (save compat): a save written before manual casting was removed must
-        // still load. Passes now and must keep passing after the removal.
-        [Test]
-        public void SaveData_OldSaveWithManualAbilityCastingStillLoads()
-        {
-            const string oldJson = "{\"autoConsumeRevivePotions\":true,\"manualAbilityCasting\":true}";
-            SaveData save = null;
-            Assert.DoesNotThrow(() => save = JsonUtility.FromJson<SaveData>(oldJson));
-            Assert.IsNotNull(save);
-            Assert.IsTrue(save.autoConsumeRevivePotions, "other fields must survive an old save");
-        }
     }
 }

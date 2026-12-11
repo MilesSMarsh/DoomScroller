@@ -7,14 +7,6 @@ namespace DoomScroller.Tests.EditMode
 {
     public class FeedBadgeTests
     {
-        [TestCase(WinOddsTier.Likely, "Likely")]
-        [TestCase(WinOddsTier.Risky, "Risky")]
-        [TestCase(WinOddsTier.LongShot, "Long shot")]
-        public void LabelFor_MapsEachTier(WinOddsTier tier, string expected)
-        {
-            Assert.AreEqual(expected, FeedBadge.LabelFor(tier));
-        }
-
         [TestCase(EncounterType.Treasure)]
         [TestCase(EncounterType.Tavern)]
         [TestCase(EncounterType.Resource)]
@@ -33,15 +25,5 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsTrue(FeedBadge.IsVisible(type));
         }
 
-        [Test]
-        public void ColorFor_ThreeDistinctColours()
-        {
-            var l = FeedBadge.ColorFor(WinOddsTier.Likely);
-            var r = FeedBadge.ColorFor(WinOddsTier.Risky);
-            var s = FeedBadge.ColorFor(WinOddsTier.LongShot);
-            Assert.AreNotEqual(l, r);
-            Assert.AreNotEqual(r, s);
-            Assert.AreNotEqual(l, s);
-        }
     }
 }

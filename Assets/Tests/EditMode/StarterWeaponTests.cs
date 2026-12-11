@@ -11,12 +11,6 @@ namespace DoomScroller.Tests.EditMode
             Resources.Load<WeaponDefinition>("WeaponDefinitions/HallowWoodSword");
 
         [Test]
-        public void WoodenSwordAsset_Exists()
-        {
-            Assert.IsNotNull(Load());
-        }
-
-        [Test]
         public void Create_ReturnsCommonWoodenSword_FromDefinition()
         {
             var definition = Load();

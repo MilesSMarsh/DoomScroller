@@ -52,19 +52,5 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsFalse(BorderlineOddsFinder.TryFind(Loadout(500), new PlayerAttributes(), TrueMax, data, Seed, out _));
         }
 
-        [Test]
-        public void ReturnsNone_WhenLongShotAtTrueMax()
-        {
-            var data = MakeEncounter(100000, 500, 3f);
-            Assert.IsFalse(BorderlineOddsFinder.TryFind(Loadout(1), new PlayerAttributes(), TrueMax, data, Seed, out _));
-        }
-
-        [Test]
-        public void ReturnsNone_ForNonFight()
-        {
-            var data = MakeEncounter(1, 1, 1f);
-            data.type = EncounterType.Treasure;
-            Assert.IsFalse(BorderlineOddsFinder.TryFind(Loadout(5), new PlayerAttributes(), TrueMax, data, Seed, out _));
-        }
     }
 }

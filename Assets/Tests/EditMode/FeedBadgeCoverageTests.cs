@@ -52,15 +52,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void IsVisible_MatchesExpectedForEveryEncounterType()
-        {
-            foreach (var pair in ExpectedVisible)
-            {
-                Assert.AreEqual(pair.Value, FeedBadge.IsVisible(pair.Key), pair.Key.ToString());
-            }
-        }
-
-        [Test]
         public void IsVisible_AgreesWithEstimatorIsNonFight_ForEveryType()
         {
             // Drift guard: the badge must be hidden exactly where the estimator skips the sim.
@@ -90,78 +81,6 @@ namespace DoomScroller.Tests.EditMode
                     Assert.AreEqual(1f, r.WinFraction, 0f, pair.Key.ToString());
                 }
             }
-        }
-
-        [Test]
-        public void LabelFor_EveryTierHasNonEmptyDistinctLabel()
-        {
-            var seen = new HashSet<string>();
-            foreach (var tier in (WinOddsTier[])Enum.GetValues(typeof(WinOddsTier)))
-            {
-                var label = FeedBadge.LabelFor(tier);
-                Assert.IsFalse(string.IsNullOrWhiteSpace(label), tier.ToString());
-                Assert.IsTrue(seen.Add(label), $"Duplicate label '{label}' for {tier}");
-            }
-
-            Assert.AreEqual(Enum.GetValues(typeof(WinOddsTier)).Length, seen.Count);
-        }
-
-        [Test]
-        public void LabelFor_NeverContainsPercentOrDigit()
-        {
-            foreach (var tier in (WinOddsTier[])Enum.GetValues(typeof(WinOddsTier)))
-            {
-                var label = FeedBadge.LabelFor(tier);
-                Assert.IsFalse(label.Contains("%"), $"{tier}: '{label}' contains %");
-                foreach (var c in label)
-                {
-                    Assert.IsFalse(char.IsDigit(c), $"{tier}: '{label}' contains digit '{c}'");
-                }
-            }
-        }
-
-        [Test]
-        public void LabelFor_ExactWordsForEachTier()
-        {
-            // Pins the player-facing copy so a silent rename shows up in review.
-            Assert.AreEqual("Likely", FeedBadge.LabelFor(WinOddsTier.Likely));
-            Assert.AreEqual("Risky", FeedBadge.LabelFor(WinOddsTier.Risky));
-            Assert.AreEqual("Long shot", FeedBadge.LabelFor(WinOddsTier.LongShot));
-        }
-
-        [Test]
-        public void ColorFor_EveryTierHasOpaqueEnoughColourInRange()
-        {
-            foreach (var tier in (WinOddsTier[])Enum.GetValues(typeof(WinOddsTier)))
-            {
-                var c = FeedBadge.ColorFor(tier);
-                foreach (var channel in new[] { c.r, c.g, c.b, c.a })
-                {
-                    Assert.GreaterOrEqual(channel, 0f, tier.ToString());
-                    Assert.LessOrEqual(channel, 1f, tier.ToString());
-                }
-
-                Assert.Greater(c.a, 0f, $"{tier} badge would be invisible");
-            }
-        }
-
-        [Test]
-        public void ColorFor_IsDeterministicPerTier()
-        {
-            foreach (var tier in (WinOddsTier[])Enum.GetValues(typeof(WinOddsTier)))
-            {
-                Assert.AreEqual(FeedBadge.ColorFor(tier), FeedBadge.ColorFor(tier), tier.ToString());
-            }
-        }
-
-        [Test]
-        public void ColorFor_PlaceholderSemantics_GreenLikelyRedLongShot()
-        {
-            // Traffic-light placeholder: Likely reads green, Long shot reads red.
-            var likely = FeedBadge.ColorFor(WinOddsTier.Likely);
-            var longShot = FeedBadge.ColorFor(WinOddsTier.LongShot);
-            Assert.Greater(likely.g, likely.r, "Likely should be green-dominant");
-            Assert.Greater(longShot.r, longShot.g, "Long shot should be red-dominant");
         }
 
         [Test]

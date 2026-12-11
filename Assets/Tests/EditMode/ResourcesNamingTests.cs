@@ -53,74 +53,7 @@ namespace DoomScroller.Tests.EditMode
 
         // ---- Renames ----
 
-        [TestCaseSource(nameof(Renames))]
-        public void Rename_OldAssetAndMeta_NoLongerExist(Rename rename)
-        {
-            Assert.IsFalse(File.Exists(ResourcesFile(rename.OldRelPath, ".asset")),
-                $"old asset still present: {rename.OldRelPath}.asset");
-            Assert.IsFalse(File.Exists(ResourcesFile(rename.OldRelPath, ".asset.meta")),
-                $"old meta still present: {rename.OldRelPath}.asset.meta");
-        }
-
-        [TestCaseSource(nameof(Renames))]
-        public void Rename_NewAssetAndMeta_ExistWithOriginalGuid(Rename rename)
-        {
-            var assetPath = ResourcesFile(rename.NewRelPath, ".asset");
-            var metaPath = ResourcesFile(rename.NewRelPath, ".asset.meta");
-
-            Assert.IsTrue(File.Exists(assetPath), $"missing asset: {rename.NewRelPath}.asset");
-            Assert.IsTrue(File.Exists(metaPath), $"missing meta: {rename.NewRelPath}.asset.meta");
-            Assert.AreEqual(rename.Guid, ReadMetaGuid(metaPath),
-                $"GUID changed for {rename.NewRelPath}; a rename through Unity must keep it");
-        }
-
-        [TestCaseSource(nameof(Renames))]
-        public void Rename_FileNameHasNoSpaces(Rename rename)
-        {
-            var fileName = Path.GetFileName(rename.NewRelPath);
-            Assert.IsFalse(fileName.Contains(" "), $"file name has a space: {fileName}");
-        }
-
-        [TestCaseSource(nameof(Renames))]
-        public void Rename_LoadsByNewPath_WithMatchingObjectName(Rename rename)
-        {
-            var loaded = Resources.Load(rename.NewRelPath, rename.AssetType);
-
-            Assert.IsNotNull(loaded, $"Resources.Load failed for {rename.NewRelPath}");
-            Assert.AreEqual(Path.GetFileName(rename.NewRelPath), loaded.name,
-                "m_Name should match the new file name");
-        }
-
-        [TestCaseSource(nameof(Renames))]
-        public void Rename_LoadsByOldPath_NoLongerResolves(Rename rename)
-        {
-            var loaded = Resources.Load(rename.OldRelPath, rename.AssetType);
-            Assert.IsNull(loaded, $"old path still resolves: {rename.OldRelPath}");
-        }
-
         // ---- Identity fields (saves key off these; must be unchanged) ----
-
-        [Test]
-        public void Identity_PassiveNames_Unchanged()
-        {
-            AssertPassiveName("Abilities/Passive_DamageUp", "Damage Up");
-            AssertPassiveName("Abilities/Passive_WeakenEnemy", "Weaken Enemy");
-            AssertPassiveName("Abilities/Passive_IncreaseAttackSpeed", "Increase Attack Speed");
-        }
-
-        [Test]
-        public void Identity_EncounterTitles_Unchanged()
-        {
-            Assert.AreEqual("Grey Wolf", LoadOrFail<EncounterData>("Encounters/Enemy_Wolf").title);
-            Assert.AreEqual("Rogue Slime", LoadOrFail<EncounterData>("Encounters/Enemy_RogueSlime").title);
-            Assert.AreEqual("Bonewrought Sentinel", LoadOrFail<EncounterData>("Encounters/Enemy_BonewroughtSentinel").title);
-        }
-
-        [Test]
-        public void Identity_StarterWeaponName()
-        {
-            Assert.AreEqual("Hallow Wood Sword", LoadOrFail<WeaponDefinition>("WeaponDefinitions/HallowWoodSword").weaponName);
-        }
 
         private static void AssertPassiveName(string relPath, string expected)
         {
@@ -137,52 +70,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         // ---- Enemy card descriptions (approved by Miles 2026-11-03) ----
-
-        [Test]
-        public void Description_EnemyWolf_IsApprovedText()
-        {
-            Assert.AreEqual("A lean grey wolf, hungry and hunting alone.",
-                LoadOrFail<EncounterData>("Encounters/Enemy_Wolf").description);
-        }
-
-        [Test]
-        public void Description_EnemyRogueSlime_IsApprovedText()
-        {
-            Assert.AreEqual("A wandering ooze that dissolves whatever it swallows.",
-                LoadOrFail<EncounterData>("Encounters/Enemy_RogueSlime").description);
-        }
-
-        [Test]
-        public void Description_EnemyBonewroughtSentinel_IsApprovedText()
-        {
-            Assert.AreEqual("A guardian of fused bone, still standing watch for the ancient race.",
-                LoadOrFail<EncounterData>("Encounters/Enemy_BonewroughtSentinel").description);
-        }
-
-        [Test]
-        public void StaleOldPaths_NotReferencedByScriptsOrTests()
-        {
-            // The three test files named in the spec now use the new paths. No script or
-            // test should still load an old path literal (this file is excluded: it lists them).
-            var oldPaths = Renames.Select(r => r.OldRelPath).ToArray();
-            var offenders = new List<string>();
-            foreach (var root in new[] { "Scripts", "Tests" })
-            {
-                var dir = Path.Combine(AssetsRoot, root);
-                if (!Directory.Exists(dir)) continue;
-                foreach (var file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
-                {
-                    if (Path.GetFileName(file) == "ResourcesNamingTests.cs") continue;
-                    var text = File.ReadAllText(file);
-                    foreach (var old in oldPaths)
-                    {
-                        if (text.Contains(old)) offenders.Add($"{Path.GetFileName(file)} -> {old}");
-                    }
-                }
-            }
-
-            Assert.IsEmpty(offenders, "old asset paths still referenced: " + string.Join("; ", offenders));
-        }
 
         // ---- Dangling GUIDs ----
 

@@ -104,16 +104,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SlowSwipe_AddsPressureButNotQuickPressure()
-        {
-            var p = new SwipePressure(_tuning);
-            p.RegisterSwipePast(_tuning.quickSwipeSeconds + 1f);
-            p.RegisterSwipePast(_tuning.quickSwipeSeconds - 0.1f);
-            Assert.AreEqual(2, p.Pressure);
-            Assert.AreEqual(1, p.QuickPressure);
-        }
-
-        [Test]
         public void Ambush_StillNeverDrawnAtFloor_UnderQuickPressure()
         {
             var p = new SwipePressure(_tuning);
@@ -151,24 +141,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Reset_ThresholdIsData()
-        {
-            _tuning.pressureResetMinTier = DifficultyTier.Stretch;
-            var p = new SwipePressure(_tuning);
-            p.RegisterSwipePast(0f);
-            p.OnCommit(Card(EncounterType.Enemy, DifficultyTier.Base));
-            Assert.AreEqual(1, p.Pressure);
-            p.OnCommit(Card(EncounterType.Enemy, DifficultyTier.Stretch));
-            Assert.AreEqual(0, p.Pressure);
-        }
-
-        [Test]
-        public void Encounter_DefaultsToBaseTier()
-        {
-            Assert.AreEqual(DifficultyTier.Base, Make<EncounterData>().difficultyTier);
-        }
-
-        [Test]
         public void Streak_LowersTreasureShare_OverSeededDraws_AndResetRestoresIt()
         {
             var s = new NoRiskStreak();
@@ -188,33 +160,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Streak_KeepsThinningTreasure_ToTheFloor_OnTopOfPressure()
-        {
-            var s = new NoRiskStreak();
-            var p = new SwipePressure(_tuning, s);
-            var last = p.WeightMultiplier(EncounterType.Treasure);
-            for (var i = 0; i < 5; i++)
-            {
-                s.OnCommit(EncounterType.Treasure);
-                var now = p.WeightMultiplier(EncounterType.Treasure);
-                Assert.Less(now, last);
-                last = now;
-            }
-
-            p.RegisterSwipePast(5f);
-            Assert.Less(p.WeightMultiplier(EncounterType.Treasure), last, "pressure stacks with the streak");
-
-            for (var i = 0; i < 1000; i++)
-            {
-                s.OnCommit(EncounterType.Treasure);
-            }
-
-            var byPressure = 1f - 1 * _tuning.treasureResourceDropPerPressure;
-            Assert.AreEqual(_tuning.noRiskStreakFloor * byPressure, p.WeightMultiplier(EncounterType.Treasure), 1e-6f);
-            Assert.AreEqual(1f, p.WeightMultiplier(EncounterType.Enemy));
-        }
-
-        [Test]
         public void Streak_SkippingDoesNotReset_NonFightCommitsLeaveItAlone()
         {
             var s = new NoRiskStreak();
@@ -223,21 +168,6 @@ namespace DoomScroller.Tests.EditMode
             s.OnCommit(EncounterType.Tavern);
             s.OnCommit(EncounterType.WanderingMerchant);
             Assert.AreEqual(2, s.Count);
-        }
-
-        [TestCase(EncounterType.Enemy)]
-        [TestCase(EncounterType.Ambush)]
-        [TestCase(EncounterType.Boss)]
-        [TestCase(EncounterType.Dungeon)]
-        public void Streak_ResetsOnFightOrDungeon(EncounterType type)
-        {
-            var s = new NoRiskStreak();
-            s.OnCommit(EncounterType.Treasure);
-            s.OnCommit(EncounterType.Treasure);
-            s.OnCommit(type);
-            Assert.AreEqual(0, s.Count);
-            s.OnCommit(EncounterType.Treasure);
-            Assert.AreEqual(1, s.Count);
         }
 
         [Test]
@@ -260,5 +190,177 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(0, p.QuickPressure);
             Assert.AreEqual(0, s.Count);
         }
+    }
+
+    // QA for 054 edge cases not covered by SwipePressureTests: exact boundaries, null/empty
+    // tuning arrays, clamping on load, the shipped FeedTuning asset, and monotone draw shares.
+    public class SwipePressureMoreTests
+    {
+        private FeedTuning _tuning;
+        private readonly List<UnityEngine.Object> _made = new();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _tuning = Make<FeedTuning>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _made)
+            {
+                UnityEngine.Object.DestroyImmediate(o);
+            }
+
+            _made.Clear();
+        }
+
+        private T Make<T>() where T : ScriptableObject
+        {
+            var o = ScriptableObject.CreateInstance<T>();
+            _made.Add(o);
+            return o;
+        }
+
+        private EncounterData Card(EncounterType type, DifficultyTier tier = DifficultyTier.Base)
+        {
+            var c = Make<EncounterData>();
+            c.type = type;
+            c.difficultyTier = tier;
+            c.name = type.ToString();
+            return c;
+        }
+
+        private RegionFeedDrawer Drawer(int seed)
+        {
+            var resource = Card(EncounterType.Resource);
+            resource.resourceThresholds = new[] { new ResourceThreshold() };
+            var cards = new[] { Card(EncounterType.Treasure), resource, Card(EncounterType.Enemy), Card(EncounterType.Ambush) };
+            return new RegionFeedDrawer(new System.Random(seed), cards);
+        }
+
+        private static float TreasureResourceShare(RegionFeedDrawer drawer, SwipePressure p, int draws)
+        {
+            var hits = 0;
+            for (var i = 0; i < draws; i++)
+            {
+                Assert.IsTrue(drawer.TryDraw(false, out var card, p));
+                if (card.type == EncounterType.Treasure || card.type == EncounterType.Resource)
+                {
+                    hits++;
+                }
+            }
+
+            return hits / (float)draws;
+        }
+
+        // --- Swipe pressure ---
+
+        [Test]
+        public void QuickSwipe_ExactlyAtThreshold_IsNotQuick()
+        {
+            // Spec: "shown for less than quickSwipeSeconds" — equal is a normal swipe.
+            var p = new SwipePressure(_tuning);
+            p.RegisterSwipePast(_tuning.quickSwipeSeconds);
+            Assert.AreEqual(1, p.Pressure);
+            Assert.AreEqual(0, p.QuickPressure);
+        }
+
+        [Test]
+        public void LoadState_NegativeValues_ClampToZero()
+        {
+            var p = new SwipePressure(_tuning);
+            p.LoadState(-4, -1);
+            Assert.AreEqual(0, p.Pressure);
+            Assert.AreEqual(0, p.QuickPressure);
+        }
+
+        // --- No-risk streak ---
+
+        [Test]
+        public void Streak_TypeHelper_OnlyTreasureAndResourceAreNoRisk()
+        {
+            Assert.IsTrue(NoRiskStreak.IsNoRisk(EncounterType.Treasure));
+            Assert.IsTrue(NoRiskStreak.IsNoRisk(EncounterType.Resource));
+            Assert.IsFalse(NoRiskStreak.IsNoRisk(EncounterType.Enemy));
+            Assert.IsFalse(NoRiskStreak.IsNoRisk(EncounterType.WanderingMerchant));
+        }
+
+        // --- Save shape and shipped data ---
+
+    }
+
+    // QA for 054 criteria not yet covered: the streak's reward-line label (FeedCardView) and
+    // the XP/gold/items payout scaling by streak position.
+    public class SwipePressureStreakMoreTests
+    {
+        private FeedTuning _tuning;
+        private readonly List<Object> _made = new();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _tuning = Make<FeedTuning>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in _made)
+            {
+                Object.DestroyImmediate(o);
+            }
+
+            _made.Clear();
+        }
+
+        private T Make<T>() where T : ScriptableObject
+        {
+            var o = ScriptableObject.CreateInstance<T>();
+            _made.Add(o);
+            return o;
+        }
+
+        private EncounterData Card(EncounterType type, int xp = 100, int gold = 40)
+        {
+            var c = Make<EncounterData>();
+            c.type = type;
+            c.title = type.ToString();
+            c.name = type.ToString();
+            c.baseXpReward = xp;
+            c.goldReward = gold;
+            return c;
+        }
+
+        [Test]
+        public void Rewards_UnchangedByStreak()
+        {
+            var treasure = Card(EncounterType.Treasure, xp: 100, gold: 40);
+            var before = FeedCardView.ExpectedRewardText(treasure, 1f);
+            var s = new NoRiskStreak();
+            for (var i = 0; i < 10; i++)
+            {
+                s.OnCommit(EncounterType.Treasure);
+            }
+
+            Assert.AreEqual(before, FeedCardView.ExpectedRewardText(treasure, 1f));
+            Assert.AreEqual(100, RewardScaling.ScaleAmount(100, 1f));
+        }
+
+        [Test]
+        public void Streak_ResetByFight_RestoresTreasureWeight_ButTavernDoesNot()
+        {
+            var s = new NoRiskStreak();
+            var p = new SwipePressure(_tuning, s);
+            s.OnCommit(EncounterType.Resource);
+            s.OnCommit(EncounterType.Resource);
+            s.OnCommit(EncounterType.Tavern);
+            Assert.Less(p.WeightMultiplier(EncounterType.Treasure), 1f, "Tavern must not reset the streak");
+
+            s.OnCommit(EncounterType.Enemy);
+            Assert.AreEqual(1f, p.WeightMultiplier(EncounterType.Treasure), 1e-6f);
+        }
+
     }
 }

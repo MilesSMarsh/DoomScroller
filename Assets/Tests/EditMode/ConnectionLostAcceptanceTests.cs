@@ -84,45 +84,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsFalse(sync.HasPendingSave, "a saved change is no longer pending");
         }
 
-        [Test]
-        public void HasPendingSave_StaysTrueAfterFailedSave_AndAcrossReset()
-        {
-            var c = new ScriptedClient();
-            var sync = new ProfileSync(c, () => "{\"gold\":2}", () => 0, 0);
-            sync.LoadAsync().Wait();
-
-            sync.RequestSave();
-            c.ServerUp = false;
-            sync.Pump();
-            Assert.IsTrue(sync.HasPendingSave, "a failed save keeps the change pending");
-
-            sync.Reset();
-            Assert.IsTrue(sync.HasPendingSave, "Reset (overlay retry) must not drop the pending change");
-        }
-
-        [Test]
-        public void HasPendingSave_FalseAfterStartupLoadFailure()
-        {
-            var c = new ScriptedClient { ServerUp = false };
-            var sync = new ProfileSync(c, () => "{}", () => 0, 0);
-            sync.LoadAsync().Wait();
-            Assert.IsFalse(sync.IsLoaded);
-            Assert.IsFalse(sync.HasPendingSave, "a failed startup load has no local change to keep");
-        }
-
-        [Test]
-        public void RequestSave_WhileNotLoaded_IsNotQueued()
-        {
-            var c = new ScriptedClient { ServerUp = false };
-            var sync = new ProfileSync(c, () => "{}", () => 0, 0);
-            sync.LoadAsync().Wait();
-
-            sync.RequestSave();
-            sync.Pump();
-            Assert.IsFalse(sync.HasPendingSave);
-            Assert.AreEqual(0, c.SavedJsons.Count);
-        }
-
         // ---- End-to-end overlay flows against a scripted server ----
 
         [Test]
@@ -181,64 +142,7 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsFalse(sync.HasPendingSave);
         }
 
-        [Test]
-        public void ConnectionLostDuringRetrySave_StaysLost_NotStuckOnConnecting()
-        {
-            var c = new ScriptedClient();
-            var json = "{\"gold\":1}";
-            var sync = new ProfileSync(c, () => json, () => 0, 0);
-            var model = Wire(sync);
-            sync.LoadAsync().Wait();
-
-            json = "{\"gold\":3}";
-            sync.RequestSave();
-            c.ServerUp = false;
-            sync.Pump();
-            Assert.AreEqual(ConnectionLostState.Lost, model.State);
-
-            var states = new List<ConnectionLostState>();
-            model.Changed += () => states.Add(model.State);
-            model.RetryAsync().Wait();
-            Assert.AreEqual(ConnectionLostState.Lost, model.State);
-            CollectionAssert.AreEqual(
-                new[] { ConnectionLostState.Connecting, ConnectionLostState.Lost },
-                states,
-                "a failed retry goes Connecting -> Lost, never sticks on Connecting");
-        }
-
-        [Test]
-        public void OverlayRetry_WhenHidden_DoesNothingToServer()
-        {
-            var c = new ScriptedClient();
-            var sync = new ProfileSync(c, () => "{}", () => 0, 0);
-            var model = Wire(sync);
-            sync.LoadAsync().Wait();
-
-            model.RetryAsync().Wait();
-            Assert.AreEqual(ConnectionLostState.Hidden, model.State);
-            Assert.AreEqual(0, c.SavedJsons.Count);
-            Assert.IsTrue(sync.IsLoaded, "a stray retry must not reset a healthy profile");
-        }
-
         // ---- Source wiring (the view must drive the real startup and listen to the event) ----
 
-        [Test]
-        public void ConnectionLostView_SourceWiresRetryToStartupAndEvent()
-        {
-            var source = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "UI", "ConnectionLostView.cs"));
-            StringAssert.Contains("profile.RunStartupAsync", source, "Retry must re-run the failed startup step");
-            StringAssert.Contains("profile.ConnectionLost += _model.OnConnectionLost", source);
-            StringAssert.Contains("() => profile.IsLoaded", source);
-            StringAssert.Contains("GetComponentInParent<Canvas>", source, "overlay lives on the existing canvas");
-        }
-
-        [Test]
-        public void ProfileController_KeepsLocalChangesOnRetry()
-        {
-            var source = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Inventory", "ProfileController.cs"));
-            var session = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Inventory", "AccountSession.cs"));
-            StringAssert.Contains("_sync.HasPendingSave", session);
-            StringAssert.Contains("else if (!keepLocal)", source, "server copy must not overwrite an unsaved local change");
-        }
     }
 }

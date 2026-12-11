@@ -20,14 +20,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Increase_Refreshes()
-        {
-            var t = new MaxHealthChangeTracker();
-            t.ShouldRefresh(50);
-            Assert.IsTrue(t.ShouldRefresh(75));
-        }
-
-        [Test]
         public void UnchangedValue_DoesNotRefresh()
         {
             var t = new MaxHealthChangeTracker();

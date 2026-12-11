@@ -105,16 +105,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void DescribeLootTable_SkipsZeroWeightRarities()
-        {
-            var table = MakeTable((ItemRarity.Plain, 1f), (ItemRarity.Exalted, 1f));
-
-            var text = RewardGenerator.DescribeLootTable(table, 10);
-
-            Assert.AreEqual("+10 XP · 50% Plain, 50% Exalted Gear", text);
-        }
-
-        [Test]
         public void DescribeLootTable_NormalizesAgainstItsOwnTotal_NotRequiringExactlyOneHundred()
         {
             var table = MakeTable((ItemRarity.Plain, 20f), (ItemRarity.Tempered, 10f));
@@ -122,25 +112,6 @@ namespace DoomScroller.Tests.EditMode
             var text = RewardGenerator.DescribeLootTable(table, 10);
 
             Assert.AreEqual("+10 XP · 67% Plain, 33% Tempered Gear", text);
-        }
-
-        [Test]
-        public void DescribeLootTable_AppendsItemCountSuffix_WhenNotFixedAtOne()
-        {
-            var fixedTable = MakeTable((ItemRarity.Plain, 100f));
-            fixedTable.minItemCount = 1;
-            fixedTable.maxItemCount = 1;
-            Assert.IsFalse(RewardGenerator.DescribeLootTable(fixedTable, 10).Contains("×"), "1-1 shouldn't show a suffix at all");
-
-            var fixedCount = MakeTable((ItemRarity.Plain, 100f));
-            fixedCount.minItemCount = 3;
-            fixedCount.maxItemCount = 3;
-            Assert.AreEqual("+10 XP · 100% Plain Gear ×3", RewardGenerator.DescribeLootTable(fixedCount, 10));
-
-            var rangeCount = MakeTable((ItemRarity.Plain, 100f));
-            rangeCount.minItemCount = 1;
-            rangeCount.maxItemCount = 3;
-            Assert.AreEqual("+10 XP · 100% Plain Gear ×1-3", RewardGenerator.DescribeLootTable(rangeCount, 10));
         }
 
         [Test]

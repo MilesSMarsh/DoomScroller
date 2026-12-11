@@ -34,32 +34,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsFalse(m.Visible);
         }
 
-        [TestCase(AuthError.Taken)]
-        [TestCase(AuthError.Invalid)]
-        [TestCase(AuthError.WrongCredentials)]
-        [TestCase(AuthError.RateLimited)]
-        [TestCase(AuthError.Offline)]
-        public void EachErrorShowsItsOwnMessage(AuthError error)
-        {
-            var m = Make(new AuthResult(error));
-            m.OnAccountState(AccountState.LoginRequired);
-            m.LoginAsync("bob", "pw").Wait();
-            Assert.IsNotEmpty(m.Error);
-            Assert.AreEqual(AccountScreenModel.MessageFor(error), m.Error);
-            Assert.IsFalse(m.Busy);
-            Assert.IsTrue(m.Visible);
-        }
-
-        [Test]
-        public void ErrorMessagesAreDistinct()
-        {
-            var set = new System.Collections.Generic.HashSet<string>();
-            foreach (var e in new[] { AuthError.Taken, AuthError.Invalid, AuthError.WrongCredentials, AuthError.RateLimited, AuthError.Offline })
-            {
-                Assert.IsTrue(set.Add(AccountScreenModel.MessageFor(e)));
-            }
-        }
-
         [Test]
         public void BusyWhileRequestInFlightAndSecondSubmitIgnored()
         {
@@ -128,14 +102,5 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual("", m.Error);
         }
 
-        [Test]
-        public void RefusedLogoutShowsMessage()
-        {
-            var m = new LogoutConfirmModel(() => Task.FromResult(false));
-            m.Request();
-            Assert.IsFalse(m.ConfirmAsync().Result);
-            Assert.AreEqual(LogoutConfirmModel.RefusedText, m.Error);
-            Assert.IsFalse(m.ConfirmVisible);
-        }
     }
 }

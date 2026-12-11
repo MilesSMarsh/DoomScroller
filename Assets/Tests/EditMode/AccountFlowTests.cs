@@ -84,16 +84,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Startup_NetworkFailure_StillConnectionLost()
-        {
-            var t = new Transport { Handler = (m, u, k) => new ServerResponse(0, null) };
-            var sync = MakeSync(MakeClient(t, new Store { Token = "tok" }));
-            Assert.AreEqual(ProfileLoadOutcome.Failed, sync.LoadAsync().Result);
-            Assert.AreEqual(1, _lost);
-            Assert.AreEqual(0, _login);
-        }
-
-        [Test]
         public void Register_ThenLoad_IsNewPlayer_StartFresh()
         {
             var t = new Transport
@@ -162,24 +152,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.IsFalse(sync.FlushAsync().Result, "controller refuses logout when this is false");
             Assert.IsTrue(sync.HasPendingSave);
             Assert.IsTrue(c.IsSignedIn);
-        }
-
-        [Test]
-        public void LocalServerClient_IsLoggedIn_AsLocal_AndLogoutIsHarmless()
-        {
-            IServerClient c = new LocalServerClient(new PlayerPrefsLocalProfileStore());
-            Assert.IsTrue(c.IsSignedIn);
-            Assert.AreEqual("local", c.PlayerId);
-            Assert.AreEqual("local", c.Username);
-        }
-
-        [Test]
-        public void DefaultInterfaceMembers_AreOffline()
-        {
-            IServerClient bare = new LocalBare();
-            Assert.AreEqual(AuthError.Offline, bare.LoginAsync("a", "b").Result.Error);
-            Assert.AreEqual(AuthError.Offline, bare.RegisterAsync("a", "b").Result.Error);
-            Assert.IsNull(bare.Username);
         }
 
         class LocalBare : IServerClient

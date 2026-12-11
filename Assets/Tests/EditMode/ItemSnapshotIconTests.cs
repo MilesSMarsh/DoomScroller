@@ -24,18 +24,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Material_SavedBeforeIconWasAssigned_PicksUpCurrentIcon()
-        {
-            var definition = Resources.Load<MaterialDefinition>("MaterialDefinitions/Wood");
-            var item = MaterialGenerator.GenerateFromDefinition(definition, ItemRarity.Plain);
-            item.icon = null;
-
-            var restored = ItemSnapshot.Capture(item).Restore();
-
-            Assert.AreSame(definition.icon, restored.icon);
-        }
-
-        [Test]
         public void Equipment_RoundTrips_SourceDefinition_AndIcon()
         {
             var definition = Resources.Load<EquipmentDefinition>("EquipmentDefinitions/HayfieldHelm");

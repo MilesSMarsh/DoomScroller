@@ -5,6 +5,9 @@ using DoomScroller.Encounters;
 using DoomScroller.Network;
 using DoomScroller.Progression;
 using NUnit.Framework;
+using DoomScroller.Inventory;
+using System;
+using UnityEngine;
 
 namespace DoomScroller.Tests.EditMode
 {
@@ -51,24 +54,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Retry_resends_the_same_fight_id_and_armed_flag()
-        {
-            var client = new FakeClient();
-            client.CommitResponses.Enqueue(Fight(0, FightOutcome.Win));
-            client.CommitResponses.Enqueue(Fight(200, FightOutcome.Win));
-            var service = Make(client);
-            var attempt = service.Begin("enc", 100, 50, 50, 0);
-
-            var first = service.CommitAsync(attempt).Result;
-            var second = service.CommitAsync(attempt).Result;
-
-            Assert.IsFalse(first.Ok);
-            Assert.IsTrue(second.Ok);
-            Assert.AreEqual(new[] { "fixed-id", "fixed-id" }, client.CommitIds);
-            Assert.AreEqual(new[] { true, true }, client.ArmedFlags);
-        }
-
-        [Test]
         public void Conflict_is_resent_with_the_same_id_inside_one_commit()
         {
             var client = new FakeClient();
@@ -112,17 +97,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Win_leaves_hp_alone()
-        {
-            var service = Make(new FakeClient());
-            var health = new PlayerHealth(100, 10, 30f);
-
-            service.ApplyCommitted(service.Begin("enc", 100, 50, 50, 0), Fight(200, FightOutcome.Win), health, null);
-
-            Assert.AreEqual(100, health.CurrentMaxHealth);
-        }
-
-        [Test]
         public void Pending_fight_is_fetched_replayed_then_acknowledged_without_reapplying()
         {
             var client = new FakeClient { Pending = Fight(200, FightOutcome.Loss, hasPending: true, id: "old") };
@@ -142,5 +116,200 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(90, health.CurrentMaxHealth);
             Assert.AreEqual(new[] { "pending", "ack:old" }, client.Calls);
         }
+    }
+
+    // QA coverage for task 017 criteria not exercised by ServerFightFlowTests: Revive spending
+    // on the local profile, commit failure paths, the pending-check error path, recovered
+    // start HP, and the revision reaching the next save.
+    public class ServerFightFlowMoreTests
+    {
+        private class QaClient : IServerClient
+        {
+            public bool IsSignedIn => true;
+            public string PlayerId => "p";
+            public readonly List<string> CommitIds = new List<string>();
+            public readonly Queue<Func<FightResponse>> Commits = new Queue<Func<FightResponse>>();
+            public Func<FightResponse> Pending = () => new FightResponse(200, false, null, null, 0, false, 0, null, null);
+            public Func<bool> Ack = () => true;
+            public readonly List<int> SaveRevisions = new List<int>();
+
+            public Task<ServerResponse> SendAsync(string m, string p, string b = null) => Task.FromResult(new ServerResponse(200, "{}"));
+            public Task<ProfileResponse> LoadProfileAsync() => Task.FromResult(new ProfileResponse(200, false, "{}", 1, null));
+            public Task<ProfileResponse> SaveProfileAsync(string j, int r)
+            {
+                SaveRevisions.Add(r);
+                return Task.FromResult(new ProfileResponse(200, false, "{}", 1, null));
+            }
+
+            public Task<FightResponse> CommitFightAsync(string fightId, string encounterId, bool reviveArmed)
+            {
+                CommitIds.Add(fightId);
+                return Task.FromResult(Commits.Dequeue()());
+            }
+
+            public Task<FightResponse> GetPendingFightAsync() => Task.FromResult(Pending());
+            public Task<bool> AcknowledgeFightAsync(string fightId) => Task.FromResult(Ack());
+        }
+
+        private static FightResponse Resp(long status, FightOutcome? outcome = null, bool reviveFired = false,
+            int revision = 3, bool hasPending = false, string id = "f", string error = null)
+        {
+            FightResult result = null;
+            if (outcome.HasValue)
+            {
+                result = new FightResult { outcome = outcome.Value, reviveFired = reviveFired };
+            }
+
+            return new FightResponse(status, hasPending, id, "enc", 1, reviveFired, revision, result, error);
+        }
+
+        private static ItemData Potion(PotionEffect effect, int amount = 20)
+        {
+            var item = ScriptableObject.CreateInstance<ItemData>();
+            item.category = ItemCategory.Potion;
+            item.potionEffect = effect;
+            item.potionAmount = amount;
+            return item;
+        }
+
+        private int _revision;
+
+        private ServerFightService Make(IServerClient client, Func<string> newId = null)
+        {
+            _revision = 0;
+            return new ServerFightService(client, () => true, r => _revision = r, newId);
+        }
+
+        // --- Revive on the local profile -------------------------------------------------
+
+        [Test]
+        public void Revive_fired_spends_exactly_one_revive_and_keeps_the_other_two()
+        {
+            var service = Make(new QaClient());
+            var revives = new[] { Potion(PotionEffect.Revive), Potion(PotionEffect.Revive), Potion(PotionEffect.Revive) };
+            var loadout = new PlayerLoadout(revives);
+            var health = new PlayerHealth(100, 10, 30f);
+            var attempt = service.Begin("enc", 100, 50, 50, ServerFightService.CountRevivePotions(loadout));
+
+            var changed = service.ApplyCommitted(attempt, Resp(200, FightOutcome.Win, reviveFired: true), health, loadout);
+
+            Assert.IsTrue(changed);
+            Assert.AreEqual(2, ServerFightService.CountRevivePotions(loadout));
+        }
+
+        [Test]
+        public void Revive_fired_spends_the_strongest_revive_first()
+        {
+            var weak = Potion(PotionEffect.Revive, 20);
+            var strong = Potion(PotionEffect.Revive, 40);
+            var loadout = new PlayerLoadout(new[] { weak, strong });
+            var service = Make(new QaClient());
+            var attempt = service.Begin("enc", 100, 50, 50, 2);
+
+            service.ApplyCommitted(attempt, Resp(200, FightOutcome.Win, reviveFired: true), new PlayerHealth(100, 10, 30f), loadout);
+
+            var left = loadout.GetAllInventory();
+            Assert.AreEqual(1, left.Count);
+            Assert.AreSame(weak, left[0]);
+        }
+
+        [Test]
+        public void Revive_already_spent_by_a_reloaded_profile_is_not_spent_again()
+        {
+            // Count was 3 when the fight began; a profile reload already carried the server's spend (now 2).
+            var loadout = new PlayerLoadout(new[] { Potion(PotionEffect.Revive), Potion(PotionEffect.Revive) });
+            var service = Make(new QaClient());
+            var attempt = service.Begin("enc", 100, 50, 50, 3);
+
+            service.ApplyCommitted(attempt, Resp(200, FightOutcome.Win, reviveFired: true), new PlayerHealth(100, 10, 30f), loadout);
+
+            Assert.AreEqual(2, ServerFightService.CountRevivePotions(loadout));
+        }
+
+        [Test]
+        public void Revive_fired_twice_for_the_same_fight_id_is_spent_once()
+        {
+            var loadout = new PlayerLoadout(new[] { Potion(PotionEffect.Revive), Potion(PotionEffect.Revive), Potion(PotionEffect.Revive) });
+            var service = Make(new QaClient());
+            var attempt = service.Begin("enc", 100, 50, 50, 3);
+            var response = Resp(200, FightOutcome.Win, reviveFired: true);
+            var health = new PlayerHealth(100, 10, 30f);
+
+            service.ApplyCommitted(attempt, response, health, loadout);
+            service.ApplyCommitted(attempt, response, health, loadout);
+
+            Assert.AreEqual(2, ServerFightService.CountRevivePotions(loadout));
+        }
+
+        [Test]
+        public void Loss_penalty_respects_the_floor_on_a_very_low_max()
+        {
+            var service = Make(new QaClient());
+            var health = new PlayerHealth(100, 10, 30f);
+            for (var i = 0; i < 8; i++) health.ApplyDefeatPenalty(); // 100 -> ... -> 20 (floor)
+            var attempt = service.Begin("enc", 20, 50, 50, 0);
+
+            service.ApplyCommitted(attempt, Resp(200, FightOutcome.Loss), health, null);
+
+            Assert.AreEqual(health.Floor, health.CurrentMaxHealth);
+        }
+
+        // --- Commit failure paths -------------------------------------------------------
+
+        [Test]
+        public void Network_failure_on_commit_returns_not_ok_and_retry_resends_the_same_id()
+        {
+            var client = new QaClient();
+            client.Commits.Enqueue(() => throw new Exception("offline"));
+            client.Commits.Enqueue(() => Resp(200, FightOutcome.Win));
+            var service = Make(client, () => "stable-id");
+            var attempt = service.Begin("enc", 100, 50, 50, 0);
+
+            var first = service.CommitAsync(attempt).Result;
+            Assert.IsFalse(first.Ok);
+            Assert.AreEqual(0, first.Status);
+
+            var second = service.CommitAsync(attempt).Result;
+            Assert.IsTrue(second.Ok);
+            Assert.AreEqual(new[] { "stable-id", "stable-id" }, client.CommitIds);
+        }
+
+        [Test]
+        public void Persistent_409_gives_up_after_the_capped_retries_with_one_id()
+        {
+            var client = new QaClient();
+            for (var i = 0; i < 5; i++)
+            {
+                client.Commits.Enqueue(() => Resp(409));
+            }
+
+            var service = Make(client, () => "same");
+            var response = service.CommitAsync(service.Begin("enc", 100, 50, 50, 0)).Result;
+
+            Assert.AreEqual(409, response.Status);
+            Assert.AreEqual(ServerFightService.MaxConflictRetries + 1, client.CommitIds.Count);
+            foreach (var id in client.CommitIds)
+            {
+                Assert.AreEqual("same", id);
+            }
+        }
+
+        // --- Pending check and acknowledgement -----------------------------------------
+
+        // --- Recovered replay numbers ---------------------------------------------------
+
+        [Test]
+        public void Recovered_start_hp_adds_the_penalty_back_for_a_loss()
+        {
+            var health = new PlayerHealth(100, 10, 30f);
+            health.ApplyDefeatPenalty(); // 90
+
+            Assert.AreEqual(100, ServerFightService.RecoveredStartHp(health, new FightResult { outcome = FightOutcome.Loss }));
+        }
+
+        // --- Revive counting -----------------------------------------------------------
+
+        // --- Revision reaches the next save ---------------------------------------------
+
     }
 }

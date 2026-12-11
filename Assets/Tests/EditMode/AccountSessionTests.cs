@@ -94,17 +94,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Register_AuthError_StaysLoginRequired()
-        {
-            _session.SetState(AccountState.LoginRequired);
-            _client.NextAuth = new AuthResult(AuthError.Taken);
-            var r = _session.RegisterAsync("ann", "pw").Result;
-            Assert.AreEqual(AuthError.Taken, r.Error);
-            Assert.AreEqual(AccountState.LoginRequired, _session.State);
-            Assert.AreEqual(0, _client.LoadCount);
-        }
-
-        [Test]
         public void Logout_FlushFails_RefusesAndStaysLoggedIn()
         {
             SignInAndLoad();

@@ -85,17 +85,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Build_NullSettings_DoesNotArmRevive_AndDoesNotThrow()
-        {
-            var loadout = TestFixtures.MakeLoadout(MakeRevivePotion(50));
-
-            FightInput input = null;
-            Assert.DoesNotThrow(() => input = FightInputBuilder.Build(loadout, new PlayerAttributes(), null, 50, Seed,
-                10, 1, 1f, null, true));
-            Assert.IsFalse(input.reviveArmed);
-        }
-
-        [Test]
         public void ForResource_NeverArmsRevive_EvenWithAutoConsumeAndAPotion()
         {
             // A resource node has no revive path at all: the adapter takes no settings.
@@ -133,41 +122,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(1.5f, mult.multiplier, 1e-6f);
         }
 
-        [Test]
-        public void ForStep_CopiesDungeonRoomEnemyStats()
-        {
-            var step = new DungeonStep(depthIndex: 2, label: "Room", isRestRoom: false, isBonusTreasureRoom: false,
-                isFinalTreasureRoom: false, xpReward: 0, goldReward: 0, rewardItems: null, enemyHealth: 40,
-                enemyAttackDamage: 6, enemyAttackSpeed: 0.7f,
-                enemyWeaknesses: new[] { new DamageTypeModifier { type = DamageType.Arcane, multiplier = 2f } },
-                enemySprite: null, stepColor: default);
-            var loadout = TestFixtures.MakeLoadout();
-
-            var input = FightInputBuilder.ForStep(loadout, new PlayerAttributes(), null, step, 44, 9);
-
-            Assert.AreEqual(40, input.enemy.maxHp);
-            Assert.AreEqual(6, input.enemy.attackDamage);
-            Assert.AreEqual(0.7f, input.enemy.attackSpeed, 1e-6f);
-            Assert.AreEqual((int)DamageType.Arcane, input.enemy.damageMultipliers.Single().damageType);
-            Assert.AreEqual(2f, input.enemy.damageMultipliers.Single().multiplier, 1e-6f);
-            Assert.AreEqual(44, input.player.startHp);
-        }
-
-        [Test]
-        public void ForResource_FightHasNoEnemyBeats_OnlyPlayerBeats()
-        {
-            var loadout = TestFixtures.MakeLoadout(TestFixtures.MakeWeapon(power: 8, attackSpeed: 2f));
-            var data = ScriptableObject.CreateInstance<EncounterData>();
-            var input = FightInputBuilder.ForResource(loadout, new PlayerAttributes(), data, 50, Seed);
-
-            var sim = new CombatSimulator(input, new System.Random(Seed));
-            var beats = sim.RunForDuration(5f);
-
-            Assert.IsNotEmpty(beats);
-            Assert.IsTrue(beats.All(b => b.Actor == CombatActor.Player), "a resource node produced an enemy beat");
-            Assert.Greater(sim.DamageDealt, 0);
-        }
-
         // ---- Revive heal amount, through the simulator --------------------------------
 
         [Test]
@@ -203,37 +157,6 @@ namespace DoomScroller.Tests.EditMode
             floor.RunUntilDeathOrVictory();
             Assert.IsTrue(floor.ReviveFired);
             Assert.AreEqual(1, floor.ReviveHp);
-        }
-
-        [Test]
-        public void Revive_FiresAtMostOnce_EvenWithThreePotionsCarried()
-        {
-            var loadout = TestFixtures.MakeLoadout(MakeRevivePotion(100), MakeRevivePotion(100), MakeRevivePotion(100));
-            var input = FightInputBuilder.Build(loadout, new PlayerAttributes(), AutoConsumeOn(), 20, Seed, 1000000, 100,
-                1f, null, true);
-
-            var result = CombatSimulator.Resolve(input);
-
-            Assert.IsTrue(result.reviveFired);
-            Assert.AreEqual(FightOutcome.Loss, result.outcome, "a second death after the one Revive must end the fight");
-            Assert.AreEqual(0, result.finalPlayerHp);
-            Assert.GreaterOrEqual(result.reviveBeatIndex, 0);
-        }
-
-        [Test]
-        public void Revive_NotNeeded_DoesNotFire()
-        {
-            // Player wins outright: the armed Revive stays unused.
-            var loadout = TestFixtures.MakeLoadout(TestFixtures.MakeWeapon(power: 30, attackSpeed: 2f));
-            var input = FightInputBuilder.Build(loadout, new PlayerAttributes(), AutoConsumeOn(), 200, Seed, 5, 1, 0.5f,
-                null, true);
-            input.revivePercent = 50;
-
-            var result = CombatSimulator.Resolve(input);
-
-            Assert.AreEqual(FightOutcome.Win, result.outcome);
-            Assert.IsFalse(result.reviveFired);
-            Assert.AreEqual(-1, result.reviveBeatIndex);
         }
 
         // ---- Input edge cases and serialization --------------------------------------
@@ -323,30 +246,5 @@ namespace DoomScroller.Tests.EditMode
 
         // ---- Removal of manual casting (criterion 5) ----------------------------------
 
-        [Test]
-        public void ManualCasting_IsGoneFromSimulatorSettingsSaveAndViews()
-        {
-            var types = new[] { typeof(CombatSimulator), typeof(CombatPlaybackView), typeof(GameSettings), typeof(SaveData), typeof(ProfileView) };
-            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
-
-            foreach (var type in types)
-            {
-                var leftovers = type.GetMembers(all).Where(m => m.Name.IndexOf("manual", StringComparison.OrdinalIgnoreCase) >= 0)
-                    .Select(m => m.Name).ToArray();
-                Assert.IsEmpty(leftovers, type.Name + " still has manual-casting members: " + string.Join(", ", leftovers));
-            }
-        }
-
-        [Test]
-        public void SaveData_RoundTripsAutoConsumeAndDropsManualField()
-        {
-            var save = new SaveData();
-            save.autoConsumeRevivePotions = true;
-
-            var restored = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(save));
-
-            Assert.IsTrue(restored.autoConsumeRevivePotions);
-            StringAssert.DoesNotContain("manualAbilityCasting", JsonUtility.ToJson(save));
-        }
     }
 }

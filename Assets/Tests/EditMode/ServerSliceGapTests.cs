@@ -99,29 +99,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void ServerFight_RewardsRollOnDevice_AfterTheServerResult()
-        {
-            // 017: rewards still roll on the device and save via SaveProfile.
-            var src = ReadScript("Encounters/CombatResolutionView.cs");
-            var reveal = MethodBody(src, "private IEnumerator RevealSequence(");
-            var serverPlay = MethodBody(src, "private IEnumerator ServerPlayFight(");
-
-            Assert.IsTrue(reveal.Contains("RewardGenerator.RollLootTable"), "loot must roll in the reveal after a win");
-            Assert.IsFalse(serverPlay.Contains("RewardGenerator"), "the server result path must not roll rewards itself");
-        }
-
-        [Test]
-        public void Badge_WinOddsEstimator_StaysOnDevice()
-        {
-            // 017: the feed badge is computed locally and never asks the server.
-            var src = ReadScript("Combat/WinOddsEstimator.cs");
-            foreach (var forbidden in new[] { "DoomScroller.Network", "IServerClient", "ServerClient", "ServerFightService", "CommitFight" })
-            {
-                Assert.IsFalse(src.Contains(forbidden), "WinOddsEstimator must not reference " + forbidden);
-            }
-        }
-
-        [Test]
         public void PendingFight_FeedIsHiddenUntilTheReplayCanStart()
         {
             // 017: a pending fight opens its replay before the feed is usable.

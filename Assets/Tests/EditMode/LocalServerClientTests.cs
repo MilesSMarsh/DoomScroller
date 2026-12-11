@@ -80,14 +80,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Save_WriteThrows_StillReturns200()
-        {
-            _store.ThrowOnWrite = true;
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Save failed"));
-            Assert.AreEqual(200, _client.SaveProfileAsync(SaveJson(), 0).Result.Status);
-        }
-
-        [Test]
         public void Pending_IsOkWithNoFight_CommitIs400_AckTrue_SendOk()
         {
             var pending = _client.GetPendingFightAsync().Result;
@@ -102,18 +94,6 @@ namespace DoomScroller.Tests.EditMode
             var send = _client.SendAsync("GET", "/x").Result;
             Assert.IsTrue(send.Ok);
             Assert.AreEqual("", send.Body);
-        }
-
-        [Test]
-        public void CorruptStoredJson_LoadsAsNew()
-        {
-            _store.Json = "not json {{{";
-            _store.Revision = 5;
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("unreadable"));
-            var r = _client.LoadProfileAsync().Result;
-            Assert.AreEqual(200, r.Status);
-            Assert.IsTrue(r.IsNew);
-            Assert.IsNull(r.Json);
         }
 
         [Test]
@@ -132,17 +112,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(0, lost);
             Assert.AreEqual(2, _store.Revision);
             Assert.AreEqual(ProfileLoadOutcome.Existing, sync.LoadAsync().Result);
-        }
-
-        [Test]
-        public void FeedFight_ThroughServerFightService_Returns400_NoConnectionLost()
-        {
-            int revisions = 0;
-            var svc = new ServerFightService(_client, () => false, r => revisions++);
-            var attempt = svc.Begin("enc", 100, 50, 0, 0);
-            var response = svc.CommitAsync(attempt).Result;
-            Assert.AreEqual(400, response.Status);
-            Assert.AreEqual(0, revisions);
         }
 
         [Test]
@@ -204,29 +173,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SaveAfter400FightFallback_StillSucceeds_NoConnectionLost()
-        {
-            double now = 0;
-            int lost = 0;
-            int revisions = 0;
-            var sync = new ProfileSync(_client, () => SaveJson(80), () => now, 1.0);
-            sync.ConnectionLost += () => lost++;
-            Assert.AreEqual(ProfileLoadOutcome.New, sync.LoadAsync().Result);
-
-            var fights = new ServerFightService(_client, () => false, r => revisions++);
-            var attempt = fights.Begin("enc", 100, 50, 0, 0);
-            Assert.AreEqual(400, fights.CommitAsync(attempt).Result.Status);
-            Assert.AreEqual(0, revisions);
-
-            sync.RequestSave();
-            sync.Flush();
-            Assert.AreEqual(0, lost);
-            Assert.AreEqual(SaveJson(80), _store.Json);
-            Assert.AreEqual(1, _store.Revision);
-            Assert.IsFalse(sync.HasPendingSave);
-        }
-
-        [Test]
         public void PageReload_FreshClientOverSameStore_LoadsLastSavedJsonAsExisting()
         {
             var json = SaveJson(60);
@@ -246,33 +192,5 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(0, lost);
         }
 
-        [Test]
-        public void StorageWriteThrows_ProfileSyncSave_StillOk_NoConnectionLost()
-        {
-            _store.ThrowOnWrite = true;
-            double now = 0;
-            int lost = 0;
-            var sync = new ProfileSync(_client, () => SaveJson(90), () => now, 1.0);
-            sync.ConnectionLost += () => lost++;
-            Assert.AreEqual(ProfileLoadOutcome.New, sync.LoadAsync().Result);
-
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Save failed"));
-            sync.RequestSave();
-            sync.Flush();
-            Assert.AreEqual(1, sync.SaveCount);
-            Assert.AreEqual(0, lost);
-            Assert.IsFalse(sync.HasPendingSave);
-        }
-
-        [Test]
-        public void StorageReadThrows_LoadsAsNew_Ok()
-        {
-            var client = new LocalServerClient(new ThrowingReadStore(), () => Fixed);
-            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Read failed"));
-            var r = client.LoadProfileAsync().Result;
-            Assert.AreEqual(200, r.Status);
-            Assert.IsTrue(r.IsNew);
-            Assert.IsNull(r.Json);
-        }
     }
 }

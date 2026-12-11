@@ -72,19 +72,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void LockedRow_HasGateLabel_OthersDont()
-        {
-            var model = Model(out var progress);
-            progress.Unlock("forest");
-
-            var rows = model.Rows();
-
-            Assert.AreEqual("Beat the previous region's boss to unlock", rows[2].Label);
-            Assert.AreEqual("", rows[0].Label);
-            Assert.AreEqual("", rows[1].Label);
-        }
-
-        [Test]
         public void Travel_ToUnlocked_ChangesCurrent_AndMarksNewCurrent()
         {
             var model = Model(out var progress);

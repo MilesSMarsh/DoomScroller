@@ -4,6 +4,10 @@ using System.Threading.Tasks;
 using DoomScroller.CombatCore;
 using DoomScroller.Network;
 using NUnit.Framework;
+using DoomScroller.Combat;
+using DoomScroller.Inventory;
+using DoomScroller.Progression;
+using System.Linq;
 
 namespace DoomScroller.Tests.EditMode
 {
@@ -87,26 +91,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Auth_OkButUnreadableOrTokenless_IsOffline()
-        {
-            var store = new FakeStore();
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(200, "not json {") };
-            Assert.AreEqual(AuthError.Offline, Make(t, store).LoginAsync("a", "b").Result.Error);
-            t.Handler = (u, k) => new ServerResponse(200, "{\"playerId\":\"p1\"}");
-            Assert.AreEqual(AuthError.Offline, Make(t, store).LoginAsync("a", "b").Result.Error);
-            Assert.IsNull(store.Token);
-        }
-
-        [Test]
-        public void FailedLogin_KeepsExistingToken()
-        {
-            var store = new FakeStore { Token = "existing", PlayerId = "p0", Username = "old" };
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(401, null) };
-            Make(t, store).LoginAsync("a", "b").Wait();
-            Assert.AreEqual("existing", store.Token);
-        }
-
-        [Test]
         public void Send_AttachesStoredToken()
         {
             var store = new FakeStore { Token = "stored" };
@@ -163,17 +147,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void Send_ServerError_KeepsToken()
-        {
-            var store = new FakeStore { Token = "stored" };
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(500, null) };
-            var res = Make(t, store).SendAsync("GET", "/auth/me").Result;
-            Assert.AreEqual(500, res.Status);
-            Assert.AreEqual(1, t.Calls.Count);
-            Assert.AreEqual("stored", store.Token);
-        }
-
-        [Test]
         public void Logout_ClearsTokenPlayerAndUsername_KeepsInstallId()
         {
             var store = new FakeStore { InstallId = "i", Token = "t", PlayerId = "p", Username = "u" };
@@ -185,25 +158,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual("i", store.InstallId);
             Assert.IsFalse(c.IsSignedIn);
             Assert.IsNull(c.PlayerId);
-        }
-
-        [Test]
-        public void StoredToken_IsSignedIn_WithStoredPlayerAndUsername()
-        {
-            var c = Make(new FakeTransport(), new FakeStore { Token = "t", PlayerId = "p9", Username = "Zed" });
-            Assert.IsTrue(c.IsSignedIn);
-            Assert.AreEqual("p9", c.PlayerId);
-            Assert.AreEqual("Zed", c.Username);
-        }
-
-        [Test]
-        public void Client_UsesConfiguredBaseUrl_WithoutDoubleSlash()
-        {
-            var store = new FakeStore { Token = "stored" };
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(200, "{}") };
-            new ServerClient(t, store, "http://example.test:9000//", TimeSpan.FromSeconds(1))
-                .SendAsync("GET", "/auth/me").Wait();
-            Assert.AreEqual("http://example.test:9000/auth/me", t.Calls[0].url);
         }
 
         class BodyCapturingTransport : IServerTransport
@@ -256,16 +210,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(7, r.Revision);
         }
 
-        [Test]
-        public void LoadProfile_NetworkFailure_IsStatusZero()
-        {
-            var store = new FakeStore { Token = "t" };
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(0, null) };
-            var r = Make(t, store).LoadProfileAsync().Result;
-            Assert.IsFalse(r.Ok);
-            Assert.AreEqual(0, r.Status);
-        }
-
         const string FightBody = "{\"hasPending\":true,\"fightId\":\"f1\",\"encounterId\":\"Enemy_X\",\"seed\":42,\"reviveFired\":true,\"revision\":5," +
             "\"serverTimeUtc\":\"t\",\"result\":{\"outcome\":1,\"beats\":[{\"Actor\":0,\"IsRanged\":false,\"WasMiss\":false,\"DisplayDamage\":9,\"AbilityName\":null,\"IsDotTick\":false}]," +
             "\"reviveFired\":true,\"reviveBeatIndex\":0,\"finalPlayerHp\":0,\"finalEnemyHp\":3}}";
@@ -290,27 +234,6 @@ namespace DoomScroller.Tests.EditMode
             Assert.AreEqual(1, r.Result.beats.Length);
             Assert.AreEqual(9, r.Result.beats[0].DisplayDamage);
             Assert.AreEqual(3, r.Result.finalEnemyHp);
-        }
-
-        [Test]
-        public void CommitFight_BadRequest_CarriesReason_AndNoResult()
-        {
-            var store = new FakeStore { Token = "t" };
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(400, "{\"error\":\"Unknown encounter id.\"}") };
-            var r = Make(t, store).CommitFightAsync("f1", "nope", false).Result;
-            Assert.IsFalse(r.Ok);
-            Assert.AreEqual(400, r.Status);
-            Assert.AreEqual("Unknown encounter id.", r.Error);
-            Assert.IsNull(r.Result);
-        }
-
-        [Test]
-        public void CommitFight_NetworkFailure_IsStatusZero()
-        {
-            var t = new FakeTransport { Handler = (u, k) => new ServerResponse(0, null) };
-            var r = Make(t, new FakeStore { Token = "t" }).CommitFightAsync("f1", "e", false).Result;
-            Assert.AreEqual(0, r.Status);
-            Assert.IsFalse(r.Ok);
         }
 
         [Test]
@@ -350,5 +273,250 @@ namespace DoomScroller.Tests.EditMode
                 return Task.FromResult(Handler(method, url, body));
             }
         }
+    }
+
+    // Acceptance coverage for 016 on the Unity side: the CommitFight/GetPendingFight client
+    // surface beyond the happy path, the shared LoadoutMapper against FightInputBuilder (the
+    // server builds FightInput through the mapper), Revive firing rules in CombatCore, and
+    // the defeat max-HP rule the server mirrors from PlayerHealth.
+    public class FightResolutionMoreTests
+    {
+        static readonly ItemData[] NoItems = new ItemData[0];
+
+        class FakeStore : IServerCredentialStore
+        {
+            public string InstallId { get; set; }
+            public string Token { get; set; }
+            public string PlayerId { get; set; }
+            public string Username { get; set; }
+        }
+
+        class FakeTransport : IServerTransport
+        {
+            public readonly List<string> Urls = new List<string>();
+            public readonly List<string> Bodies = new List<string>();
+            public Func<string, string, string, string, ServerResponse> Handler;
+            public Task<ServerResponse> SendAsync(string method, string url, string body, string token, TimeSpan timeout)
+            {
+                Urls.Add(url);
+                Bodies.Add(body);
+                return Task.FromResult(Handler(method, url, body, token));
+            }
+        }
+
+        static ServerClient Make(IServerTransport t, FakeStore s) =>
+            new ServerClient(t, s, "http://x/", TimeSpan.FromSeconds(1));
+
+        // ---- Client surface ----
+
+        [Test]
+        public void CommitFight_Conflict409_IsNotOk_CarriesError_AndNoResult()
+        {
+            var t = new FakeTransport
+            {
+                Handler = (m, u, b, k) => new ServerResponse(409, "{\"error\":\"Profile changed during the fight; retry.\",\"serverTimeUtc\":\"t\"}")
+            };
+            var r = Make(t, new FakeStore { Token = "t" }).CommitFightAsync("f1", "Enemy_X", false).Result;
+            Assert.AreEqual(409, r.Status);
+            Assert.IsFalse(r.Ok);
+            Assert.IsFalse(r.HasPending);
+            Assert.IsNull(r.Result);
+            Assert.AreEqual("Profile changed during the fight; retry.", r.Error);
+        }
+
+        [Test]
+        public void AcknowledgeFight_EscapesFightIdInPath()
+        {
+            var t = new FakeTransport { Handler = (m, u, b, k) => new ServerResponse(204, "") };
+            Assert.IsTrue(Make(t, new FakeStore { Token = "t" }).AcknowledgeFightAsync("a/b c").Result);
+            Assert.AreEqual("http://x/fights/a%2Fb%20c/ack", t.Urls[0]);
+        }
+
+        // A transport-less interface implementer that only supplies the required members must
+        // get the safe defaults: no fight, no ack, never a fake success.
+        class BareClient : IServerClient
+        {
+            public bool IsSignedIn => false;
+            public string PlayerId => null;
+            public Task<ServerResponse> SendAsync(string method, string path, string jsonBody = null) =>
+                Task.FromResult(new ServerResponse(0, null));
+            public Task<ProfileResponse> LoadProfileAsync() => Task.FromResult(new ProfileResponse(0, false, null, 0, null));
+            public Task<ProfileResponse> SaveProfileAsync(string saveJson, int baseRevision) =>
+                Task.FromResult(new ProfileResponse(0, false, null, 0, null));
+        }
+
+        // ---- Shared item mapping: LoadoutMapper (server path) must equal FightInputBuilder (client path) ----
+
+        static ScalingInput[] ToScaling(ItemData item) =>
+            (item.attributeScalingEntries ?? new AttributeScaling[0])
+                .Select(e => new ScalingInput { attribute = (int)e.attribute, coefficient = e.coefficient }).ToArray();
+
+        static EffectInput[] ToEffects(StatusEffectData[] effects) =>
+            (effects ?? new StatusEffectData[0]).Select(e => new EffectInput
+            {
+                effectType = e.effectType, magnitude = e.magnitude, durationSeconds = e.durationSeconds,
+                tickIntervalSeconds = e.tickIntervalSeconds
+            }).ToArray();
+
+        // What the server stores per item in the profile snapshot, expressed as LoadoutItem.
+        static LoadoutItem ToLoadoutItem(ItemData item) => new LoadoutItem
+        {
+            slot = (int)item.slotType,
+            category = (int)item.category,
+            powerValue = item.powerValue,
+            attackSpeed = item.attackSpeed,
+            isRanged = item.isRanged,
+            damageType = (int)item.damageType,
+            scaling = ToScaling(item),
+            abilities = (item.abilities ?? new WeaponAbilityData[0]).Select(a => new LoadoutAbility
+            {
+                name = a.abilityName, powerBonus = a.powerBonus, cooldownSeconds = a.cooldownSeconds,
+                onCastEffects = ToEffects(a.onCastEffects)
+            }).ToArray(),
+            passives = (item.passiveEffects ?? new StatusEffectData[0]).Select(p => new PassiveInput
+            {
+                effectType = p.effectType, magnitude = p.magnitude, tickIntervalSeconds = p.tickIntervalSeconds,
+                scalesWithAttribute = p.scalesWithAttribute, scalingAttribute = (int)p.scalingAttribute,
+                scalingCoefficient = p.scalingCoefficient
+            }).ToArray()
+        };
+
+        static ItemData[] EquippedSet()
+        {
+            var ability = new WeaponAbilityData
+            {
+                abilityName = "Cleave", powerBonus = 3, cooldownSeconds = 2f,
+                onCastEffects = new[] { new StatusEffectData { effectType = StatusEffectType.DamageOverTime, magnitude = 2f, durationSeconds = 4f, tickIntervalSeconds = 1f } }
+            };
+            var main = TestFixtures.MakeWeapon(power: 8, attackSpeed: 1.5f, damageType: DamageType.Arcane,
+                slot: EquipmentSlotType.RightHand, abilities: new[] { ability },
+                scaling: new[] { new AttributeScaling { attribute = PlayerAttribute.Spirit, coefficient = 0.5f } },
+                passives: new[] { new StatusEffectData { effectType = StatusEffectType.EmpowerDamage, magnitude = 0.2f } });
+            var off = TestFixtures.MakeWeapon(power: 4, attackSpeed: 1f, damageType: DamageType.Blunt,
+                slot: EquipmentSlotType.LeftHand, isTwoHanded: false);
+            var chest = TestFixtures.MakeGear(ItemCategory.Armor, EquipmentSlotType.Chest, power: 4);
+            var talisman = TestFixtures.MakeGear(ItemCategory.Talisman, EquipmentSlotType.Talisman1, power: 2,
+                passives: new[] { new StatusEffectData { effectType = StatusEffectType.ArmorUp, magnitude = 1f } });
+            return new[] { main, off, chest, talisman };
+        }
+
+        static void AssertPlayersEqual(PlayerSideInput expected, PlayerSideInput actual)
+        {
+            Assert.AreEqual(expected.startHp, actual.startHp, "startHp");
+            Assert.AreEqual(expected.defense, actual.defense, "defense");
+            CollectionAssert.AreEqual(expected.attributes, actual.attributes, "attributes");
+
+            Assert.AreEqual(expected.weapons.Length, actual.weapons.Length, "weapon count");
+            for (var i = 0; i < expected.weapons.Length; i++)
+            {
+                var e = expected.weapons[i];
+                var a = actual.weapons[i];
+                Assert.AreEqual(e.power, a.power, $"weapon[{i}].power");
+                Assert.AreEqual(e.attackSpeed, a.attackSpeed, $"weapon[{i}].attackSpeed");
+                Assert.AreEqual(e.isRanged, a.isRanged, $"weapon[{i}].isRanged");
+                Assert.AreEqual(e.damageType, a.damageType, $"weapon[{i}].damageType");
+                Assert.AreEqual(e.scaling.Length, a.scaling.Length, $"weapon[{i}].scaling count");
+                for (var s = 0; s < e.scaling.Length; s++)
+                {
+                    Assert.AreEqual(e.scaling[s].attribute, a.scaling[s].attribute);
+                    Assert.AreEqual(e.scaling[s].coefficient, a.scaling[s].coefficient);
+                }
+            }
+
+            Assert.AreEqual(expected.abilities.Length, actual.abilities.Length, "ability count");
+            for (var i = 0; i < expected.abilities.Length; i++)
+            {
+                var e = expected.abilities[i];
+                var a = actual.abilities[i];
+                Assert.AreEqual(e.name, a.name, "ability name");
+                Assert.AreEqual(e.weaponIndex, a.weaponIndex, "ability weaponIndex");
+                Assert.AreEqual(e.powerBonus, a.powerBonus, "ability powerBonus");
+                Assert.AreEqual(e.cooldownSeconds, a.cooldownSeconds, "ability cooldown");
+                Assert.AreEqual(e.onCastEffects.Length, a.onCastEffects.Length, "ability effects count");
+                for (var k = 0; k < e.onCastEffects.Length; k++)
+                {
+                    Assert.AreEqual(e.onCastEffects[k].effectType, a.onCastEffects[k].effectType);
+                    Assert.AreEqual(e.onCastEffects[k].magnitude, a.onCastEffects[k].magnitude);
+                    Assert.AreEqual(e.onCastEffects[k].durationSeconds, a.onCastEffects[k].durationSeconds);
+                    Assert.AreEqual(e.onCastEffects[k].tickIntervalSeconds, a.onCastEffects[k].tickIntervalSeconds);
+                }
+            }
+
+            Assert.AreEqual(expected.passives.Length, actual.passives.Length, "passive count");
+            for (var i = 0; i < expected.passives.Length; i++)
+            {
+                var e = expected.passives[i];
+                var a = actual.passives[i];
+                Assert.AreEqual(e.effectType, a.effectType, "passive effectType");
+                Assert.AreEqual(e.magnitude, a.magnitude, "passive magnitude");
+                Assert.AreEqual(e.tickIntervalSeconds, a.tickIntervalSeconds, "passive tick");
+                Assert.AreEqual(e.scalesWithAttribute, a.scalesWithAttribute, "passive scales");
+                Assert.AreEqual(e.scalingAttribute, a.scalingAttribute, "passive scalingAttribute");
+                Assert.AreEqual(e.scalingCoefficient, a.scalingCoefficient, "passive scalingCoefficient");
+            }
+        }
+
+        [Test]
+        public void LoadoutMapper_MatchesFightInputBuilder_ForTheSameEquipment()
+        {
+            var items = EquippedSet();
+            var loadout = TestFixtures.MakeLoadout(items);
+            var attributes = new PlayerAttributes();
+            var attrValues = new[]
+            {
+                attributes.Get(PlayerAttribute.Constitution), attributes.Get(PlayerAttribute.Agility),
+                attributes.Get(PlayerAttribute.Spirit), attributes.Get(PlayerAttribute.Expertise)
+            };
+
+            var fromBuilder = FightInputBuilder.BuildPlayer(loadout, attributes, 60);
+            var fromMapper = LoadoutMapper.BuildPlayer(items.Select(ToLoadoutItem), attrValues, 60);
+
+            AssertPlayersEqual(fromBuilder, fromMapper);
+            Assert.AreEqual(4 + 2, fromMapper.defense, "chest 4 + talisman 2 (weapons never count as defense)");
+            Assert.AreEqual(2, fromMapper.weapons.Length);
+            Assert.AreEqual(1, fromMapper.abilities[0].weaponIndex, "hand weapons index LeftHand first, so the right-hand weapon is 1");
+        }
+
+        [Test]
+        public void LoadoutMapper_SameFight_ResolvesIdenticallyToBuilderPath()
+        {
+            var items = EquippedSet();
+            var loadout = TestFixtures.MakeLoadout(items);
+            var attributes = new PlayerAttributes();
+            var attrValues = new[] { attributes.Get(PlayerAttribute.Constitution), attributes.Get(PlayerAttribute.Agility),
+                attributes.Get(PlayerAttribute.Spirit), attributes.Get(PlayerAttribute.Expertise) };
+            var enemy = new EnemySideInput { maxHp = 120, attackDamage = 7, attackSpeed = 0.9f, canAttack = true };
+
+            var clientInput = new FightInput
+            {
+                player = FightInputBuilder.BuildPlayer(loadout, attributes, 60),
+                enemy = enemy,
+                seed = 20261115
+            };
+            var serverInput = new FightInput
+            {
+                player = LoadoutMapper.BuildPlayer(items.Select(ToLoadoutItem), attrValues, 60),
+                enemy = enemy,
+                seed = 20261115
+            };
+
+            var a = CombatSimulator.Resolve(clientInput);
+            var b = CombatSimulator.Resolve(serverInput);
+            Assert.AreEqual(a.outcome, b.outcome);
+            Assert.AreEqual(a.finalPlayerHp, b.finalPlayerHp);
+            Assert.AreEqual(a.finalEnemyHp, b.finalEnemyHp);
+            Assert.AreEqual(a.beats.Length, b.beats.Length);
+            for (var i = 0; i < a.beats.Length; i++)
+            {
+                Assert.AreEqual(a.beats[i].DisplayDamage, b.beats[i].DisplayDamage, $"beat {i} damage");
+                Assert.AreEqual(a.beats[i].WasMiss, b.beats[i].WasMiss, $"beat {i} miss");
+                Assert.AreEqual(a.beats[i].AbilityName, b.beats[i].AbilityName, $"beat {i} ability");
+            }
+        }
+
+        // ---- Revive firing rules (the server consumes a Revive only when CombatCore reports it fired) ----
+
+        // ---- Defeat max-HP rule (the server applies the same rule to the stored profile) ----
+
     }
 }

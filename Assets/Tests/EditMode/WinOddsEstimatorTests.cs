@@ -42,17 +42,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void SameSeed_GivesIdenticalResult()
-        {
-            var loadout = TestFixtures.MakeLoadout(TestFixtures.MakeWeapon(power: 12, attackSpeed: 1f));
-            var data = MakeEncounter(EncounterType.Enemy, 120, 10, 1f);
-            var a = WinOddsEstimator.Estimate(loadout, new PlayerAttributes(), 100, data, 42);
-            var b = WinOddsEstimator.Estimate(loadout, new PlayerAttributes(), 100, data, 42);
-            Assert.AreEqual(a.WinFraction, b.WinFraction);
-            Assert.AreEqual(a.Tier, b.Tier);
-        }
-
-        [Test]
         public void LowerStartHp_NeverRaisesWinFraction()
         {
             var loadout = TestFixtures.MakeLoadout(TestFixtures.MakeWeapon(power: 12, attackSpeed: 1f));
@@ -246,19 +235,6 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void NullArguments_ThrowArgumentNullException()
-        {
-            var loadout = TestFixtures.MakeLoadout(TestFixtures.MakeWeapon(power: 1, attackSpeed: 1f));
-            var fight = MakeEncounter(EncounterType.Enemy, 10, 1, 1f);
-            Assert.Throws<ArgumentNullException>(() =>
-                WinOddsEstimator.Estimate(loadout, new PlayerAttributes(), 100, null, 1));
-            Assert.Throws<ArgumentNullException>(() =>
-                WinOddsEstimator.Estimate(null, new PlayerAttributes(), 100, fight, 1));
-            Assert.Throws<ArgumentNullException>(() =>
-                WinOddsEstimator.Estimate(loadout, null, 100, fight, 1));
-        }
-
-        [Test]
         public void Ambush_IsSimulatedNotShortCircuited()
         {
             // Ambush fights like Enemy; a hopeless matchup must not come back as a free Likely win.
@@ -269,13 +245,5 @@ namespace DoomScroller.Tests.EditMode
             Assert.LessOrEqual(r.WinFraction, 0.05f);
         }
 
-        [Test]
-        public void NonFightTypes_StillRejectNonPositiveRunCount()
-        {
-            // Run-count validation runs before the non-fight short-circuit, so a bad count
-            // is always an error, regardless of encounter type.
-            Assert.Throws<ArgumentOutOfRangeException>(() =>
-                WinOddsEstimator.Estimate(null, null, 100, MakeEncounter(EncounterType.Treasure, 1, 1, 1f), 1, 0));
-        }
     }
 }
