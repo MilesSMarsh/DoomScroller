@@ -151,7 +151,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Key files: `Progression/RewardGenerator.cs`, `Progression/WeaponGenerator.cs`,
   `Progression/EquipmentGenerator.cs`, `Progression/MaterialGenerator.cs`,
   `Encounters/RewardChestView.cs`.
-- Gap: drop rates don't scale with max HP; no economy table.
+- Economy table v1: `docs/balance/economy-table.md` (model scripts in `docs/balance/tools/`):
+  GV ~63 min to exit at ~level 13, Forest ~101 min at ~level 28; proposed gold/XP/items for
+  every encounter, boss loot packages, key-item drop chance (35% GV / 30% Forest), shop
+  prices. Recommendations only; applied by 067/068 after Miles approves.
+- Gap: drop rates don't scale with max HP; the economy table isn't applied to assets yet.
 
 ## Profile and progression
 - Profile screen over the feed (keeps scroll position): equip slots, abilities,
@@ -188,7 +192,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Costs (15 gold + 10/level, 2 materials + 1/level) and the Tavern per-level refill
   surcharge are placeholders.
 - Gap: Quest Board is an empty shell. Buildings don't unlock progressively. Inn doesn't
-  apply an offline regen multiplier. Prices aren't driven by an economy table.
+  apply an offline regen multiplier. Prices don't follow the economy table yet (067/068).
 
 ## Social
 - Tavern shows canned chatter (`MessageBoardGenerator.GenerateTavernChatter`). A

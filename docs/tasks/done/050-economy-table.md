@@ -2,7 +2,7 @@
 
 **Owner:** economy-balance-analyst
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#semester-scope (Must 2), #progression, #feed-generation (resets and return trips), #combat (rewards scale with max HP)
 **Depends on:** none
 
