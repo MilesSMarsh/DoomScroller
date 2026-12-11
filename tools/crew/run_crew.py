@@ -6,9 +6,8 @@ call per agent (`claude -p --agent <name>`), handing each agent's output to the 
 
     producer  -> writes a task spec in docs/tasks/ and names the building agent
     builder   -> the spec's **Owner:** builds it (gameplay-engineer, backend-engineer, ...)
-    qa-tester -> writes + runs EditMode tests, reports PASS or FAIL
-       FAIL   -> report goes back to the SAME builder session (keeps context);
-                 after MAX_QA_ROUNDS failed rounds, escalate to Miles
+               (the builder writes its few tests and runs the full suite; no per-spec
+               qa-tester pass — see .claude/rules/agent-workflow.md#testing-budget)
     QA specs  -> (Owner: qa-tester) qa-tester does the work once; FAIL escalates to
                  Miles straight away, since the fixes belong to other specs' owners
     (Miles reviews and commits)
@@ -41,6 +40,7 @@ RUNS_DIR = ROOT / "docs" / "crew-runs"
 BUILDERS = {"gameplay-engineer", "ui-engineer", "content-designer", "backend-engineer",
             "ui-stylist", "release-engineer"}
 QA_OWNER = "qa-tester"
+PER_SPEC_QA = False  # qa-tester only at QA checkpoint specs (testing budget)
 MAX_QA_ROUNDS = 2  # .claude/rules/agent-workflow.md: escalate after two failed rounds
 
 FIVE_LINE = "Report in the five-line format from CLAUDE.md."
@@ -195,9 +195,17 @@ def build_and_verify(crew: Crew, spec: str, builder: str) -> bool:
         set_spec_status(spec, "in-progress")
         write_state(spec=spec, outcome=None)
     _, build_session = crew.call(builder, (
-        f"Build the task in {spec}. Read only the files the spec names. {UNITY_NOTE} "
+        f"Build the task in {spec}. Read only the files the spec names. Follow the testing "
+        f"budget in .claude/rules/agent-workflow.md: a few tests in the existing test file, "
+        f"related tests while iterating, the full suite once before reporting. {UNITY_NOTE} "
         f"Don't commit. {FIVE_LINE}"
     ))
+    if not PER_SPEC_QA:
+        print("\n>>> Built; the builder ran the suite (no per-spec QA).")
+        if not crew.dry_run:
+            set_spec_status(spec, "review")
+            write_state(running=False, outcome="built")
+        return True
 
     for qa_round in range(1, MAX_QA_ROUNDS + 1):
         qa_report, _ = crew.call("qa-tester", (

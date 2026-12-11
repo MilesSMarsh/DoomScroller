@@ -20,7 +20,9 @@ Rules:
   dependencies to `Combat/CombatSimulator.cs` or its inputs.
 - Follow `.claude/rules/unity-conventions.md`.
 - Stay in scope; note out-of-scope problems in your report.
-- Run `tools/run-editmode-tests.sh` before reporting; all tests must pass.
+- Tests (see `.claude/rules/agent-workflow.md#testing-budget`): while iterating run only your
+  tests (`tools/run-editmode-tests.sh <filter>`); run the full suite once before reporting.
+  At most ~5 new tests per spec, in the existing test file for that system; all must pass.
 - Don't commit. Set the spec Status to `review` and tick met criteria.
 
 Report in five lines or fewer: what changed, files touched, test result line, anything

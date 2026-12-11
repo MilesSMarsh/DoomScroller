@@ -28,7 +28,9 @@ Non-negotiables from the GDD:
   write service-agnostic designs and ask.
 - Never commit secrets; read them from environment variables.
 
-Run `tools/run-editmode-tests.sh` (plus server tests once they exist). Don't commit.
+Run `tools/run-server-tests.sh` (`--postgres` only when the spec touches the database);
+run `tools/run-editmode-tests.sh` only if you changed CombatCore or `Assets/`. At most ~5
+new tests per spec, in the existing test file. Don't commit.
 
 Report in five lines or fewer: what changed, files touched, test result, anything left
 undone (manual hosting/console steps for Miles), questions for Miles.

@@ -23,8 +23,9 @@ Roster and responsibilities: `docs/gdd/GDD.md#ai-architecture`. Definitions:
   in `docs/tasks/`. The main session shows Miles the list and questions before building.
 
 A larger feature flows: spec → gameplay-engineer / ui-engineer / content-designer build →
-ui-stylist → balance analysts → qa-tester → Miles reviews and merges → producer updates
-`memory/` and moves the spec to `done/`. Skip steps that don't apply.
+ui-stylist → balance analysts → Miles reviews and merges → producer updates `memory/` and
+moves the spec to `done/`. Skip steps that don't apply. qa-tester runs only in QA
+checkpoint specs (e.g. after a feature set), not after every spec.
 
 When QA reports failures, send them back to the building agent (continue the same agent
 so it keeps context). After two failed rounds, escalate to Miles.
@@ -47,6 +48,16 @@ so it keeps context). After two failed rounds, escalate to Miles.
   entirely if there are none; never write "none" or a bare heading); manual checks are `- [ ] (manual, Miles)`.
 - `tools/crew/dashboard.py` (http://localhost:8090) reads those fields plus
   `run_crew.py`'s live state to show Miles what needs him and what is running.
+
+## Testing budget
+
+Tests cost tokens to write and maintain, so keep them few and useful:
+- The building agent writes the tests: at most ~5 per spec, covering the acceptance
+  criteria that could regress (rules, limits, save/load). Add them to the system's
+  existing test file; no duplicate `*QaTests` files.
+- No tests for layout, colours, wording, README/doc text, or individual content assets.
+- While iterating, run only the related tests (`tools/run-editmode-tests.sh <filter>`);
+  run the full suite once before reporting.
 
 ## Verification
 

@@ -866,7 +866,7 @@ async function crewPoll() {
     if (crewSig !== null && sig !== crewSig) {
       await refreshMain(true);
       if (!s.running && s.outcome) {
-        document.title = (s.outcome === 'qa-passed' ? '✓ ' : '! ') + 'Crew Dashboard';
+        document.title = ((s.outcome === 'qa-passed' || s.outcome === 'built') ? '✓ ' : '! ') + 'Crew Dashboard';
         if (window.Notification && Notification.permission === 'granted')
           new Notification('Crew finished', {body: (s.spec || '') + ' → ' + s.outcome});
       } else document.title = (s.running ? '● ' : '') + 'Crew Dashboard';

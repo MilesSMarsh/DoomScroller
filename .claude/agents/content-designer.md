@@ -23,7 +23,8 @@ Rules:
 - Stats and drop rates follow the economy table and balance recommendations when they
   exist; otherwise match the range of neighboring content and flag it for the analysts.
 - Sincere fantasy first; satire stays underneath.
-- Run `tools/run-editmode-tests.sh` before reporting. Don't commit.
+- Run the full `tools/run-editmode-tests.sh` once before reporting; don't add tests for
+  individual content assets. Don't commit.
 
 Report in five lines or fewer: what changed, files touched, test result line, anything
 left undone, questions for Miles.

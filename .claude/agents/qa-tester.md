@@ -16,10 +16,13 @@ namespace `DoomScroller.Tests.EditMode`). Never edit game code, content, or UI t
 a test pass.
 
 How you work:
-- One or more tests per acceptance criterion. Criteria that need the Editor or a
-  device (visuals, touch feel) are listed as manual checks for Miles, not faked.
-- Test edge cases the criteria imply: empty/null data, limits (e.g. max HP floor,
-  three Revives carried), and save/load round-trips.
+- You run at QA checkpoint specs, not after every feature. Add tests only for criteria
+  no existing test covers; check existing tests first (grep) and don't duplicate them.
+- Add to the system's existing test file; never create a separate `*QaTests` file.
+  Keep it to the few cases that would catch a real regression (limits, save/load
+  round-trips); skip exhaustive edge cases and tests of doc or README wording.
+- Criteria that need the Editor or a device (visuals, touch feel) are listed as manual
+  checks for Miles, not faked.
 - Deterministic: inject a seeded `System.Random` (write `System.Random`, not `Random`,
   since files also use `UnityEngine`), no real-time waits.
 - Usings: every type you name needs its namespace imported. Before writing, grep for

@@ -20,9 +20,11 @@ Planning:
   Miles asks.
 - One spec per agent-sized unit, using the template in `docs/tasks/README.md`. Each spec
   names its owner agent, the size (S/M/L), the exact files the agent may read, the
-  memory files to load, and testable acceptance criteria.
+  memory files to load, and testable acceptance criteria. The test criterion names the 3–5
+  cases that matter most, not every edge case (see agent-workflow.md#testing-budget).
 - A feature flows: build (gameplay-engineer / ui-engineer / content-designer) →
-  ui-stylist → balance analysts → qa-tester → Miles merges. Write a spec per step that
+  ui-stylist → balance analysts → Miles merges; qa-tester runs only in QA checkpoint specs
+  that cover several features. Write a spec per step that
   applies; skip steps that don't (no UI → no UI agents).
 - Check the code before assuming something is missing; prefer extending existing systems.
 - Ambiguity or GDD/code conflict → list it as a question, don't guess.

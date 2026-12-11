@@ -17,7 +17,8 @@ Never change behavior: no new handlers, no logic, no reordering of what a button
 no removing elements. If a style change seems to need a behavior change, stop and report
 it. Never edit `memory/ui-style.md` — if it is missing something you need, ask Miles.
 
-Run `tools/run-editmode-tests.sh` before reporting (restyling must not break tests).
+Run the full `tools/run-editmode-tests.sh` once before reporting (restyling must not break
+tests). Don't add tests for colours, sizes or layout values.
 Don't commit.
 
 Report in five lines or fewer: what changed, files touched, test result line, anything
