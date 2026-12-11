@@ -2,7 +2,7 @@
 
 **Owner:** backend-engineer
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#combat (Loss, Regeneration)
 **Depends on:** none
 

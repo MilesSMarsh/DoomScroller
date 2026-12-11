@@ -74,9 +74,13 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 
 ## Health, loss and regen
 - Persistent max HP with a 20% floor (`FloorFraction = 0.2`); `IsAtFloor` is true when
-  current max <= floor (the feed uses it to block Ambushes). Loss drops max HP by 25%
-  of true max (`DefeatPenaltyFraction = 0.25`). Regen 10 HP / 30 s (server
-  `ProfileOptions`; client mirror serialized on `ProfileController`) on server time:
+  current max <= floor (the feed uses it to block Ambushes). Server (055, GDD numbers):
+  a loss drops max HP by 10% of true max (half-to-even, floored at 20%; a loss at the floor
+  changes nothing); regen 1% of true max per 36 s (`ProfileOptions.RegenPercentPerInterval`,
+  env `REGEN_PERCENT_PER_INTERVAL`/`REGEN_INTERVAL_SECONDS`; the clock advances only by
+  whole paid intervals), so full recovery takes ~48 min. Gap: the client mirror still
+  uses 25% (`DefeatPenaltyFraction = 0.25`) and 10 HP / 30 s until 056; ship 055 with 056.
+  The client mirror is serialized on `ProfileController` and runs on server time:
   `PlayerHealth.SetServerTime` applies an offset from the server UTC, so the device
   clock changes nothing. Current max HP is taken from the server after load and every save.
 - Key files: `Progression/PlayerHealth.cs`, `Inventory/ProfileController.cs`.
@@ -327,7 +331,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   (`healthLastRegenUtcTicks` set from server time) and current max HP: uploads can't
   change `healthCurrentMax` (regen from server time applied, capped at
   `healthTrueMax`, 20% floor); only a new profile takes the client value, clamped.
-  Regen 10 HP / 30 s from `ProfileOptions` config. The game uses it via `ProfileSync`
+  Regen 1% of true max per 36 s from `ProfileOptions` config (055). The game uses it via `ProfileSync`
   (see Save and persistence). Key files:
   `Server/src/DoomScroller.Server/Profile.cs`, `Migrations/003_profiles_and_fights.sql`,
   `Server/tests/fixtures/` (sample save).
@@ -339,7 +343,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Built (server fights): `POST /fights` (client fight id GUID, encounter id, armed-Revive
   flag) builds `FightInput` from the stored profile (via `LoadoutMapper`) and the cached
   encounter data, draws the seed, runs CombatCore, and in one transaction writes the
-  `fight_records` row and updates the profile (25% max-HP loss on defeat, Revive
+  `fight_records` row and updates the profile (10% max-HP loss on defeat, Revive
   consumed only if it fired, revision bumped); returns the `FightResult` and new
   revision. Same fight id returns the stored result (no reroll, no double penalty).
   Revive armed only if the flag is set and the profile carries one. Only Enemy
