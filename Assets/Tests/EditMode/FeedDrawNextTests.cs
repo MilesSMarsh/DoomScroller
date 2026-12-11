@@ -36,7 +36,6 @@ namespace DoomScroller.Tests.EditMode
             _health = new PlayerHealth(100, 10, 30f);
             SetField(profile, "_health", _health);
             SetField(_feed, "profileController", profile);
-            SetField(_feed, "_shuffleBag", new List<int>());
             SetField(_feed, "_rng", new System.Random(1234));
         }
 
@@ -60,20 +59,20 @@ namespace DoomScroller.Tests.EditMode
             SetPool(EncounterType.Ambush, EncounterType.Enemy);
             SetAtFloor(false);
 
-            var drawn = new List<EncounterType> { Draw().type, Draw().type };
+            var sawAmbush = false;
+            for (var i = 0; i < 100; i++)
+            {
+                sawAmbush |= Draw().type == EncounterType.Ambush;
+            }
 
-            CollectionAssert.Contains(drawn, EncounterType.Ambush);
+            Assert.IsTrue(sawAmbush);
         }
 
         [Test]
-        public void DrawNext_AtFloor_EachDrawableEntryOncePerPass()
+        public void DrawNext_AtFloor_EachDrawableCardOncePerPassOfItsType()
         {
-            var pool = new[]
-            {
-                EncounterType.Ambush, EncounterType.Enemy, EncounterType.Treasure,
-                EncounterType.Tavern, EncounterType.Resource,
-            };
-            SetPool(pool);
+            SetPool(EncounterType.Ambush, EncounterType.Enemy, EncounterType.Enemy,
+                EncounterType.Enemy, EncounterType.Enemy);
             SetAtFloor(true);
 
             var titles = new HashSet<string>();
@@ -86,10 +85,10 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void DrawNext_OffFloor_EachEntryOncePerPass()
+        public void DrawNext_OffFloor_EachCardOncePerPassOfItsType()
         {
-            SetPool(EncounterType.Ambush, EncounterType.Enemy, EncounterType.Treasure,
-                EncounterType.Tavern, EncounterType.Resource);
+            SetPool(EncounterType.Enemy, EncounterType.Enemy, EncounterType.Enemy,
+                EncounterType.Enemy, EncounterType.Enemy);
             SetAtFloor(false);
 
             var titles = new HashSet<string>();
@@ -102,38 +101,23 @@ namespace DoomScroller.Tests.EditMode
         }
 
         [Test]
-        public void DrawNext_SkippedAmbush_StaysInBag_DrawnLaterInSamePass()
+        public void DrawNext_AmbushSkippedAtFloor_IsDrawnOnceOffFloor()
         {
             SetPool(EncounterType.Ambush, EncounterType.Enemy, EncounterType.Treasure);
             SetAtFloor(true);
+            for (var i = 0; i < 20; i++)
+            {
+                Assert.AreNotEqual(EncounterType.Ambush, Draw().type);
+            }
 
-            // Two drawable entries come out at the floor; the Ambush must remain in the bag.
-            var first = Draw();
-            var second = Draw();
-            Assert.AreNotEqual(EncounterType.Ambush, first.type);
-            Assert.AreNotEqual(EncounterType.Ambush, second.type);
-            Assert.AreNotEqual(first.title, second.title);
-
-            // Player regens off the floor: the only thing left in this pass is the Ambush.
             SetAtFloor(false);
-            Assert.AreEqual(EncounterType.Ambush, Draw().type);
-        }
+            var sawAmbush = false;
+            for (var i = 0; i < 100; i++)
+            {
+                sawAmbush |= Draw().type == EncounterType.Ambush;
+            }
 
-        [Test]
-        public void DrawNext_AllUndrawableInBag_RefillsAndDrawsDrawable()
-        {
-            SetPool(EncounterType.Ambush, EncounterType.Enemy);
-            SetAtFloor(true);
-
-            // First draw takes the Enemy, leaving only the Ambush in the bag.
-            Assert.AreEqual(EncounterType.Enemy, Draw().type);
-
-            // Bag now holds only undrawable entries: it must refill and draw the Enemy again
-            // (a new pass), not hang and not return the Ambush.
-            var again = Draw();
-            Assert.AreEqual(EncounterType.Enemy, again.type);
-            // The refilled pass has two entries; one was just drawn, so one remains.
-            Assert.AreEqual(1, GetBagCount());
+            Assert.IsTrue(sawAmbush);
         }
 
         [Test]
@@ -177,11 +161,6 @@ namespace DoomScroller.Tests.EditMode
             return (EncounterData)method.Invoke(_feed, null);
         }
 
-        private int GetBagCount()
-        {
-            return ((List<int>)GetField(_feed, "_shuffleBag")).Count;
-        }
-
         private void SetAtFloor(bool atFloor)
         {
             _health.LoadState(FullHp, atFloor ? FloorHp : FullHp, _health.LastRegenUtcTicks);
@@ -199,7 +178,7 @@ namespace DoomScroller.Tests.EditMode
                 pool[i] = data;
             }
 
-            SetField(_feed, "_pool", pool);
+            SetField(_feed, "_drawer", new RegionFeedDrawer(new System.Random(1234), pool));
         }
 
         private static void SetField(object target, string name, object value)

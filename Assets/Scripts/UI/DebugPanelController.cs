@@ -57,7 +57,7 @@ namespace DoomScroller.UI
             panelRect.anchorMax = new Vector2(0, 0);
             panelRect.pivot = new Vector2(0, 0);
             panelRect.anchoredPosition = new Vector2(24, 130);
-            panelRect.sizeDelta = new Vector2(700, 560);
+            panelRect.sizeDelta = new Vector2(700, 800);
             _panel.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.07f, 0.95f);
 
             MakeButton(panelRect, "BorderlineButton", "Borderline Odds HP", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
@@ -65,12 +65,17 @@ namespace DoomScroller.UI
             MakeButton(panelRect, "PenaltyButton", "Apply Defeat Penalty", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(0.5f, 1), new Vector2(0, -144), new Vector2(640, 100), OnPenalty);
 
+            MakeButton(panelRect, "UnlockRegionsButton", "Unlock all regions", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+                new Vector2(0.5f, 1), new Vector2(0, -264), new Vector2(640, 100), OnUnlockRegions);
+            MakeButton(panelRect, "TravelNextButton", "Travel: next region", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
+                new Vector2(0.5f, 1), new Vector2(0, -384), new Vector2(640, 100), OnTravelNext);
+
             _result = MakeLabel(panelRect, "Result", "", 30);
             var resultRect = (RectTransform)_result.transform;
             resultRect.anchorMin = Vector2.zero;
             resultRect.anchorMax = Vector2.one;
             resultRect.offsetMin = new Vector2(24, 24);
-            resultRect.offsetMax = new Vector2(-24, -264);
+            resultRect.offsetMax = new Vector2(-24, -504);
             _result.alignment = TextAnchor.UpperLeft;
 
             _panel.SetActive(false);
@@ -90,6 +95,21 @@ namespace DoomScroller.UI
             var message = BorderlineOddsDebugActions.ApplyPenalty(_feed);
             _result.text = message;
             Debug.Log("Apply Defeat Penalty: " + message);
+        }
+
+        private void OnUnlockRegions()
+        {
+            var regions = _feed.DebugProfile.Regions;
+            regions.UnlockAll();
+            _result.text = "Unlocked: " + string.Join(", ", regions.Unlocked);
+        }
+
+        private void OnTravelNext()
+        {
+            var regions = _feed.DebugProfile.Regions;
+            _result.text = regions.TravelToNext()
+                ? "Travelled to " + regions.Current
+                : "No other unlocked region (use Unlock all regions).";
         }
 
         private static Text MakeLabel(Transform parent, string name, string content, int size)

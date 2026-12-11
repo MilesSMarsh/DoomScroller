@@ -21,6 +21,13 @@ namespace DoomScroller.Feed
         private bool _isSnapping;
         private Func<int, int> _onPageRequested;
 
+        // Cancels an in-flight snap (the feed was cleared and reset by travel).
+        public void StopSnapping()
+        {
+            _isSnapping = false;
+            _targetY = 0f;
+        }
+
         public void Configure(float pageHeight, int pageCount)
         {
             _pageHeight = pageHeight;

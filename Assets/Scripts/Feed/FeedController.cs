@@ -26,11 +26,12 @@ namespace DoomScroller.Feed
         public event Action<EncounterData> EncounterSelected;
 
         private readonly List<FeedCardView> _liveCards = new();
-        private readonly List<int> _shuffleBag = new();
-        private readonly System.Random _rng = new();
+        private System.Random _rng = new();
         private readonly MaxHealthChangeTracker _healthTracker = new();
 
-        private EncounterData[] _pool;
+        private RegionFeedDrawer _drawer;
+        private EncounterData[] _allEncounters;
+        private string _feedRegionId;
         private EncounterData _landingCard;
         private FeedCardView _activeCard;
 
@@ -61,6 +62,7 @@ namespace DoomScroller.Feed
             LoadPool();
             BuildFeed();
 
+            profileController.Regions.Changed += OnRegionChanged;
             profileController.Loadout.Changed += RefreshAllChances;
             _healthTracker.ShouldRefresh(profileController.Health.CurrentMaxHealth);
             profileController.Health.Changed += OnHealthChanged;
@@ -73,8 +75,44 @@ namespace DoomScroller.Feed
                 return;
             }
 
+            profileController.Regions.Changed -= OnRegionChanged;
             profileController.Loadout.Changed -= RefreshAllChances;
             profileController.Health.Changed -= OnHealthChanged;
+        }
+
+        // Travel is a teleport: when the current region differs from the one the feed was
+        // built for (travel, or a loaded save in another region), every card is cleared
+        // and the feed is redrawn from the new region.
+        private void OnRegionChanged()
+        {
+            if (_pager == null || profileController.Regions.Current == _feedRegionId)
+            {
+                return;
+            }
+
+            RebuildForRegion();
+        }
+
+        private void RebuildForRegion()
+        {
+            foreach (var card in _liveCards)
+            {
+                if (card != null)
+                {
+                    card.transform.SetParent(null);
+                    Destroy(card.gameObject);
+                }
+            }
+
+            _liveCards.Clear();
+            _activeCard = null;
+            _windowStartIndex = 0;
+            _windowEndIndex = 0;
+            _currentAbsoluteIndex = 0;
+            _content.anchoredPosition = Vector2.zero;
+            _pager.StopSnapping();
+            SetupDrawer();
+            FillInitialWindow(includeLanding: false);
         }
 
         // Re-estimates only when the HP a fight would start with actually changed.
@@ -87,34 +125,49 @@ namespace DoomScroller.Feed
         }
 
         // Auto-discovery, not a manually-maintained list: drop a new EncounterData asset
-        // into Assets/Resources/Encounters/ and it's in the rotation on next play, no
-        // registration step. See the workflow notes on EncounterData for authoring one.
-        // The one Landing-type asset (if any) is pulled out here rather than left in the
-        // rotation — it's meant to appear exactly once, at the very start (see
-        // BuildFeed), never redrawn by the shuffle bag.
+        // into Assets/Resources/Encounters/ and list it in a region's cards. The one
+        // Landing-type asset (if any) is pulled out and shown once, first open only (see
+        // BuildFeed).
         private void LoadPool()
         {
-            var loaded = Resources.LoadAll<EncounterData>(PoolResourcesPath);
-            _landingCard = Array.Find(loaded, e => e.type == EncounterType.Landing);
-            // A Resource card with no reward thresholds authored can't grant anything —
-            // excluded here rather than left to render a pointless timed window with no
-            // possible payoff. Self-healing: authoring at least one threshold brings the
-            // card straight back into rotation with no further code change.
-            _pool = Array.FindAll(loaded, e => e.type != EncounterType.Landing
-                && (e.type != EncounterType.Resource || (e.resourceThresholds != null && e.resourceThresholds.Length > 0)));
-            Array.Sort(_pool, (a, b) => string.CompareOrdinal(a.title, b.title));
+            _allEncounters = Resources.LoadAll<EncounterData>(PoolResourcesPath);
+            _landingCard = Array.Find(_allEncounters, e => e.type == EncounterType.Landing);
+            SetupDrawer();
+        }
 
-            if (_pool.Length == 0)
+        // Builds the drawer for the player's current region. With no region assets every
+        // eligible card is drawn at uniform weight (one warning); with regions, encounters
+        // in no region are never drawn (one warning listing them).
+        private void SetupDrawer()
+        {
+            var regions = profileController.Regions;
+            var catalog = regions.Catalog;
+            var region = catalog.Find(regions.Current);
+            _feedRegionId = regions.Current;
+
+            if (region == null)
             {
-                Debug.LogError($"FeedController: no EncounterData assets found under " +
-                    $"Assets/Resources/{PoolResourcesPath}/. Create one via Assets > Create > " +
-                    "DoomScroller > Encounter Data and save it in that folder.");
+                Debug.LogWarning("FeedController: no RegionDefinition under " +
+                    $"Assets/Resources/{RegionDefinition.ResourcesPath}/; drawing every non-Landing card at uniform weight.");
+                _drawer = new RegionFeedDrawer(_rng, _allEncounters);
             }
-            else if (_pool.Length < BehindKeep + 1 + AheadBuffer)
+            else
             {
-                Debug.LogWarning($"FeedController: only {_pool.Length} encounter(s) in the pool — " +
-                    $"add at least {BehindKeep + 1 + AheadBuffer} to guarantee no repeats within " +
-                    "a single scroll window.");
+                var unassigned = catalog.Unassigned(_allEncounters);
+                if (unassigned.Count > 0)
+                {
+                    Debug.LogWarning("FeedController: encounters in no region are never drawn: " +
+                        string.Join(", ", unassigned.ConvertAll(e => e.Id)));
+                }
+
+                _drawer = new RegionFeedDrawer(_rng, region.cards ?? Array.Empty<EncounterData>(), region.typeWeights);
+            }
+
+            if (!_drawer.HasCards)
+            {
+                Debug.LogError("FeedController: no drawable EncounterData for region '" +
+                    $"{_feedRegionId}'. Create one via Assets > Create > DoomScroller > Encounter Data " +
+                    $"under Assets/Resources/{PoolResourcesPath}/ and list it in the region's cards.");
             }
         }
 
@@ -168,24 +221,7 @@ namespace DoomScroller.Feed
             _pager = gameObject.AddComponent<FeedPager>();
             _pager.SetPageRequestHandler(OnPageRequested);
 
-            // The blank landing card, if authored, always sits at absolute index 0 —
-            // created unconditionally before any shuffle-bag draws, so real content
-            // still starts at index 1 exactly as it always has.
-            if (_landingCard != null)
-            {
-                var landingCardView = FeedCardView.Create(_content, _landingCard, _pageHeight, new WinOddsResult(1f, WinOddsTier.Likely), OnCardTapped);
-                _liveCards.Add(landingCardView);
-                _windowEndIndex++;
-            }
-
-            if (_pool.Length > 0)
-            {
-                // Offset by however many cards (0 or 1) already occupy the window, so
-                // this always fills exactly AheadBuffer+1 cards of real content — same
-                // as before the landing card existed, just shifted to start at index 1
-                // instead of 0 when one's present.
-                EnsureFilledThrough(_windowEndIndex + AheadBuffer);
-            }
+            FillInitialWindow(includeLanding: true);
 
             // Content starts scrolled to local page 0, which is always _windowStartIndex
             // in absolute terms.
@@ -195,6 +231,26 @@ namespace DoomScroller.Feed
             // force it to resolve now so ScrollRect sees the true scrollable range from frame one.
             Canvas.ForceUpdateCanvases();
 
+            _pager.Configure(_pageHeight, Mathf.Max(_windowEndIndex - _windowStartIndex, 1));
+        }
+
+        // The blank landing card, if authored, sits at absolute index 0 on first open only;
+        // real content then fills AheadBuffer+1 cards.
+        private void FillInitialWindow(bool includeLanding)
+        {
+            if (includeLanding && _landingCard != null)
+            {
+                var landingCardView = FeedCardView.Create(_content, _landingCard, _pageHeight, new WinOddsResult(1f, WinOddsTier.Likely), OnCardTapped);
+                _liveCards.Add(landingCardView);
+                _windowEndIndex++;
+            }
+
+            if (_drawer.HasCards)
+            {
+                EnsureFilledThrough(_windowEndIndex + AheadBuffer);
+            }
+
+            Canvas.ForceUpdateCanvases();
             _pager.Configure(_pageHeight, Mathf.Max(_windowEndIndex - _windowStartIndex, 1));
         }
 
@@ -295,7 +351,7 @@ namespace DoomScroller.Feed
         // for wherever we're actually ending up, then returns the local page to snap to.
         private int OnPageRequested(int desiredLocalPage)
         {
-            if (_pool.Length == 0)
+            if (!_drawer.HasCards)
             {
                 return 0;
             }
@@ -414,65 +470,17 @@ namespace DoomScroller.Feed
                 profileController.Health.CurrentMaxHealth, data, new System.Random(_rng.Next()));
         }
 
-        // Shuffle-bag draw: every encounter in the pool is served exactly once per full
-        // pass before any repeats, so as long as the pool has at least BehindKeep+1+AheadBuffer
-        // entries, no two cards in the live window are ever the same encounter.
+        // Region draw: weighted type, then that type's shuffle bag (see RegionFeedDrawer).
         private EncounterData DrawNext()
         {
-            var atFloor = profileController.Health.IsAtFloor;
-
-            if (_shuffleBag.Count == 0)
+            if (_drawer.TryDraw(profileController.Health.IsAtFloor, out var card))
             {
-                RefillBag();
+                return card;
             }
 
-            var bagPos = FindDrawable(atFloor);
-            if (bagPos < 0)
-            {
-                // Everything left in the bag is undrawable right now: start a fresh pass.
-                RefillBag();
-                bagPos = FindDrawable(atFloor);
-                if (bagPos < 0)
-                {
-                    Debug.LogWarning("FeedController: no drawable encounter in the pool for the " +
-                        "current player state; drawing an undrawable one to avoid hanging.");
-                    bagPos = _shuffleBag.Count - 1;
-                }
-            }
-
-            // Skipped (undrawable) entries stay in the bag for a later draw this pass.
-            var index = _shuffleBag[bagPos];
-            _shuffleBag.RemoveAt(bagPos);
-            return _pool[index];
-        }
-
-        private void RefillBag()
-        {
-            _shuffleBag.Clear();
-            for (var i = 0; i < _pool.Length; i++)
-            {
-                _shuffleBag.Add(i);
-            }
-
-            for (var i = _shuffleBag.Count - 1; i > 0; i--)
-            {
-                var j = _rng.Next(i + 1);
-                (_shuffleBag[i], _shuffleBag[j]) = (_shuffleBag[j], _shuffleBag[i]);
-            }
-        }
-
-        // Last (next-to-draw) bag position whose encounter is drawable, or -1.
-        private int FindDrawable(bool atFloor)
-        {
-            for (var i = _shuffleBag.Count - 1; i >= 0; i--)
-            {
-                if (FeedDrawRules.IsDrawable(_pool[_shuffleBag[i]].type, atFloor))
-                {
-                    return i;
-                }
-            }
-
-            return -1;
+            Debug.LogWarning("FeedController: no drawable encounter in the region for the " +
+                "current player state; drawing an undrawable one to avoid hanging.");
+            return _drawer.DrawAny();
         }
 
         private void TrimBehind(int currentAbsoluteIndex)

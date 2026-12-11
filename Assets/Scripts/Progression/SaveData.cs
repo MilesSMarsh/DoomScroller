@@ -240,5 +240,9 @@ namespace DoomScroller.Progression
         // Today's Quest Board missions (DailyMissionBoard.CaptureState). A save from an
         // earlier UTC day is ignored on load, so the board starts the new day fresh.
         public DailyMissionState dailyMissions;
+
+        // Regions (051). Missing in older saves: load as current = unlocked = the order-1 region.
+        public string currentRegionId;
+        public List<string> unlockedRegionIds = new();
     }
 }

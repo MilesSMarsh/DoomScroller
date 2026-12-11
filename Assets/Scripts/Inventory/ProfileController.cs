@@ -49,6 +49,7 @@ namespace DoomScroller.Inventory
         private PlayerAttributes _attributes;
         private GameSettings _settings;
         private PlayerWallet _wallet;
+        private RegionProgress _regions;
         private ProfileView _profileView;
         private EquipSlotDetailView _equipSlotDetailView;
 
@@ -58,6 +59,7 @@ namespace DoomScroller.Inventory
         public PlayerAttributes Attributes => _attributes;
         public GameSettings Settings => _settings;
         public PlayerWallet Wallet => _wallet;
+        public RegionProgress Regions => _regions;
 
         private ProfileSync _sync;
         private bool _applying;
@@ -126,6 +128,7 @@ namespace DoomScroller.Inventory
             _attributes.Changed += Save;
             _wallet.Changed += Save;
             _settings.Changed += Save;
+            _regions.Changed += Save;
             DailyMissionTracker.Board.Changed += Save;
         }
 
@@ -205,6 +208,7 @@ namespace DoomScroller.Inventory
             _attributes = new PlayerAttributes();
             _settings = new GameSettings();
             _wallet = new PlayerWallet(startingGold);
+            _regions = new RegionProgress(Feed.RegionCatalog.LoadFromResources());
         }
 
         private void StartFresh()
@@ -236,6 +240,7 @@ namespace DoomScroller.Inventory
             _attributes.LoadState(save.attributeValues, save.attributeUnspentPoints);
             _settings.LoadState(save.autoConsumeRevivePotions);
             _wallet.LoadState(save.gold);
+            _regions.LoadState(save.currentRegionId, save.unlockedRegionIds);
             DailyMissionTracker.Board.LoadState(save.dailyMissions);
         }
 
@@ -253,6 +258,7 @@ namespace DoomScroller.Inventory
                 _attributes.NotifyLoaded();
                 _settings.NotifyLoaded();
                 _wallet.NotifyLoaded();
+                _regions.NotifyLoaded();
             }
             finally
             {
@@ -297,6 +303,7 @@ namespace DoomScroller.Inventory
             data.attributeValues = _attributes.CaptureValues();
             data.attributeUnspentPoints = _attributes.UnspentPoints;
             data.gold = _wallet.Gold;
+            _regions.CaptureInto(data);
             data.autoConsumeRevivePotions = _settings.AutoConsumeRevivePotions;
             data.dailyMissions = DailyMissionTracker.Board.CaptureState();
             return JsonUtility.ToJson(data);
