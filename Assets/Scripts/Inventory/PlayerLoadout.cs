@@ -405,7 +405,7 @@ namespace DoomScroller.Inventory
         // materials alike (the Market's Sell tab draws directly from this).
         public IEnumerable<ItemData> GetSellableItems()
         {
-            return _inventory.Where(i => !_equipped.Values.Contains(i));
+            return _inventory.Where(i => !_equipped.Values.Contains(i) && !i.IsBossDrop);
         }
 
         // The Market's Sell tab action — mirrors TryCraftRecipe/TryUpgradeRevivePercent's shape
@@ -413,7 +413,7 @@ namespace DoomScroller.Inventory
         // an equipped item the same way RemoveFromInventory already does.
         public bool SellItem(ItemData item, PlayerWallet wallet)
         {
-            if (item == null || _equipped.Values.Contains(item) || !_inventory.Remove(item))
+            if (item == null || item.IsBossDrop || _equipped.Values.Contains(item) || !_inventory.Remove(item))
             {
                 return false;
             }

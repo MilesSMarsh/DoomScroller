@@ -18,14 +18,15 @@ namespace DoomScroller.Combat
         // fight to simulate; the caller treats a null simulator as an instant win.
         // A supplied rng overrides the seed-derived one (tests, the badge's seed stream).
         public static CombatSimulator CreateSimulator(PlayerLoadout loadout, PlayerAttributes attributes, GameSettings settings,
-            EncounterData data, int playerStartHp, Random rng = null)
+            EncounterData data, int playerStartHp, Random rng = null, int enemyStartHp = 0)
         {
-            if (data.type == EncounterType.Treasure)
+            if (data.type == EncounterType.Treasure || data.type == EncounterType.RegionGate)
             {
                 return null;
             }
 
-            var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, playerStartHp, NextSeed(rng));
+            var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, playerStartHp, NextSeed(rng),
+                enemyStartHp);
             return new CombatSimulator(input, rng);
         }
 
@@ -57,14 +58,15 @@ namespace DoomScroller.Combat
 
         // Null for Treasure — no fight, the caller shows an instant win.
         public static ResolvedFight ResolveEncounter(PlayerLoadout loadout, PlayerAttributes attributes, GameSettings settings,
-            EncounterData data, int playerStartHp, Random rng = null)
+            EncounterData data, int playerStartHp, Random rng = null, int enemyStartHp = 0)
         {
             if (data.type == EncounterType.Treasure)
             {
                 return null;
             }
 
-            var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, playerStartHp, (rng ?? new Random()).Next());
+            var input = FightInputBuilder.ForEncounter(loadout, attributes, settings, data, playerStartHp, (rng ?? new Random()).Next(),
+                enemyStartHp);
             return new ResolvedFight { Input = input, Result = CombatSimulator.Resolve(input) };
         }
 
@@ -113,7 +115,8 @@ namespace DoomScroller.Combat
             // TavernView), Resource nodes are an instant gather (see ResourceEncounterView),
             // Landing is the blank first-open card (see FeedController).
             if (data.type == EncounterType.Treasure || data.type == EncounterType.Tavern ||
-                data.type == EncounterType.Resource || data.type == EncounterType.Landing)
+                data.type == EncounterType.Resource || data.type == EncounterType.Landing ||
+                data.type == EncounterType.RegionGate)
             {
                 return 1f;
             }
@@ -125,7 +128,8 @@ namespace DoomScroller.Combat
         public static float PredictCloseCallChance(PlayerLoadout loadout, PlayerAttributes attributes, PlayerHealth health, EncounterData data)
         {
             if (data.type == EncounterType.Treasure || data.type == EncounterType.Tavern ||
-                data.type == EncounterType.Resource || data.type == EncounterType.Landing)
+                data.type == EncounterType.Resource || data.type == EncounterType.Landing ||
+                data.type == EncounterType.RegionGate)
             {
                 return 0f;
             }

@@ -26,6 +26,8 @@ namespace DoomScroller.Tests.EditMode
             { EncounterType.Landing, false },
             { EncounterType.WanderingMerchant, false },
             { EncounterType.Ambush, true },
+            { EncounterType.Boss, true },
+            { EncounterType.RegionGate, false },
         };
 
         private static EncounterData MakeEncounter(EncounterType type, int hp, int dmg, float speed)

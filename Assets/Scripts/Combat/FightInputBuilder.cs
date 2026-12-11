@@ -25,10 +25,10 @@ namespace DoomScroller.Combat
         // A plain single-resolution encounter (Enemy feed card): enemy stats straight
         // from the authored asset.
         public static FightInput ForEncounter(PlayerLoadout loadout, PlayerAttributes attributes, GameSettings settings,
-            EncounterData data, int playerStartHp, int seed)
+            EncounterData data, int playerStartHp, int seed, int enemyStartHp = 0)
         {
             return Build(loadout, attributes, settings, playerStartHp, seed, data.enemyHealth, data.enemyAttackDamage,
-                data.enemyAttackSpeed, data.damageTypeModifiers, canAttack: true);
+                data.enemyAttackSpeed, data.damageTypeModifiers, canAttack: true, enemyStartHp: enemyStartHp);
         }
 
         // One page of a dungeon run: enemy stats from the room the player authored.
@@ -49,7 +49,7 @@ namespace DoomScroller.Combat
 
         public static FightInput Build(PlayerLoadout loadout, PlayerAttributes attributes, GameSettings settings,
             int playerStartHp, int seed, int enemyHealth, int enemyAttackDamage, float enemyAttackSpeed,
-            DamageTypeModifier[] enemyWeaknesses, bool canAttack)
+            DamageTypeModifier[] enemyWeaknesses, bool canAttack, int enemyStartHp = 0)
         {
             var input = new FightInput
             {
@@ -57,6 +57,7 @@ namespace DoomScroller.Combat
                 enemy = new EnemySideInput
                 {
                     maxHp = enemyHealth,
+                    startHp = enemyStartHp,
                     attackDamage = enemyAttackDamage,
                     attackSpeed = enemyAttackSpeed,
                     canAttack = canAttack,

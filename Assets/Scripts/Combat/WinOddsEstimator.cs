@@ -43,14 +43,14 @@ namespace DoomScroller.Combat
         {
             return type == EncounterType.Treasure || type == EncounterType.Tavern ||
                    type == EncounterType.Resource || type == EncounterType.Landing ||
-                   type == EncounterType.WanderingMerchant ||
+                   type == EncounterType.WanderingMerchant || type == EncounterType.RegionGate ||
                    // Dungeon handling will be revisited later; skips the sim for now.
                    type == EncounterType.Dungeon;
         }
 
         // Throws ArgumentOutOfRangeException when runCount <= 0.
         public static WinOddsResult Estimate(PlayerLoadout loadout, PlayerAttributes attributes, int playerStartHp,
-            EncounterData data, Random source, int runCount = DefaultRunCount)
+            EncounterData data, Random source, int runCount = DefaultRunCount, int enemyStartHp = 0)
         {
             if (data == null)
             {
@@ -84,7 +84,7 @@ namespace DoomScroller.Combat
             {
                 // Fresh settings each run: auto-cast abilities, no revive.
                 var sim = CombatResolver.CreateSimulator(loadout, attributes, new GameSettings(), data, playerStartHp,
-                    new Random(source.Next()));
+                    new Random(source.Next()), enemyStartHp);
                 sim.RunUntilDeathOrVictory();
                 if (sim.IsEnemyDead)
                 {
@@ -97,9 +97,9 @@ namespace DoomScroller.Combat
         }
 
         public static WinOddsResult Estimate(PlayerLoadout loadout, PlayerAttributes attributes, int playerStartHp,
-            EncounterData data, int seed, int runCount = DefaultRunCount)
+            EncounterData data, int seed, int runCount = DefaultRunCount, int enemyStartHp = 0)
         {
-            return Estimate(loadout, attributes, playerStartHp, data, new Random(seed), runCount);
+            return Estimate(loadout, attributes, playerStartHp, data, new Random(seed), runCount, enemyStartHp);
         }
     }
 }

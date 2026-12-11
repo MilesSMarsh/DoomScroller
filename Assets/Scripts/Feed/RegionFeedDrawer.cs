@@ -58,9 +58,11 @@ namespace DoomScroller.Feed
             }
         }
 
-        // Landing is never drawn; a Resource card with no thresholds can't pay out.
+        // Landing, Boss and RegionGate are never drawn by the shuffle (060 places the boss
+        // and gate); a Resource card with no thresholds can't pay out.
         public static bool IsFeedEligible(EncounterData e) =>
-            e != null && e.type != EncounterType.Landing
+            e != null && e.type != EncounterType.Landing && e.type != EncounterType.Boss
+            && e.type != EncounterType.RegionGate
             && (e.type != EncounterType.Resource || (e.resourceThresholds != null && e.resourceThresholds.Length > 0));
 
         public bool HasCards => _types.Count > 0;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DoomScroller.Inventory;
 using UnityEngine;
 
@@ -78,15 +79,17 @@ namespace DoomScroller.Progression
         // generated instances now, same as weapons/equipment, not shared singleton
         // ItemData assets (see MaterialDefinition's own doc comment). Null if the
         // catalog is empty.
-        public static ItemData GenerateMaterialItem(System.Random rng)
+        public static ItemData GenerateMaterialItem(System.Random rng, IEnumerable<MaterialDefinition> catalog = null)
         {
-            var definitions = Resources.LoadAll<MaterialDefinition>(MaterialDefinitionsResourcesPath);
-            if (definitions.Length == 0)
+            // Boss key items are never stocked.
+            var definitions = (catalog ?? Resources.LoadAll<MaterialDefinition>(MaterialDefinitionsResourcesPath))
+                .Where(d => d != null && !d.bossDrop).ToList();
+            if (definitions.Count == 0)
             {
                 return null;
             }
 
-            var definition = definitions[rng.Next(definitions.Length)];
+            var definition = definitions[rng.Next(definitions.Count)];
             return MaterialGenerator.GenerateFromDefinition(definition, ItemRarity.Plain);
         }
     }

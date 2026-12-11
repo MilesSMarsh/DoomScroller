@@ -68,6 +68,25 @@ namespace DoomScroller.Feed
         [Tooltip("Enemy basic attacks per second.")]
         public float enemyAttackSpeed = 0.8f;
 
+        [Header("Boss — Boss only (the normal lootTable above is the boss's loot package)")]
+        [Tooltip("Percent of max HP a damaged boss regains per hour (persistent boss HP).")]
+        public float bossHpRegenPercentPerHour;
+        public string epithet;
+        [TextArea] public string introLine;
+        [TextArea] public string victoryLine;
+        [TextArea] public string defeatLine;
+
+        [Tooltip("The key item: a bossDrop crafting material granted with keyItemDropChance on every win.")]
+        public MaterialDefinition keyItem;
+        [Range(0f, 1f)] public float keyItemDropChance;
+        public ItemRarity keyItemRarity;
+
+        [Header("Region Gate — RegionGate only")]
+        [Tooltip("Id of the region this gate opens. A target with no region asset yet is a closed gate.")]
+        public string targetRegionId;
+        [Tooltip("Display name used when no region asset has targetRegionId yet.")]
+        public string targetRegionName;
+
         [Header("Damage Weaknesses — Combat only")]
         [Tooltip("How incoming damage is scaled per weapon DamageType. Unlisted types stay " +
                   "at a normal 1× — leave empty for no special weaknesses/resistances at " +

@@ -141,7 +141,7 @@ namespace DoomScroller.Progression
 
             var weapons = table?.weapons?.Where(w => w != null).ToList() ?? new List<WeaponDefinition>();
             var equipment = table?.equipment?.Where(e => e != null).ToList() ?? new List<EquipmentDefinition>();
-            var materials = table?.materials?.Where(m => m != null).ToList() ?? new List<MaterialDefinition>();
+            var materials = table?.materials?.Where(m => m != null && !m.bossDrop).ToList() ?? new List<MaterialDefinition>();
             var total = weapons.Count + equipment.Count + materials.Count;
             if (total == 0)
             {

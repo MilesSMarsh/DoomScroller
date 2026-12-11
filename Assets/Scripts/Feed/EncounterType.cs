@@ -26,6 +26,15 @@ namespace DoomScroller.Feed
         // FeedController.OnPageRequested/ResolveAmbushBlockedDestination) until it's won
         // or lost — no Leave button either (CombatResolutionView.Show). Resolved the
         // instant FeedController.MarkWon/MarkLost locks the card, same as any other fight.
-        Ambush
+        Ambush,
+
+        // A region's solo boss (057). Fought like Enemy but never drawn by the feed's
+        // shuffle; 060 places it. HP persists between attempts; it respawns at full HP
+        // once defeated and can be farmed.
+        Boss,
+
+        // The card that opens the next region (target in EncounterData.targetRegionId).
+        // Enters the feed only after the region's boss is first defeated; never shuffled.
+        RegionGate
     }
 }

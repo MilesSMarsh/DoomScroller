@@ -43,6 +43,9 @@ namespace DoomScroller.Inventory
                   "balance is a placeholder, tuned later.")]
         public int goldValue = 5;
 
+        // A boss key item (MaterialDefinition.bossDrop): earned only from a boss win, never sold.
+        public bool IsBossDrop => materialSource != null && materialSource.bossDrop;
+
         [Tooltip("Combat power this item contributes while equipped (Phase 5 resolution). " +
                   "Defence, damage, etc. are all the same underlying number for now — " +
                   "StatLabel is purely which word to show next to it.")]

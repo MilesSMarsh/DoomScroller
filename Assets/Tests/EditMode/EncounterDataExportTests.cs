@@ -42,6 +42,16 @@ namespace DoomScroller.Tests
         }
 
         [Test]
+        public void CommittedRegionsJson_MatchesFreshExport()
+        {
+            var path = EncounterDataExporter.RegionsOutputPath;
+            Assert.IsTrue(File.Exists(path),
+                "Missing " + EncounterDataExporter.RelativeRegionsPath + " — run DoomScroller > Export Encounter Data.");
+            Assert.AreEqual(EncounterDataExporter.ExportCurrentRegions(), File.ReadAllText(path).Replace("\r\n", "\n"),
+                "regions.json is stale — run DoomScroller > Export Encounter Data and commit.");
+        }
+
+        [Test]
         public void CommittedEncountersJson_MatchesFreshExport()
         {
             var path = EncounterDataExporter.OutputPath;

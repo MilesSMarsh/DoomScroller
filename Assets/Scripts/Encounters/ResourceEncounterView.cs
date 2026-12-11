@@ -288,7 +288,7 @@ namespace DoomScroller.Encounters
             ClearRewardLines();
 
             var cleared = (_data.resourceThresholds ?? Array.Empty<ResourceThreshold>())
-                .Where(t => t.rewardMaterial != null && damage >= t.damageRequired)
+                .Where(t => t.rewardMaterial != null && !t.rewardMaterial.bossDrop && damage >= t.damageRequired)
                 .OrderBy(t => t.damageRequired)
                 .ToList();
 

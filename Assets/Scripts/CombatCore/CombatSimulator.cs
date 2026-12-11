@@ -79,7 +79,8 @@ namespace DoomScroller.CombatCore
             _reviveArmed = input.reviveArmed;
             _revivePercent = input.revivePercent;
             PlayerHp = PlayerStartHp = Math.Max(1, player.startHp);
-            EnemyHp = EnemyMaxHp = enemy.maxHp;
+            EnemyMaxHp = enemy.maxHp;
+            EnemyHp = enemy.startHp > 0 ? Math.Min(enemy.startHp, enemy.maxHp) : enemy.maxHp;
 
             var passives = CombatStats.ComputePassiveTotals(player);
             var basicAttack = CombatStats.ComputeBasicAttackProfile(player, passives, enemy.damageMultipliers);

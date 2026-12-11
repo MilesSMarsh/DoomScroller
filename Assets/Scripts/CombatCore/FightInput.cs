@@ -110,6 +110,11 @@ namespace DoomScroller.CombatCore
     public class EnemySideInput
     {
         public int maxHp;
+
+        // The enemy's HP when the fight starts; 0 (the default, and what every existing
+        // fixture serializes to) means full, i.e. maxHp. Values above maxHp clamp to maxHp.
+        // Used by persistent-HP bosses.
+        public int startHp;
         public int attackDamage;
         public float attackSpeed;
 
