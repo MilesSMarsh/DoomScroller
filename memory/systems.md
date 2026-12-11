@@ -107,7 +107,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   (one warning). `Progression/RegionProgress` + `SaveData.currentRegionId` /
   `unlockedRegionIds` (old saves load into the order-1 region). Travel
   (`FeedController.RebuildForRegion`) clears every card and redraws. Debug panel: "Unlock
-  all regions", "Travel: next region". Card shows title, art, live reward line from its loot table,
+  all regions", "Travel: next region".
+- Regions authored (052): `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and
+  `Region_Forest` (order 2, 9 cards, HP 100–300). Type weights are placeholders for 066.
+  Ten later-region cards (Frost/Ember/Cinder/Sulfur/Sunken) are in no region, so they never
+  draw. Forest has no Treasure card yet (063). Card shows title, art, live reward line from its loot table,
   odds badge, typed action button. A tap commits — no hold.
 - Odds badge: `WinOddsEstimator` tier word only (Likely / Risky / Long shot), placeholder
   per-tier colours from static `FeedBadge` (in `FeedCardView.cs`). Hidden on non-fight

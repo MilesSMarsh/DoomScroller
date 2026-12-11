@@ -2,7 +2,7 @@
 
 **Owner:** content-designer
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#feed-generation (Regions, Card mix)
 **Depends on:** 051
 
