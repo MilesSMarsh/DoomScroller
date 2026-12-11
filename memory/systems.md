@@ -375,6 +375,17 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `GetPendingFightAsync`/`AcknowledgeFightAsync`, used by feed fights (see Combat).
   Verified end to end against real Postgres via `tools/run-server-dev.sh`. Key file:
   `Server/src/DoomScroller.Server/Fights.cs`.
+- Built (server bosses, 059): Boss encounters resolve on `POST /fights` from the boss's
+  remaining HP (hourly regen, % of max); `bossState` in the profile JSON holds each
+  boss's HP/clock/defeated flag and opened gates. A win respawns the boss at full and
+  opens the region's gate; the response carries boss HP before/after, times defeated and
+  gate opened. `POST /regions/gate` unlocks the gate's target region and moves the
+  player there (only if the gate is open; closed target → error). Profiles without
+  region fields get the order-1 region on read/upload/fight. Rewards still roll on the
+  client. Static data: `Server/data/regions.json`. Migration `005_fight_extra.sql`.
+  Dev-only `/debug/set-boss-hp` and `/debug/defeat-boss` exist only when
+  `DEBUG_ENDPOINTS` is true (`docker-compose.yml`; never in the prod compose).
+  `Server/src/DoomScroller.Server/Bosses.cs`, tests `BossTests.cs`.
 - Docker: build context is the repo root (`Server/docker-compose.yml`); the repo-root
   `.dockerignore` is an allowlist (server source, `Server/data/`, CombatCore) so Unity's
   `Library/` isn't sent.
@@ -396,7 +407,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Live server verified 2026-12-06: `/health` OK with `databaseReachable`, nightly dumps
   present, a deploy changes the `/health` version, the instance comes back after a reboot.
 - Gap: `deploy-server.sh --rollback` not yet run on the live box.
-- Gap: `POST /fights` resolves only Enemy encounters in `encounters.json`; Ambush,
+- Gap: not yet deployed: 055 (loss/regen) and 059 (bosses) run only on the local dev server.
+- Gap: `POST /fights` resolves only Enemy and Boss encounters in `encounters.json`; Ambush,
   missing encounters, dungeon and resource-node fights stay on the device.
 
 ## UI kit
