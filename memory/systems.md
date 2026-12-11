@@ -118,6 +118,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `unlockedRegionIds` (old saves load into the order-1 region). Travel
   (`FeedController.RebuildForRegion`) clears every card and redraws. Debug panel: "Set boss HP
   10%", "Defeat boss (open gate)" (059 dev endpoints online, local offline), "Travel: next region".
+- Region travel (053): the Village's last page, Crossroads (`Encounters/VillageCrossroadsView`,
+  model `UI/CrossroadsModel`), lists regions in order: current, unlocked (Travel →
+  `RegionProgress.TravelTo`, back to the feed, which rebuilds), locked. Fully hidden
+  until the order-1 (Green Valley) boss has been beaten once; re-checked on every
+  `VillageView.Show`. `CrossroadsModel.ExtraText` is the hook for 061's boss/gate lines.
 - Boss/gate flow (060): `Feed/BossGatePlacer` (called by `FeedController.DrawNext`; the
   shuffle is `DrawRegular`) puts the boss in at `bossChancePerCard`, guaranteed after
   `bossGuaranteeAfterCards`, never in a new game's first 10 cards or twice in the live
@@ -156,7 +161,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `Feed/RegionFeedDrawer.cs`, `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
 - Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
   leave the feed stuck between cards in the browser build.
-- Gap: no region UI (053); boss/gate cards and messages unstyled (061/062); difficulty tags, swipe pressure, streak penalty, swipe-back
+- Gap: boss/gate cards and messages unstyled (061/062); difficulty tags, swipe pressure, streak penalty, swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
   badge sims (64 per fight card) is unchecked. Odds-drop-after-defeat not yet seen on
@@ -240,7 +245,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Alchemist: one Revive upgrade track (+10 percentage points per level, "Maxed" at 100%).
   Costs (15 gold + 10/level, 2 materials + 1/level) and the Tavern per-level refill
   surcharge are placeholders.
-- Gap: Quest Board is an empty shell. No Crossroads section (region travel, 053). Buildings don't unlock progressively. Inn doesn't
+- Gap: Quest Board is an empty shell. Buildings don't unlock progressively. Inn doesn't
   apply an offline regen multiplier. Prices don't follow the economy table yet (067/068).
 
 ## Social
