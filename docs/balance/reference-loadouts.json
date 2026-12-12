@@ -1,0 +1,47 @@
+{
+  "seed": 12345,
+  "assumptions": {
+    "readSeconds": 3.0,
+    "skimSeconds": 1.0,
+    "fightPlaybackScale": 1.0,
+    "fightOverheadSeconds": 8.0,
+    "treasureSeconds": 6.0,
+    "bossAttemptMinWin": 0.4,
+    "bossAttemptIntervalMinutes": 10.0,
+    "maxSessionMinutes": 240.0,
+    "lifetimeCardsAtStart": 0
+  },
+  "loadouts": [
+    {
+      "name": "L1 starter",
+      "level": 1,
+      "constitution": 5, "agility": 5, "spirit": 5, "expertise": 5,
+      "weapons": [ { "id": "HallowWoodSword", "rarity": "Plain" } ],
+      "equipment": []
+    },
+    {
+      "name": "L8 tempered",
+      "level": 8,
+      "constitution": 8, "agility": 7, "spirit": 6, "expertise": 6,
+      "weapons": [ { "id": "HallowWoodSword", "rarity": "Tempered" } ],
+      "equipment": [
+        { "id": "HayfieldHelm", "rarity": "Tempered" },
+        { "id": "BoarhideJerkin", "rarity": "Tempered" },
+        { "id": "FurrowBoots", "rarity": "Tempered" }
+      ]
+    },
+    {
+      "name": "L16 runed",
+      "level": 16,
+      "constitution": 12, "agility": 10, "spirit": 8, "expertise": 8,
+      "weapons": [ { "id": "HallowWoodSword", "rarity": "Runed" } ],
+      "equipment": [
+        { "id": "AntlerbarkHelm", "rarity": "Runed" },
+        { "id": "OakheartCuirass", "rarity": "Runed" },
+        { "id": "MossweaveGreaves", "rarity": "Runed" },
+        { "id": "RootstrideBoots", "rarity": "Runed" },
+        { "id": "HeartsapPendant", "rarity": "Runed" }
+      ]
+    }
+  ]
+}

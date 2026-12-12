@@ -37,6 +37,9 @@ namespace DoomScroller.CombatCore
         public int EnemyHp { get; private set; }
         public int EnemyMaxHp { get; }
 
+        // Virtual seconds of the last beat fired (a fight's length for balance tooling).
+        public float ElapsedSeconds => _currentTime;
+
         public bool IsPlayerDead => PlayerHp <= 0;
         public bool IsEnemyDead => EnemyHp <= 0;
 

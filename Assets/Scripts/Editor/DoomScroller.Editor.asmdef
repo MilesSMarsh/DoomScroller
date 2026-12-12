@@ -2,7 +2,8 @@
     "name": "DoomScroller.Editor",
     "rootNamespace": "DoomScroller.Editor",
     "references": [
-        "DoomScroller"
+        "DoomScroller",
+        "DoomScroller.CombatCore"
     ],
     "includePlatforms": [
         "Editor"

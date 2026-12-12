@@ -1,0 +1,13 @@
+loadout,region,policy,sessions,cleared,meanMinutes,minutesToHalfHp,reachedHalf,minutesToFloor,reachedFloor,clearMinutes,lossesPerHour,ambushesPerHour,xpPerMinute,goldPerMinute
+L1 starter,green_valley,Engage,10,0,240.1,73.4,10,90.6,10,-,23.1,14.3,36.1,9.0
+L1 starter,green_valley,Skim,10,0,240.1,48.0,10,54.5,10,-,40.1,36.4,28.2,9.1
+L8 tempered,green_valley,Engage,10,10,3.5,-,0,-,0,3.5,0.0,0.0,280.4,83.5
+L8 tempered,green_valley,Skim,10,0,240.1,-,0,-,0,-,0.0,12.1,319.7,56.7
+L16 runed,green_valley,Engage,10,10,3.5,-,0,-,0,3.5,0.0,0.0,298.9,84.5
+L16 runed,green_valley,Skim,10,0,240.1,-,0,-,0,-,0.0,11.5,319.0,55.8
+L1 starter,forest,Engage,10,0,240.0,31.3,10,50.9,10,-,18.4,18.4,7.3,5.8
+L1 starter,forest,Skim,10,0,240.1,10.0,10,15.0,10,-,42.8,42.8,12.2,9.8
+L8 tempered,forest,Engage,10,10,3.5,-,0,-,0,3.5,0.0,1.7,796.4,179.0
+L8 tempered,forest,Skim,10,0,240.1,-,0,-,0,-,0.0,8.9,820.5,112.6
+L16 runed,forest,Engage,10,10,3.5,-,0,-,0,3.5,0.0,1.7,757.6,173.9
+L16 runed,forest,Skim,10,0,240.1,-,0,-,0,-,0.0,9.1,829.4,112.8
