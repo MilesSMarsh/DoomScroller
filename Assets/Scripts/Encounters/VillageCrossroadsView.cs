@@ -69,7 +69,7 @@ namespace DoomScroller.Encounters
             var rect = (RectTransform)go.transform;
             rect.SetParent(_rows, false);
             UiKitTheme.StyleSliced(go.AddComponent<Image>(), theme.card,
-                row.State == RegionRowState.Locked ? theme.rowLocked : theme.rowSurface);
+                row.State == RegionRowState.Locked ? theme.crossroadsLockedRow : theme.rowSurface);
             theme.FitRow(go.AddComponent<LayoutElement>(), 130);
 
             var h = go.AddComponent<HorizontalLayoutGroup>();
@@ -111,7 +111,7 @@ namespace DoomScroller.Encounters
 
             if (row.State == RegionRowState.Current)
             {
-                var marker = CreateText(rect, "CurrentMarker", theme.captionSize, FontStyle.Bold, theme.statusText,
+                var marker = CreateText(rect, "CurrentMarker", theme.captionSize, FontStyle.Bold, theme.crossroadsCurrentMarker,
                     TextAnchor.MiddleRight);
                 marker.text = "You are here";
                 marker.gameObject.AddComponent<LayoutElement>().minWidth = 220;

@@ -67,6 +67,12 @@ MonoBehaviour:
   chestClosed: {r: 0.541176, g: 0.352941, b: 0.141176, a: 1}
   chestOpen: {r: 0.94902, g: 0.768627, b: 0.427451, a: 1}
   goldText: {r: 0.94902, g: 0.768627, b: 0.427451, a: 1}
+  bossCardFrame: {r: 0.541176, g: 0.352941, b: 0.141176, a: 0.88}
+  bossHpFill: {r: 1, g: 0.611765, b: 0.541176, a: 1}
+  gateCardOpen: {r: 0.227451, g: 0.172549, b: 0.133333, a: 0.9}
+  gateCardClosed: {r: 0.105882, g: 0.078431, b: 0.062745, a: 0.92}
+  crossroadsLockedRow: {r: 0.0509804, g: 0.0352941, b: 0.027451, a: 1}
+  crossroadsCurrentMarker: {r: 0.94902, g: 0.768627, b: 0.427451, a: 1}
   damageFont: {fileID: 12800000, guid: e603fee8e812d6ea880e50be79afba17, type: 3}
   damageHitSize: 54
   damageMissSize: 40

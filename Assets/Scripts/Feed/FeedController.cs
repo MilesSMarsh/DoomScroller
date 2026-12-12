@@ -532,6 +532,7 @@ namespace DoomScroller.Feed
 
                 var card = FeedCardView.Create(_content, encounter, _pageHeight, EstimateOdds(encounter), OnCardTapped);
                 card.SetRewardFactor(DoomScroller.Progression.RewardScaling.Factor(profileController.Health));
+                card.SetBossContext(profileController.Bosses, profileController.Regions.Catalog);
                 _liveCards.Add(card);
                 _windowEndIndex++;
             }
@@ -564,6 +565,7 @@ namespace DoomScroller.Feed
             {
                 card.SetOdds(EstimateOdds(card.Data));
                 card.SetRewardFactor(DoomScroller.Progression.RewardScaling.Factor(profileController.Health));
+                card.SetBossContext(profileController.Bosses, profileController.Regions.Catalog);
             }
         }
 

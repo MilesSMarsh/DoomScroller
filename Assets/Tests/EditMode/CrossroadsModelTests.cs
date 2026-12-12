@@ -142,5 +142,58 @@ namespace DoomScroller.Tests.EditMode
 
             Assert.IsFalse(model.IsAvailable);
         }
+
+        // 061: boss and gate wording.
+        [Test]
+        public void BossText_Percent_NeverZeroWhileAlive_NorFullWhenDamaged()
+        {
+            Assert.AreEqual(100, BossText.HpPercent(1000, 1000));
+            Assert.AreEqual(1, BossText.HpPercent(1, 1000));
+            Assert.AreEqual(99, BossText.HpPercent(999, 1000));
+            Assert.AreEqual(10, BossText.HpPercent(100, 1000));
+            Assert.AreEqual("100/1000 (10%)", BossText.HpLabel(100, 1000));
+        }
+
+        [Test]
+        public void BossText_Crossroads_StatusAndLockedBossName()
+        {
+            var model = Model(out var progress, out var bosses);
+            var gv = progress.Catalog.Find("green_valley");
+            gv.boss.title = "The Warden";
+            gv.gate = Boss("gv_gate");
+
+            Assert.AreEqual("Not yet beaten", BossText.CrossroadsStatus(gv, bosses));
+            bosses.ApplyFightResponse("gv_boss", 1000, 1, false, null);
+            Assert.AreEqual("Beaten", BossText.CrossroadsStatus(gv, bosses));
+            bosses.ApplyFightResponse("gv_boss", 1000, 1, true, "gv_gate");
+            Assert.AreEqual("Gate open", BossText.CrossroadsStatus(gv, bosses));
+
+            var rows = model.Rows();
+            Assert.AreEqual("Gate open", rows[0].Extra);
+            Assert.AreEqual("Beat The Warden to unlock", rows[1].Label);
+        }
+
+        [Test]
+        public void BossText_UnlockLine_OnlyBeforeFirstWin_AndOnlyWithNextRegion()
+        {
+            Model(out var progress);
+            var catalog = progress.Catalog;
+            var gv = catalog.Find("green_valley");
+            gv.gate = Boss("gv_gate");
+            gv.gate.targetRegionId = "forest";
+
+            Assert.AreEqual("Beat it to unlock Forest", BossText.UnlockLine(gv.boss, catalog, 0));
+            Assert.AreEqual("", BossText.UnlockLine(gv.boss, catalog, 1));
+            gv.gate.targetRegionId = "nowhere";
+            Assert.AreEqual("", BossText.UnlockLine(gv.boss, catalog, 0));
+        }
+
+        [Test]
+        public void BossText_ClosedGate_AndDamageSummary()
+        {
+            Assert.AreEqual("The road to the Desert isn't open yet", BossText.GateClosedLine("Desert"));
+            Assert.AreEqual("Damage dealt: 600\nBoss HP left: 400/1000 (40%)", BossText.DamageSummary(1000, 400, 1000));
+            Assert.AreEqual("Damage dealt: 100\nBoss HP left: 0/1000 (0%)", BossText.DamageSummary(100, 0, 1000));
+        }
     }
 }

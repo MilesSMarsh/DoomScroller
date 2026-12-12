@@ -50,6 +50,11 @@ namespace DoomScroller.Encounters
         // when present; without it (or for Treasure) the fight resolves on the device.
         private ServerFightService _fights;
         private ProfileController _profile;
+        // Boss fight presentation (061): boss HP before the fight, the resolved result for the summary,
+        // and the next region's name when this fight can unlock it for the first time.
+        private int _bossStartHp;
+        private FightResult _lastResult;
+        private RegionDefinition _unlockRegion;
         private bool _serverFight;
         private bool _serverFailed;
         private bool _reconnected;
@@ -232,6 +237,14 @@ namespace DoomScroller.Encounters
                 enemyStartHp = pending.Value.BossHpBefore;
             }
             _playback.gameObject.SetActive(isFight);
+            _bossStartHp = enemyStartHp;
+            _lastResult = null;
+            _unlockRegion = null;
+            if (data.type == EncounterType.Boss && _profile != null)
+            {
+                var next = BossText.NextRegion(data, _profile.Regions.Catalog);
+                _unlockRegion = next != null && !_profile.Regions.IsUnlocked(next.regionId) ? next : null;
+            }
 
             // Always enter at full of whatever CurrentMaxHealth currently is — the
             // fight is a separate instance from here on; PlayerHealth isn't touched
@@ -257,11 +270,13 @@ namespace DoomScroller.Encounters
             else
             {
                 fight = CombatResolver.ResolveEncounter(loadout, attributes, settings, data, health.CurrentMaxHealth, null, enemyStartHp);
+                _lastResult = fight?.Result;
                 RecordLocalBoss(fight);
             }
 
             _outcomeText.text = "";
-            _rewardText.text = "";
+            // A boss opens with its own line before the replay starts.
+            _rewardText.text = data.type == EncounterType.Boss ? BossText.FightIntro(data) : "";
             _hintText.gameObject.SetActive(false);
             // No voluntary way out of an ambush — it has to actually resolve to a win or
             // a loss, not just an early self-inflicted one (see OnLeaveClicked).
@@ -326,6 +341,19 @@ namespace DoomScroller.Encounters
             }
 
             ReturnToFeedRequested?.Invoke();
+        }
+
+        // Boss only: the victory/defeat line, damage dealt and boss HP left. Empty for other fights.
+        private string BossSummary(bool won)
+        {
+            if (_data.type != EncounterType.Boss)
+            {
+                return "";
+            }
+
+            var line = BossText.FightOutcomeLine(_data, won);
+            var damage = _lastResult != null ? BossText.DamageSummary(_bossStartHp, _lastResult.finalEnemyHp, _data.enemyHealth) : "";
+            return line.Length > 0 && damage.Length > 0 ? line + "\n" + damage : line + damage;
         }
 
         private IEnumerator PlayFight(CombatResolver.ResolvedFight fight, PlayerLoadout loadout)
@@ -417,6 +445,7 @@ namespace DoomScroller.Encounters
                         _leaveButtonGo.SetActive(_data.type != EncounterType.Ambush);
                         var local = CombatResolver.ResolveEncounter(loadout, _attributes, _settings, _data, _health.CurrentMaxHealth,
                             null, attempt.EnemyStartHp);
+                        _lastResult = local?.Result;
                         RecordLocalBoss(local);
                         yield return StartCoroutine(PlayFight(local, loadout));
                         yield break;
@@ -440,6 +469,7 @@ namespace DoomScroller.Encounters
                 _fights.ApplyCommitted(attempt, response, _health, loadout, _profile?.Bosses, _profile?.Regions);
             }
 
+            _lastResult = response.Result;
             yield return StartCoroutine(_playback.Play(response.Result, attempt.StartHp, attempt.EnemyMaxHp, attempt.ReviveHp,
                 loadout, _data.foregroundArt, _data.cardColor, consumeRevive: false, enemyStartHp: attempt.EnemyStartHp));
 
@@ -462,6 +492,7 @@ namespace DoomScroller.Encounters
             var isVictory = _playback.LastOutcomeWasVictory;
             _outcomeText.text = isVictory ? "VICTORY" : "DEFEAT";
             _outcomeText.color = isVictory ? UiKit.Theme.victory : UiKit.Theme.defeat;
+            var bossSummary = BossSummary(isVictory);
 
             if (isVictory)
             {
@@ -500,8 +531,12 @@ namespace DoomScroller.Encounters
                 // A Treasure card's own chest art; a Combat win keeps the generic chest —
                 // _data.foregroundArt there is the creature portrait, not a chest.
                 var chestSprite = _data.type == EncounterType.Treasure ? _data.foregroundArt : null;
+                // First win that opened the way on: tell the player where to go.
+                var unlocked = _unlockRegion != null && _profile.Regions.IsUnlocked(_unlockRegion.regionId);
                 _rewardChest.Show(xpReward, goldReward, items, progression.Level > previousLevel, progression.Level,
-                    _playback.WasCloseCall, wallet, chestSprite);
+                    _playback.WasCloseCall, wallet, chestSprite, keyItem,
+                    unlocked ? BossText.UnlockedMessage(BossText.RegionName(_unlockRegion)) : null);
+                _rewardText.text = bossSummary;
                 // Already sitting on the reward page for a Treasure card (see Show()) —
                 // no swipe needed, so no hint to swipe.
                 _hintText.gameObject.SetActive(_data.type != EncounterType.Treasure);
@@ -518,7 +553,7 @@ namespace DoomScroller.Encounters
                 {
                     _health.ApplyDefeatPenalty();
                 }
-                _rewardText.text = $"No reward this time — your gear held you back. Your max HP drops to " +
+                _rewardText.text = (bossSummary.Length > 0 ? bossSummary + "\n" : "") + $"No reward this time — your gear held you back. Your max HP drops to " +
                     $"{_health.CurrentMaxHealth}/{_health.TrueMaxHealth}, regenerating over time. " +
                     "This one's lost for good; gear up and look for the next one.";
 

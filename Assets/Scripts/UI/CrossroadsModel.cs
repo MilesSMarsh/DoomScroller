@@ -45,6 +45,7 @@ namespace DoomScroller.UI
         {
             _progress = progress;
             _bosses = bosses;
+            ExtraText = region => _progress.IsUnlocked(region.regionId) ? BossText.CrossroadsStatus(region, _bosses) : "";
         }
 
         // The Crossroads exists once the order-1 region's boss has been beaten at least once.
@@ -61,14 +62,18 @@ namespace DoomScroller.UI
         public List<RegionRow> Rows()
         {
             var rows = new List<RegionRow>();
+            RegionDefinition previous = null;
             foreach (var region in _progress.Catalog.Regions)
             {
                 var state = region.regionId == _progress.Current ? RegionRowState.Current
                     : _progress.IsUnlocked(region.regionId) ? RegionRowState.Unlocked
                     : RegionRowState.Locked;
                 var name = string.IsNullOrEmpty(region.displayName) ? region.regionId : region.displayName;
+                var locked = state == RegionRowState.Locked;
                 rows.Add(new RegionRow(region.regionId, name, state,
-                    state == RegionRowState.Locked ? LockedLabel : "", ExtraText?.Invoke(region) ?? ""));
+                    locked ? BossText.CrossroadsLockedLabel(previous?.boss) : "",
+                    ExtraText?.Invoke(region) ?? ""));
+                previous = region;
             }
 
             return rows;

@@ -128,7 +128,7 @@ namespace DoomScroller.Encounters
 
             view._noteText = CreateLabel(rewardsGo.transform, "Note", "", 26, FontStyle.Italic);
             view._noteText.color = UiKit.Theme.statusText;
-            SetFixedHeight(view._noteText.GetComponent<LayoutElement>(), 70);
+            SetFixedHeight(view._noteText.GetComponent<LayoutElement>(), 120);
 
             rewardsGo.SetActive(false);
 
@@ -148,7 +148,7 @@ namespace DoomScroller.Encounters
         // the chest is opened (see ShakeThenOpen), which is the whole point of this
         // parameter existing here instead of being applied by the caller up front.
         public void Show(int xpReward, int goldReward, ItemData[] items, bool leveledUp, int newLevel, bool wasCloseCall,
-            PlayerWallet wallet, Sprite chestSprite = null)
+            PlayerWallet wallet, Sprite chestSprite = null, ItemData highlightItem = null, string extraNote = null)
         {
             _wallet = wallet;
             _pendingGoldReward = goldReward;
@@ -189,7 +189,9 @@ namespace DoomScroller.Encounters
             for (var i = 0; i < items.Length; i++)
             {
                 var row = CreateItemRow();
-                row.CaptionText.text = items.Length > 1 ? $"Item {i + 1}" : "Item";
+                var isKey = highlightItem != null && items[i] == highlightItem;
+                row.CaptionText.text = isKey ? "Key item" : items.Length > 1 ? $"Item {i + 1}" : "Item";
+                row.CaptionText.color = isKey ? UiKit.Theme.goldText : UiKit.Theme.captionText;
                 row.TitleText.text = items[i].title;
                 row.StatText.text = items[i].statSummary;
                 GearRowFactory.SetIcon(row, items[i].icon, items[i].itemColor, items[i].rarity);
@@ -206,6 +208,11 @@ namespace DoomScroller.Encounters
             if (leveledUp)
             {
                 note += (note.Length > 0 ? "\n" : "") + $"Level up! You're now level {newLevel}.";
+            }
+
+            if (!string.IsNullOrEmpty(extraNote))
+            {
+                note += (note.Length > 0 ? "\n" : "") + extraNote;
             }
 
             _noteText.text = note;

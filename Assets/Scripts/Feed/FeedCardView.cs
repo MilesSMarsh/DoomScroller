@@ -1,5 +1,6 @@
 using System;
 using DoomScroller.Combat;
+using DoomScroller.Progression;
 using DoomScroller.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -39,6 +40,7 @@ namespace DoomScroller.Feed
         private const float BufferHeight = 48f;
 
         private Image _background;
+        private Image _scrimImage;
         private Text _titleText;
         private Text _badgeText;
         private Text _rewardText;
@@ -47,6 +49,15 @@ namespace DoomScroller.Feed
         private Text _chanceText;
         private Image _actionBannerImage;
         private Text _actionBannerText;
+        // Boss/Region Gate extras (061): HP bar row and up to three status lines, hidden on other cards.
+        private GameObject _bossBarRow;
+        private Image _bossBarFill;
+        private Text _bossBarText;
+        private Text _bossLineA;
+        private Text _bossLineB;
+        private Text _bossLineC;
+        private BossProgress _bosses;
+        private RegionCatalog _catalog;
         private EncounterData _data;
         private Action<FeedCardView> _onTapped;
         private bool _locked;
@@ -67,6 +78,7 @@ namespace DoomScroller.Feed
             if (_data != null && _rewardDetailText != null)
             {
                 _rewardDetailText.text = ExpectedRewardText(_data, _rewardFactor);
+                RefreshBossExtras();
             }
         }
 
@@ -104,6 +116,7 @@ namespace DoomScroller.Feed
             scrimRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
             var view = go.AddComponent<FeedCardView>();
+            view._scrimImage = scrim;
             view._background = background;
             view._onTapped = onTapped;
 
@@ -209,6 +222,7 @@ namespace DoomScroller.Feed
             view._badgeText = CreateLabel(captionAreaRect, "Badge", theme.labelSize, FontStyle.Italic, theme.mutedText);
             view._rewardText = CreateLabel(captionAreaRect, "Reward", theme.statSize, FontStyle.Normal, theme.text);
             view._rewardDetailText = CreateLabel(captionAreaRect, "RewardDetail", theme.captionSize, FontStyle.Bold, theme.reward);
+            view.BuildBossExtras(captionAreaRect);
 
             // Added last so it renders on top of the artwork/scrim/badge beneath it.
             var bufferRect = CreateStretchChild(rect, "BottomBuffer", Vector2.zero, new Vector2(1, 0));
@@ -231,12 +245,108 @@ namespace DoomScroller.Feed
             _background.color = data.artwork != null ? Color.white : data.cardColor;
 
             _titleText.text = data.title;
-            _badgeText.text = BaseBadgeText(data);
+            _badgeText.text = BadgeText();
             _rewardText.text = data.description;
             _rewardDetailText.text = ExpectedRewardText(data, _rewardFactor);
 
             _actionBannerText.text = ActionLabel(data.type).ToUpperInvariant();
             _actionBannerImage.color = ActionColor(data.type);
+            RefreshBossExtras();
+        }
+
+        // Gives Boss and Region Gate cards the progress they read (HP, times beaten, gate state, region
+        // names). Called when the card is made and whenever boss progress changes (FeedController).
+        public void SetBossContext(BossProgress bosses, RegionCatalog catalog)
+        {
+            _bosses = bosses;
+            _catalog = catalog;
+            if (_data != null)
+            {
+                RefreshBossExtras();
+            }
+        }
+
+        private bool IsBoss => _data != null && _data.type == EncounterType.Boss;
+        private bool IsGate => _data != null && _data.type == EncounterType.RegionGate;
+        private bool IsClosedGate => IsGate && DoomScroller.Encounters.RegionGateService.IsClosed(_data, _catalog ?? new RegionCatalog(null));
+
+        private void BuildBossExtras(Transform parent)
+        {
+            var theme = UiKit.Theme;
+            _bossBarRow = new GameObject("BossHpBar", typeof(RectTransform));
+            _bossBarRow.transform.SetParent(parent, false);
+            var track = _bossBarRow.AddComponent<Image>();
+            track.color = theme.barTrack;
+            theme.FitRow(_bossBarRow.AddComponent<LayoutElement>(), 44);
+
+            var fillRect = CreateStretchChild(_bossBarRow.transform, "Fill", Vector2.zero, Vector2.one);
+            _bossBarFill = fillRect.gameObject.AddComponent<Image>();
+            _bossBarFill.color = theme.bossHpFill;
+            _bossBarFill.raycastTarget = false;
+
+            var labelRect = CreateStretchChild(_bossBarRow.transform, "Label", Vector2.zero, Vector2.one);
+            _bossBarText = labelRect.gameObject.AddComponent<Text>();
+            theme.StyleText(_bossBarText, theme.captionSize, FontStyle.Bold, theme.text);
+            _bossBarText.alignment = TextAnchor.MiddleCenter;
+            _bossBarText.raycastTarget = false;
+
+            _bossLineA = CreateLabel(parent, "BossRecovers", theme.captionSize, FontStyle.Italic, theme.mutedText);
+            _bossLineB = CreateLabel(parent, "BossKeyItem", theme.captionSize, FontStyle.Bold, theme.reward);
+            _bossLineC = CreateLabel(parent, "BossUnlock", theme.captionSize, FontStyle.Bold, theme.statusText);
+        }
+
+        private void RefreshBossExtras()
+        {
+            var boss = IsBoss;
+            var gate = IsGate;
+            _bossBarRow.SetActive(boss);
+            _bossLineA.gameObject.SetActive(boss);
+            _bossLineB.gameObject.SetActive(boss && !string.IsNullOrEmpty(BossText.KeyItemLine(_data)));
+            _bossLineC.gameObject.SetActive(false);
+            var themed = UiKit.Theme;
+            _scrimImage.color = boss ? themed.bossCardFrame
+                : gate ? (IsClosedGate ? themed.gateCardClosed : themed.gateCardOpen)
+                : themed.scrim;
+            if (!_locked)
+            {
+                _badgeText.text = BadgeText();
+            }
+
+            if (boss)
+            {
+                var max = _data.enemyHealth;
+                var hp = _bosses != null ? _bosses.CurrentHp(_data) : max;
+                _bossBarFill.rectTransform.anchorMax = new Vector2(BossText.HpFraction(hp, max), 1f);
+                _bossBarText.text = BossText.HpLabel(hp, max);
+                _bossLineA.text = BossText.RecoversLine;
+                _bossLineB.text = BossText.KeyItemLine(_data);
+                var unlock = BossText.UnlockLine(_data, _catalog, _bosses?.TimesDefeated(_data.Id) ?? 0);
+                _bossLineC.text = unlock;
+                _bossLineC.gameObject.SetActive(unlock.Length > 0);
+            }
+            else if (gate)
+            {
+                var closed = IsClosedGate;
+                var region = BossText.GateRegionName(_data, _catalog);
+                _rewardDetailText.text = closed ? BossText.GateClosedLine(region) : BossText.GateDestinationLine(region);
+                // A closed gate has no action: the banner (the tap label) is hidden.
+                _actionBannerImage.gameObject.SetActive(!closed);
+            }
+        }
+
+        private string BadgeText()
+        {
+            var text = BaseBadgeText(_data);
+            if (IsBoss)
+            {
+                var beaten = BossText.TimesBeatenLine(_bosses?.TimesDefeated(_data.Id) ?? 0);
+                if (beaten.Length > 0)
+                {
+                    text += " · " + beaten;
+                }
+            }
+
+            return text;
         }
 
         // A concrete, always-accurate expectation on top of the hand-authored flavor
@@ -259,7 +369,8 @@ namespace DoomScroller.Feed
                 EncounterType.Dungeon => $"+{xp}+ XP · Plain → Runed Gear",
                 EncounterType.Resource => $"Deal damage in {data.resourceTimerSeconds:0}s for resources",
                 EncounterType.Landing => "",
-                EncounterType.Enemy or EncounterType.Ambush or EncounterType.Treasure =>
+                EncounterType.RegionGate => "",
+                EncounterType.Enemy or EncounterType.Ambush or EncounterType.Treasure or EncounterType.Boss =>
                     DoomScroller.Progression.RewardGenerator.DescribeLootTable(data.lootTable, xp) + $" · {gold} gold",
                 _ => $"+{xp} XP · Plain Gear"
             };
@@ -271,7 +382,7 @@ namespace DoomScroller.Feed
         {
             return type switch
             {
-                EncounterType.Enemy => "Fight",
+                EncounterType.Enemy or EncounterType.Boss => "Fight",
                 EncounterType.Treasure => "Collect",
                 EncounterType.Dungeon => "Enter",
                 EncounterType.Tavern => "Enter",
@@ -287,7 +398,8 @@ namespace DoomScroller.Feed
             var theme = UiKit.Theme;
             return type switch
             {
-                EncounterType.Enemy => theme.fight,
+                EncounterType.Enemy or EncounterType.Boss => theme.fight,
+                EncounterType.RegionGate => theme.village,
                 EncounterType.Treasure => theme.collect,
                 EncounterType.Dungeon => theme.dungeon,
                 EncounterType.Tavern => theme.village,
@@ -312,6 +424,8 @@ namespace DoomScroller.Feed
                 EncounterType.Tavern => "The Village",
                 EncounterType.Resource => "Resource Node",
                 EncounterType.Landing => "",
+                EncounterType.Boss => BossText.Epithet(data),
+                EncounterType.RegionGate => "Region Gate",
                 _ => $"{data.type} · {EntryDifficultyLabel}"
             };
         }
@@ -349,7 +463,13 @@ namespace DoomScroller.Feed
             _badgeText.color = theme.mutedText * fade;
             _badgeText.text = locked
                 ? $"{BaseBadgeText(_data)} · {reasonLabel}"
-                : BaseBadgeText(_data);
+                : BadgeText();
+            foreach (var line in new[] { _bossLineA, _bossLineB, _bossLineC, _bossBarText })
+            {
+                var c = line.color;
+                c.a = locked ? 0.35f : 1f;
+                line.color = c;
+            }
             _chanceText.color = theme.text * fade;
             SetOdds(new WinOddsResult(0f, _tier));
 

@@ -73,6 +73,14 @@ namespace DoomScroller.UI
         public Color chestOpen = new(0.85f, 0.65f, 0.2f, 1f);
         public Color goldText = new(1f, 0.85f, 0.4f, 1f);
 
+        [Header("Boss, Region Gate, Crossroads")]
+        public Color bossCardFrame = new(0f, 0f, 0f, 0.55f); // caption panel tint on Boss cards
+        public Color bossHpFill = new(0.8f, 0.3f, 0.25f, 1f);
+        public Color gateCardOpen = new(0f, 0f, 0f, 0.55f); // caption panel tint, open Region Gate
+        public Color gateCardClosed = new(0f, 0f, 0f, 0.55f); // caption panel tint, closed Region Gate
+        public Color crossroadsLockedRow = new(1f, 1f, 1f, 0.02f);
+        public Color crossroadsCurrentMarker = new(0.6f, 0.9f, 1f, 0.95f); // "You are here"
+
         [Header("Damage numbers")]
         public Font damageFont; // empty = Unity's built-in font, synthetic bold
         public int damageHitSize = 50;
