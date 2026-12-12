@@ -35,6 +35,9 @@ namespace DoomScroller.Tests.EditMode
             var profile = (ProfileController)RuntimeHelpers.GetUninitializedObject(typeof(ProfileController));
             _health = new PlayerHealth(100, 10, 30f);
             SetField(profile, "_health", _health);
+            var grace = new AmbushGrace(ScriptableObject.CreateInstance<FeedTuning>(), () => DateTime.UtcNow);
+            grace.LoadState(AmbushGrace.OldSaveLifetimeCards, 99, DateTime.UtcNow.Ticks); // grace over
+            SetField(profile, "_ambushGrace", grace);
             SetField(_feed, "profileController", profile);
             SetField(_feed, "_rng", new System.Random(1234));
         }

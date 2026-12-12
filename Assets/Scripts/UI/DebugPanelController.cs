@@ -103,7 +103,8 @@ namespace DoomScroller.UI
             }
 
             var profile = _feed.DebugProfile;
-            _pressureLine.text = $"Pressure {profile.Pressure.Pressure} · quick {profile.Pressure.QuickPressure} · streak {profile.Streak.Count}";
+            _pressureLine.text = $"Pressure {profile.Pressure.Pressure} · quick {profile.Pressure.QuickPressure} · streak {profile.Streak.Count}"
+                + $" · grace {profile.AmbushGrace.LifetimeCardsShown} life / {profile.AmbushGrace.SessionCardsShown} session, reset in {profile.AmbushGrace.MinutesUntilSessionReset():0} min";
         }
 
         private void OnResetPressure()

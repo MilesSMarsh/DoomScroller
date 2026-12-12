@@ -7,9 +7,10 @@ namespace DoomScroller.Feed
         // A player sitting at the max-HP floor is never served a new Ambush (it can't be
         // scrolled past, so a debuffed player would be forced into fights). Every other
         // type is unaffected.
-        public static bool IsDrawable(EncounterType type, bool playerAtFloor)
+        // Likewise no Ambush during the ambush grace (071): the type is skipped, not replaced.
+        public static bool IsDrawable(EncounterType type, bool playerAtFloor, bool ambushGraceActive = false)
         {
-            return !(playerAtFloor && type == EncounterType.Ambush);
+            return !((playerAtFloor || ambushGraceActive) && type == EncounterType.Ambush);
         }
     }
 }

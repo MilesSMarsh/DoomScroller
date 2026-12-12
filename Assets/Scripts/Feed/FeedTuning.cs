@@ -37,6 +37,16 @@ namespace DoomScroller.Feed
         [Tooltip("PLACEHOLDER. Lowest Treasure/Resource weight multiplier the streak can reach (near 0: chests keep getting rarer until a reset).")]
         [Range(0f, 1f)] public float noRiskStreakFloor = 0.02f;
 
+        [Header("Ambush grace (071)")]
+        [Tooltip("PLACEHOLDER. No Ambush is drawn until an account has been shown this many feed cards.")]
+        public int newAccountAmbushGraceCards = 30;
+
+        [Tooltip("PLACEHOLDER. No Ambush is drawn in the first this-many cards of each session (each app open).")]
+        public int sessionAmbushGraceCards = 10;
+
+        [Tooltip("PLACEHOLDER. Reopening the app restarts the session grace only after this many minutes of server time.")]
+        public int sessionGraceResetMinutes = 60;
+
         private static FeedTuning _cached;
 
         // The Resources asset, or built-in defaults (with a warning) if it's missing.

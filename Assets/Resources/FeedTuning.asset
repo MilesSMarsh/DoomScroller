@@ -20,3 +20,6 @@ MonoBehaviour:
   pressureResetMinTier: 1
   noRiskDropPerPlay: 0.15
   noRiskStreakFloor: 0.02
+  newAccountAmbushGraceCards: 30
+  sessionAmbushGraceCards: 10
+  sessionGraceResetMinutes: 60

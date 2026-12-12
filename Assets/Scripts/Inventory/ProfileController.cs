@@ -54,6 +54,7 @@ namespace DoomScroller.Inventory
         private Feed.BossGatePlacer _placer;
         private Feed.SwipePressure _pressure;
         private NoRiskStreak _streak;
+        private Feed.AmbushGrace _ambushGrace;
         private ProfileView _profileView;
         private EquipSlotDetailView _equipSlotDetailView;
 
@@ -68,6 +69,7 @@ namespace DoomScroller.Inventory
         public Feed.BossGatePlacer Placer => _placer;
         public Feed.SwipePressure Pressure => _pressure;
         public NoRiskStreak Streak => _streak;
+        public Feed.AmbushGrace AmbushGrace => _ambushGrace;
 
         private ProfileSync _sync;
         private bool _applying;
@@ -171,6 +173,7 @@ namespace DoomScroller.Inventory
             _bosses.Changed += Save;
             _pressure.Changed += Save;
             _streak.Changed += Save;
+            _ambushGrace.Changed += Save;
             DailyMissionTracker.Board.Changed += Save;
         }
 
@@ -256,6 +259,7 @@ namespace DoomScroller.Inventory
             var feedTuning = Feed.FeedTuning.Load();
             _streak = new NoRiskStreak();
             _pressure = new Feed.SwipePressure(feedTuning, _streak);
+            _ambushGrace = new Feed.AmbushGrace(feedTuning, () => _health.UtcNow);
         }
 
         private void StartFresh()
@@ -293,6 +297,7 @@ namespace DoomScroller.Inventory
             _placer.LoadState(save);
             _pressure.LoadState(save.swipePressure, save.quickSwipePressure);
             _streak.LoadState(save.noRiskStreak);
+            _ambushGrace.LoadState(save.lifetimeCardsShown, save.sessionCardsShown, save.sessionGraceStartedUtc);
             DailyMissionTracker.Board.LoadState(save.dailyMissions);
         }
 
@@ -362,6 +367,9 @@ namespace DoomScroller.Inventory
             data.swipePressure = _pressure.Pressure;
             data.quickSwipePressure = _pressure.QuickPressure;
             data.noRiskStreak = _streak.Count;
+            data.lifetimeCardsShown = _ambushGrace.LifetimeCardsShown;
+            data.sessionCardsShown = _ambushGrace.SessionCardsShown;
+            data.sessionGraceStartedUtc = _ambushGrace.SessionStartedUtcTicks;
             data.autoConsumeRevivePotions = _settings.AutoConsumeRevivePotions;
             data.dailyMissions = DailyMissionTracker.Board.CaptureState();
             return JsonUtility.ToJson(data);

@@ -275,5 +275,11 @@ namespace DoomScroller.Progression
         public int swipePressure;
         public int quickSwipePressure;
         public int noRiskStreak;
+
+        // Ambush grace (071), additive. Old saves count as past the new-account grace;
+        // a start of 0 means the session starts on first load. Ticks are UTC.
+        public int lifetimeCardsShown = 30;
+        public int sessionCardsShown;
+        public long sessionGraceStartedUtc;
     }
 }

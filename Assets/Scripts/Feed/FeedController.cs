@@ -579,7 +579,9 @@ namespace DoomScroller.Feed
         // Region draw: weighted type, then that type's shuffle bag (see RegionFeedDrawer).
         private EncounterData DrawNext()
         {
-            return profileController.Placer.Next(_feedRegion, IsLive, DrawRegular);
+            var card = profileController.Placer.Next(_feedRegion, IsLive, DrawRegular);
+            profileController.AmbushGrace.RegisterCardShown();
+            return card;
         }
 
         private bool IsLive(EncounterData data)
@@ -597,7 +599,8 @@ namespace DoomScroller.Feed
 
         private EncounterData DrawRegular()
         {
-            if (_drawer.TryDraw(profileController.Health.IsAtFloor, out var card, profileController.Pressure))
+            if (_drawer.TryDraw(profileController.Health.IsAtFloor, out var card, profileController.Pressure,
+                    profileController.AmbushGrace.IsActive))
             {
                 return card;
             }
