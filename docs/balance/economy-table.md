@@ -7,9 +7,11 @@ Boss numbers (HP, damage, speed) are placeholders by Miles's decision; only rewa
 
 ## 1. Pacing decisions and assumptions (Miles, 2026-12-10)
 - Each region is longer and harder than the last. Green Valley (GV) about 60 min; Forest about 1.6x that.
-- Boss: drops a bunch of loot; its key item is a strong crafting component with only a chance to drop.
+- Boss: drops a bunch of loot; its key item is a crafting component with only a chance to drop, required to
+  upgrade gear to the highest tier (it opens no new tier) (Miles, 2026-12-11).
   A "Region Gate" card for the next region appears only after the region's boss is defeated (any HP). The boss
-  respawns and is farmable; the 50%-max-HP key rule is dropped (Miles, resolved).
+  respawns and is farmable, but after each win it can't appear again for 30 cards (Miles, 2026-12-11); the
+  50%-max-HP key rule is dropped (Miles, resolved).
 - Ambushes: none in a new account's first 30 encounters; none in the first 10 encounters after opening the
   game (resets at most hourly); none at the 20% floor (GDD); afterwards about 2% of cards.
 - Card time (seconds, drives every per-minute figure): Enemy 25, Stretch 35, Ambush 25, Treasure 10,
@@ -81,8 +83,9 @@ Per-asset values = region/role base above, scaled by the enemy's HP against its 
 each card's reward follows its difficulty. All values are at 100% max HP, XP already halved. Merchant_WanderingTrader,
 Tavern_TheTavern and Landing_Blank pay nothing (gold 0, XP 0, no loot; unchanged). Tier L = later regions (Desert onward,
 out of scope; provisional Forest x1.6 so existing cards stay sane). Tier assignment of cards outside the GV json list
-(Dewdrop Slime, Grisk Goblin as GV; Frostfang, Badger, Ram, Wraith, Goblin Raiding Party, Frostfang Hollow, Sunken
-Cistern/Cache and four resource nodes as Forest) is an assumption for 063 to confirm. Item counts apply through the
+(Dewdrop Slime, Grisk Goblin, Burrow Badger, Stonehorn Ram, Goblin Raiding Party, Grassy Quarry, Wild Herb Patch as GV,
+Miles 2026-12-11; Frostfang, Wraith, Frostfang Hollow, Sunken Cistern/Cache and Ancient Oak/Frozen Cache as Forest).
+The five GV cards keep their current gold/XP scale until 067 applies `region-economy.md` R1. Item counts apply through the
 role's `minItemCount-maxItemCount`; Treasure and Dungeon materials come from the item rolls plus the resource tier rate.
 Enemy_Wolf (20 HP, speed 0.1) is clamped at 0.75x until its retune.
 
@@ -106,17 +109,17 @@ Enemy_Wolf (20 HP, speed 0.1) is clamped at 0.75x until its retune.
 | Resource_SilverVein | GV | resource | - | - | baseResourceYield default > 5; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
 | Resource_WebbedHollow | GV | resource | - | - | baseResourceYield default > 5; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
 | Enemy_Frostfang | F | normal | unset > 12 | 100 > 50 | gear 0-1 (bands per role, section 3) |
-| Enemy_BurrowBadger | F | normal | 7 > 10 | 80 > 45 | gear 0-1 (bands per role, section 3) |
-| Enemy_StonehornRam | F | normal | 8 > 14 | 95 > 60 | gear 0-1 (bands per role, section 3) |
+| Enemy_BurrowBadger | GV | normal | 7 > 10 | 80 > 45 | gear 0-1 (bands per role, section 3) |
+| Enemy_StonehornRam | GV | normal | 8 > 14 | 95 > 60 | gear 0-1 (bands per role, section 3) |
 | Enemy_FrostTouchedWraith | F | stretch | 14 > 32 | 150 > 95 | gear 1-2 (bands per role, section 3) |
-| Ambush_GoblinRaidingParty | F | ambush | 18 > 24 | 135 > 85 | gear 1-1 (bands per role, section 3) |
+| Ambush_GoblinRaidingParty | GV | ambush | 18 > 24 | 135 > 85 | gear 1-1 (bands per role, section 3) |
 | Dungeon_FrostfangHollow | F | dungeon | 20 > 55 | 90 > 130 | gear 2-3 (bands per role, section 3) |
 | Dungeon_SunkenCistern | F | dungeon | 25 > 55 | 130 > 130 | gear 2-3 (bands per role, section 3) |
 | Treasure_SunkenCache | F | treasure | unset > 60 | 65 > 75 | gear 1-2 (bands per role, section 3) |
 | Resource_AncientOak | F | resource | - | - | baseResourceYield default > 8; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
-| Resource_WildHerbPatch | F | resource | - | - | baseResourceYield default > 8; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
+| Resource_WildHerbPatch | GV | resource | - | - | baseResourceYield default > 5; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
 | Resource_FrozenCache | F | resource | - | - | baseResourceYield default > 8; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
-| Resource_GrassyQuarry | F | resource | - | - | baseResourceYield default > 8; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
+| Resource_GrassyQuarry | GV | resource | - | - | baseResourceYield default > 5; secondary chance GV 0.10, Forest 0.15, later 0.15; x1; gold/XP 0 |
 | Enemy_CinderWisp | L | normal | 10 > 17 | 110 > 75 | gear 0-1 (bands per role, section 3) |
 | Enemy_RustboundGolem | L | normal | 12 > 21 | 120 > 90 | gear 0-1 (bands per role, section 3) |
 | Enemy_EmberforgeWarden | L | stretch | 20 > 49 | 190 > 145 | gear 1-2 (bands per role, section 3) |
@@ -143,8 +146,9 @@ Forest nodes should also yield the Forest's higher-tier materials (FrostShard, S
 | XP (current 300; halved with all XP) | 200 | 450 |
 | Loot items / bands | 4-6, 10/30/35/20/5 | 5-7, 0/15/40/33/12 |
 | Key item chance per win (scaled by max HP) | 35% | 30% |
-Key item (Roc Pinion etc.) becomes a strong crafting component, not an unlock; its recipe use is 063's job.
-The boss respawns and can be farmed; the key chance applies every win. The Region Gate card appears only after
+Key item (Roc Pinion etc.) is a crafting component, not an unlock: it is required to upgrade gear to the highest tier
+and opens no tier of its own (Miles, 2026-12-11). The boss respawns and can be farmed, with a 30-card cooldown after
+each win; the key chance applies every win. The Region Gate card appears only after
 the first boss win and has no max-HP condition (Miles, resolved).
 
 ## 4. Potions (`Assets/Resources/Items/*.asset`)
@@ -167,7 +171,7 @@ Tavern refill surcharge: +5 gold per upgrade level per potion (as above). Potion
 | Wandering Merchant | Rare, premium: weapons and gear up to Relic/Exalted, appears occasionally | `WanderingMerchantGenerator.PriceMarkup` | 2.5 | 3.0 (with new goldValue: Runed 165, Relic 300, Exalted 540) |
 | Blacksmith (craft) | Turns materials and gold into the exact item chosen | `Recipe_*.goldCost`, `bands.json recipes.goldCost` | Plain 8-20, Tempered 25-28, Runed 30-35, Relic 50-80, Exalted 150 | Plain 10-25, Tempered 25-45, Runed 30-55, Relic 60-110, Exalted 150-250 |
 | Blacksmith (Empower) | Raises a weapon one rarity | `WeaponUpgrader.EmpowerGoldMultiplierByRarity` | 1.5/2.5/4/6 x goldValue | keep: with new goldValue 18/75/220/600 gold |
-| | | `WeaponUpgradeConfig.empowerCostByRarity` | empty (no materials) | 3/5/8/12 of the region's material |
+| | | `WeaponUpgradeConfig.empowerCostByRarity` | empty (no materials) | 3/5/8/12 of the region's material; Relic > Exalted also needs 1 boss key item (Miles, 2026-12-11) |
 | Blacksmith (Reroll) | Rerolls a weapon's abilities | `WeaponUpgrader.RerollGoldMultiplier` | 1.5 | keep (18/45/82/150/270); `rerollIngredients` 2 of the region's material |
 | Item sell value | | `RewardGenerator.RarityGoldValue` | 12/20/35/55/85 | 12/30/55/100/180 |
 | Equipment power | | `RewardGenerator.RarityPower` | 8/14/22/34/50 | keep |
@@ -176,13 +180,9 @@ Alchemist role: potion quality upgrades (see section 4). Tavern: Revive refills 
 Weapon base damage comes from `RarityPower` (unchanged); `bands.json weaponDamage` stays as measured.
 
 ## 6. No-farming streak (`054`)
-Multiplier on gold, XP, materials and drop chance for a no-risk card (Resource, Treasure, Merchant sale,
-non-fighting card) by position in the current back-to-back run; skipping a card does not reset it; a real
-fight resets it.
-| Play # in run | 1 | 2 | 3 | 4 | 5 | 6+ |
-|---|---|---|---|---|---|---|
-| Multiplier | 1.00 | 1.00 | 0.80 | 0.60 | 0.45 | 0.35 |
-Ten straight no-risk plays pay 5.6 of 10 nominal. Code constant: new array in the 054 streak tracker.
+Rewards never shrink (Miles, 2026-12-11). Each no-risk card played back to back (Treasure, Resource) lowers
+Treasure/Resource draw weight only (`FeedTuning.noRiskDropPerPlay` / `noRiskStreakFloor`); skipping a card does not
+reset the run; a real fight at or above `pressureResetMinTier` resets it. No payout multiplier.
 
 ## 7. Model summary (model_output.txt)
 GV 63 min clear, Forest 101 min (1.61x); exit levels 13 and 28 with halved XP. Alchemist full track 455 gold/35 mats; Empower 18/75/220/600;

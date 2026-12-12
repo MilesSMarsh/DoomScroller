@@ -2,7 +2,7 @@
 
 **Owner:** economy-balance-analyst
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#feed-generation (Resets and return trips), #progression, #boss-types
 **Depends on:** 050, 058, 063, 064
 

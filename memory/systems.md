@@ -154,6 +154,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Bosses (058): Green Valley `Boss_UlmarStormRoc` (key item `RocPinion`, 35%), Forest
   `Boss_TorvunRootbackGolem` (700 HP / 28 dmg, key `GolemCore`, 30%); keys are Relic,
   gold value 0; boss regen 10%/h; `bossChancePerCard` 0.05, guarantees 20 (placeholders).
+  Gap: GDD wants a 30-card cooldown after each boss win; the boss can return at once (068).
   Gates: `RegionGate_ToForest` → forest; `RegionGate_ToDesert` → desert (no asset, closed).
   Ten later-region cards (Frost/Ember/Cinder/Sulfur/Sunken) are in no region, so they never
   draw. Card shows title, art, live reward line from its loot table,
@@ -239,8 +240,13 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   GV ~63 min to exit at ~level 13, Forest ~101 min at ~level 28; proposed gold/XP/items for
   every encounter, boss loot packages, key-item drop chance (35% GV / 30% Forest), shop
   prices. Recommendations only; applied by 067/068 after Miles approves.
-- Encounter gold/XP/loot bands follow the economy table (063); shop prices and code
-  values don't yet (067/068).
+- Region economy review: `docs/balance/region-economy.md` (model
+  `docs/balance/tools/region_economy.py`): per-minute gold/XP/materials and clear time per
+  region, boss cadence, recommendations R1–R13 (approved; R8/R9 dropped, R7 replaced by a
+  30-card post-win boss cooldown). Card gold is on the table's scale; card XP is not yet
+  halved, so regions clear in about half the target time (GV 33 / Forest 51 min) until 067.
+- Gap: card XP not halved, GV typeWeights/loot counts off the table, shop prices and
+  code values not on the table (067/068).
 - Gap: drop rates don't scale with max HP.
 
 ## Profile and progression
@@ -266,6 +272,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 - Blacksmith: craft from `RecipeDefinition`s with material prerequisites (recipe tree);
   Empower and Reroll via `WeaponUpgradeConfig`. Material rarity matches crafted rarity.
   Boss key items are Relic ingredients in 4 Relic recipes (see `memory/content.md`).
+- Gap: GDD makes boss key items required to upgrade gear to the highest tier; nothing
+  requires them yet (067: Empower Relic → Exalted cost).
 - Key files: `Encounters/VillageBlacksmithView.cs`, `Progression/WeaponUpgrader.cs`,
   `Progression/RecipeCatalog.cs`, `Inventory/RecipeDefinition.cs`.
 
@@ -536,8 +544,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   sessions (HP decline, losses and Ambushes per hour, XP/gold per minute, clear time).
   Deterministic per seed. `CombatSimulator.ElapsedSeconds` gives fight length. Test
   `BalanceSimTests`. Sample run `docs/balance/sim/first-run/`.
-- Gap: the sample loadouts are too strong past L1 (100% wins at L8+); analysts replace
-  them (065/066).
+- Loadouts: `docs/balance/reference-loadouts.json` holds the 050 loadouts (GV entry L1,
+  GV exit / Forest entry L13, Forest exit L28); 066 has extra ones in
+  `docs/balance/sim/loadouts-066.json`.
+- Gap: the sim's session table has no materials/min column and doesn't count Resource/
+  Dungeon gold and XP; `docs/balance/sim/first-run/` used the old too-strong loadouts.
 - Server xUnit tests (`Server/tests/DoomScroller.Server.Tests`, 55 tests):
   `tools/run-server-tests.sh` runs them on in-memory stores (the 14 Postgres tests skip);
   `--postgres` runs all of them against a throwaway `ds_test_<guid>` database on the

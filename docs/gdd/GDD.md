@@ -157,7 +157,7 @@ skimming past them.
   more forced fights.
 - **No farming streaks:** each no-risk card played back to back makes Treasure (and
   Resource) cards appear less often until a real fight resets it; rewards themselves
-  never shrink. Skipping a card in between doesn't reset the streak.
+  never shrink, only the draw weight drops. Skipping a card in between doesn't reset the streak.
 - **Ambush:** difficulty follows the current region, so being debuffed never makes
   forced fights easier. Ambushes don't appear while a player is at the 20% floor.
 - **Resets and return trips:** playing a combat card at or above the region's base
@@ -277,7 +277,7 @@ online at the same moment, except for live world and raid boss fights.
 
 | Type | How it works | Players | Build model |
 |---|---|---|---|
-| Solo boss | A named, fixed-power enemy that sits outside the feed's power band and can be re-encountered. Damage it takes persists between attempts, so a player can wear it down over several tries. It slowly regains HP over time, so many weak attempts can't chip it down. It is a rare card in its region's feed, guaranteed after a set number of cards, and stays fightable after it is beaten (it respawns at full HP). A win drops a large loot package and a chance at the boss's key item, a strong crafting material; the first win unlocks the next region and opens the region's Region Gate. | 1 | Async. The server stores each player's remaining boss HP. |
+| Solo boss | A named, fixed-power enemy that sits outside the feed's power band and can be re-encountered. Damage it takes persists between attempts, so a player can wear it down over several tries. It slowly regains HP over time, so many weak attempts can't chip it down. It is a rare card in its region's feed, guaranteed after a set number of cards, and stays fightable after it is beaten (it respawns at full HP, and after each win it can't appear again for 30 cards). A win drops a large loot package and a chance at the boss's key item, a crafting material required to upgrade gear to the highest tier (it opens no tier of its own); the first win unlocks the next region and opens the region's Region Gate. | 1 | Async. The server stores each player's remaining boss HP. |
 | World boss | A rare encounter that only some players come across in the feed. Finding one drops the player into a live fight with others who found it, split into shards so each fight stays a manageable size. Every participant's loadout fights together in one shared simulation, with damage split among the players currently fighting; players watch, with no input during the fight. | Players who find it, grouped into shards | Live. The server runs one shared simulation per shard and streams it. |
 | Raid boss | The final boss, found only in the last region. It runs as the same kind of live, shared simulation, open over a longer window so more players can join. | Everyone who joins during the window | Live. The server runs one shared simulation and streams it. |
 

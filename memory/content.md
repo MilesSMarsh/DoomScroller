@@ -36,8 +36,9 @@ encounters' combat stats are exported to `Server/data/encounters.json` (menu
 DoomScroller > Export Encounter Data); re-export after editing enemy stats or adding a
 fight encounter, or the stale-data EditMode test fails. Enemy cards carry a one-sentence
 `description` (e.g. `Enemy_Wolf` "A lean grey wolf, hungry and hunting alone.").
-Gold, XP and loot bands on region cards follow `docs/balance/economy-table.md`; combat
-stats are in-range placeholders for 066. `difficultyTier` (Easy/Base/Stretch, default
+Gold and most loot bands on region cards follow `docs/balance/economy-table.md`; XP is
+still the pre-halving scale and some GV loot counts are off (067 applies
+`docs/balance/region-economy.md` R1–R12); combat stats are in-range placeholders for 066. `difficultyTier` (Easy/Base/Stretch, default
 Base) is set on every fight card: Stretch = `Enemy_WidowSpider`, `Enemy_StonehornRam`,
 `Ambush_HighwayCutthroat` (Green Valley), `Enemy_HollowCrownRevenant`,
 `Enemy_LichenGolem`, `Enemy_ElderbarkTreant` (Forest), with better rarity odds; Easy =
