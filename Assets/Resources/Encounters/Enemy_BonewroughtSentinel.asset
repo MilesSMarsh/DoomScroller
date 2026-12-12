@@ -14,21 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Bonewrought Sentinel
   type: 1
+  difficultyTier: 0
   artwork: {fileID: 21300000, guid: f911d6c54aef7449eb2bf44d3489cc69, type: 3}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.35, g: 0.08, b: 0.08, a: 1}
   description: A guardian of fused bone, still standing watch for the ancient race.
-  baseXpReward: 200
-  goldReward: 0
+  baseXpReward: 130
+  goldReward: 12
   lootTable:
     percentByRarity:
+    - 60
+    - 28
     - 10
-    - 25
-    - 40
-    - 20
-    - 5
-    minItemCount: 1
-    maxItemCount: 2
+    - 2
+    - 0
+    minItemCount: 0
+    maxItemCount: 1
     weapons:
     - {fileID: 11400000, guid: 275bf14ff11c47319f473fba2082b36c, type: 2}
     - {fileID: 11400000, guid: 1c5cf3276ea44c4f827787ed2d6962a6, type: 2}
@@ -40,6 +41,16 @@ MonoBehaviour:
   enemyHealth: 110
   enemyAttackDamage: 12
   enemyAttackSpeed: 0.9
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
   dungeonRooms: []
   resourceTimerSeconds: 10

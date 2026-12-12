@@ -14,10 +14,40 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoomScroller.Feed.EncounterData
   title: The Village
   type: 3
+  difficultyTier: 1
   artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
   cardColor: {r: 0.45, g: 0.3, b: 0.15, a: 1}
-  rewardSummary: "Trade tips, talk gear \u2014 no combat here"
+  description: "Trade tips, talk gear \u2014 no combat here"
   baseXpReward: 0
+  goldReward: 0
+  lootTable:
+    percentByRarity:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    minItemCount: 1
+    maxItemCount: 1
+    weapons: []
+    equipment: []
+    materials: []
   enemyHealth: 0
   enemyAttackDamage: 0
   enemyAttackSpeed: 0
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers: []
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

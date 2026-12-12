@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
+  m_Name: Enemy_BarrowboneArcher
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
+  title: Barrowbone Archer
+  type: 1
+  difficultyTier: 1
+  artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
+  cardColor: {r: 0.55, g: 0.52, b: 0.45, a: 1}
+  description: A skeleton in rotted leathers, still drawing its bow on an old road.
+  baseXpReward: 150
+  goldReward: 12
+  lootTable:
+    percentByRarity:
+    - 60
+    - 28
+    - 10
+    - 2
+    - 0
+    minItemCount: 0
+    maxItemCount: 1
+    weapons:
+    - {fileID: 11400000, guid: 3563838c470e446985e39b880347d3a3, type: 2}
+    - {fileID: 11400000, guid: 275bf14ff11c47319f473fba2082b36c, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: 93ccfe3ba10d4a06bc1a2c4a1f4294ec, type: 2}
+    materials:
+    - {fileID: 11400000, guid: b1d9f6b31e8bbd2b08181ccb59fec1e8, type: 2}
+  enemyHealth: 130
+  enemyAttackDamage: 14
+  enemyAttackSpeed: 0.9
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers:
+  - type: 1
+    multiplier: 1.5
+  - type: 2
+    multiplier: 0.6
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

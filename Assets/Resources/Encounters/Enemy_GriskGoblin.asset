@@ -12,12 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
   m_Name: Enemy_GriskGoblin
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
-  title: 'Grisk Goblin'
+  title: Grisk Goblin
   type: 1
+  difficultyTier: 0
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.45, g: 0.6, b: 0.3, a: 1}
-  description: 'A wiry goblin clutching a stolen kitchen knife.'
+  description: A wiry goblin clutching a stolen kitchen knife.
   baseXpReward: 65
   goldReward: 6
   lootTable:
@@ -38,6 +39,16 @@ MonoBehaviour:
   enemyHealth: 45
   enemyAttackDamage: 6
   enemyAttackSpeed: 1
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 1
     multiplier: 1.15

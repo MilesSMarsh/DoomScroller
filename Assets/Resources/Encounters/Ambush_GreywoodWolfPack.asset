@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
+  m_Name: Ambush_GreywoodWolfPack
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
+  title: Greywood Wolf Pack
+  type: 7
+  difficultyTier: 1
+  artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
+  cardColor: {r: 0.3, g: 0.32, b: 0.35, a: 1}
+  description: Grey shapes slip between the trunks as the pack closes from three
+    sides.
+  baseXpReward: 170
+  goldReward: 24
+  lootTable:
+    percentByRarity:
+    - 50
+    - 33
+    - 14
+    - 3
+    - 0
+    minItemCount: 1
+    maxItemCount: 1
+    weapons:
+    - {fileID: 11400000, guid: 3097887f6b45460b93ec9b14de58ead7, type: 2}
+    - {fileID: 11400000, guid: 3563838c470e446985e39b880347d3a3, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: bfa14a6b2c27497cbd9082f448a94ab5, type: 2}
+    - {fileID: 11400000, guid: b44c008b821f4e8d945721e8da5e4e6c, type: 2}
+    materials:
+    - {fileID: 11400000, guid: c71036a0438862ffab7ab63d24b26a3e, type: 2}
+  enemyHealth: 150
+  enemyAttackDamage: 16
+  enemyAttackSpeed: 1
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers: []
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

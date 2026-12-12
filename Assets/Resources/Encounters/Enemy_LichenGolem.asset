@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
+  m_Name: Enemy_LichenGolem
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
+  title: Lichen Golem
+  type: 1
+  difficultyTier: 2
+  artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
+  cardColor: {r: 0.35, g: 0.42, b: 0.32, a: 1}
+  description: A golem of fitted stone furred in lichen, slow to wake and hard to
+    stop.
+  baseXpReward: 260
+  goldReward: 36
+  lootTable:
+    percentByRarity:
+    - 25
+    - 40
+    - 26
+    - 8
+    - 1
+    minItemCount: 1
+    maxItemCount: 2
+    weapons:
+    - {fileID: 11400000, guid: 1c5cf3276ea44c4f827787ed2d6962a6, type: 2}
+    - {fileID: 11400000, guid: 24849fb6b4254f8da0822116a22e014f, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: 54bd996e71704879baac64a0b966870f, type: 2}
+    - {fileID: 11400000, guid: ed633eb4e8c241b5ab0edb55644737af, type: 2}
+    materials:
+    - {fileID: 11400000, guid: 554ad8eca2d3b9eb9b9e0f5aec1b0247, type: 2}
+    - {fileID: 11400000, guid: 041e344ce9fdeca7c9e17fa02911aba9, type: 2}
+  enemyHealth: 270
+  enemyAttackDamage: 23
+  enemyAttackSpeed: 0.65
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers:
+  - type: 3
+    multiplier: 1.5
+  - type: 2
+    multiplier: 0.6
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

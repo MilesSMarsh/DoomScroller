@@ -14,29 +14,40 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Widow Spider
   type: 1
+  difficultyTier: 2
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.25, g: 0.15, b: 0.3, a: 1}
   description: A venomous spider the size of a dog.
-  baseXpReward: 85
-  goldReward: 8
+  baseXpReward: 110
+  goldReward: 16
   lootTable:
     percentByRarity:
-    - 55
-    - 30
-    - 10
-    - 4
-    - 1
+    - 45
+    - 38
+    - 14
+    - 3
+    - 0
     minItemCount: 1
-    maxItemCount: 1
+    maxItemCount: 2
     weapons: []
     equipment: []
     materials:
     - {fileID: 11400000, guid: 40c677eef933c516baf0b5948c826cf5, type: 2}
     - {fileID: 11400000, guid: 6e2ecfe52a4baad27afdbe3c66e2c785, type: 2}
-  enemyHealth: 70
-  enemyAttackDamage: 9
+  enemyHealth: 90
+  enemyAttackDamage: 10
   enemyAttackSpeed: 0.85
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 4
     multiplier: 1.5

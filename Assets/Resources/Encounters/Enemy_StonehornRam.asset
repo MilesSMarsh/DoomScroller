@@ -12,23 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
   m_Name: Enemy_StonehornRam
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
-  title: 'Stonehorn Ram'
+  title: Stonehorn Ram
   type: 1
+  difficultyTier: 2
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.62, g: 0.58, b: 0.5, a: 1}
-  description: 'A wild ram down from the hills, horns hard as river stone, lowering its head to charge.'
-  baseXpReward: 95
-  goldReward: 8
+  description: A wild ram down from the hills, horns hard as river stone, lowering
+    its head to charge.
+  baseXpReward: 110
+  goldReward: 16
   lootTable:
     percentByRarity:
-    - 55
-    - 30
-    - 10
-    - 4
-    - 1
+    - 45
+    - 38
+    - 14
+    - 3
+    - 0
     minItemCount: 1
-    maxItemCount: 1
+    maxItemCount: 2
     weapons:
     - {fileID: 11400000, guid: 9710996ee12740b0967286a2e318e819, type: 2}
     equipment:
@@ -36,9 +38,19 @@ MonoBehaviour:
     materials:
     - {fileID: 11400000, guid: 72c7d605fc3829b4899f1ed6f0194bf9, type: 2}
     - {fileID: 11400000, guid: b19ce57e120ebb5c7827ba8c7f32c082, type: 2}
-  enemyHealth: 85
-  enemyAttackDamage: 9
+  enemyHealth: 95
+  enemyAttackDamage: 10
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 2
     multiplier: 1.15

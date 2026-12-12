@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Rustbound Golem
   type: 1
+  difficultyTier: 0
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.45, g: 0.3, b: 0.15, a: 1}
@@ -22,12 +23,12 @@ MonoBehaviour:
   goldReward: 12
   lootTable:
     percentByRarity:
-    - 40
-    - 35
-    - 18
-    - 6
-    - 1
-    minItemCount: 1
+    - 60
+    - 28
+    - 10
+    - 2
+    - 0
+    minItemCount: 0
     maxItemCount: 1
     weapons: []
     equipment: []
@@ -37,6 +38,16 @@ MonoBehaviour:
   enemyHealth: 120
   enemyAttackDamage: 11
   enemyAttackSpeed: 0.75
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 0
     multiplier: 0.6

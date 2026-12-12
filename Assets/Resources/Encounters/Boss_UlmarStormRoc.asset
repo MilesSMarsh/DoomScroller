@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Ulmar the Storm Roc
   type: 8
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.25, g: 0.4, b: 0.6, a: 1}

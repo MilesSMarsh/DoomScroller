@@ -14,11 +14,40 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoomScroller.Feed.EncounterData
   title: Frostfang Direwolf
   type: 1
+  difficultyTier: 1
   artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
   cardColor: {r: 0.2, g: 0.45, b: 0.55, a: 1}
-  rewardSummary: 100 XP + Plain Gear
+  description: 100 XP + Plain Gear
   baseXpReward: 100
-  baseChallenge: 48
+  goldReward: 0
+  lootTable:
+    percentByRarity:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    minItemCount: 1
+    maxItemCount: 1
+    weapons: []
+    equipment: []
+    materials: []
   enemyHealth: 75
   enemyAttackDamage: 9
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers: []
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

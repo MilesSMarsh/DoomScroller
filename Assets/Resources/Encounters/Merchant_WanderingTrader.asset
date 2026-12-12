@@ -14,16 +14,40 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoomScroller.Feed.EncounterData
   title: Wandering Merchant
   type: 6
+  difficultyTier: 1
   artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
   cardColor: {r: 0.5, g: 0.35, b: 0.15, a: 1}
-  rewardSummary: "A traveling trader \u2014 rare goods for gold"
+  description: "A traveling trader \u2014 rare goods for gold"
   baseXpReward: 0
+  goldReward: 0
+  lootTable:
+    percentByRarity:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    minItemCount: 1
+    maxItemCount: 1
+    weapons: []
+    equipment: []
+    materials: []
   enemyHealth: 80
   enemyAttackDamage: 10
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
-  resourceMaterial: {fileID: 0}
-  baseResourceYield: 5
-  secondaryResourceMaterial: {fileID: 0}
-  secondaryResourceChance: 0.1
-  secondaryResourceYield: 1
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

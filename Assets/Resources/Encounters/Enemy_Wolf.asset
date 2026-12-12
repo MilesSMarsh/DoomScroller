@@ -14,20 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Grey Wolf
   type: 1
+  difficultyTier: 0
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.065183975, g: 0.17061606, b: 0.37162292, a: 1}
   description: A lean grey wolf, hungry and hunting alone.
   baseXpReward: 50
-  goldReward: 10
+  goldReward: 4
   lootTable:
     percentByRarity:
+    - 80
+    - 17
+    - 3
     - 0
     - 0
-    - 0
-    - 0
-    - 100
-    minItemCount: 1
+    minItemCount: 0
     maxItemCount: 1
     weapons:
     - {fileID: 11400000, guid: b856d4e520a448339c80ad4da62b484c, type: 2}
@@ -36,7 +37,17 @@ MonoBehaviour:
     materials: []
   enemyHealth: 20
   enemyAttackDamage: 5
-  enemyAttackSpeed: 0.1
+  enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 0
     multiplier: 1

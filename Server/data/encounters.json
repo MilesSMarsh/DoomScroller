@@ -28,6 +28,15 @@
             "bossHpRegenPercentPerHour": 0.0
         },
         {
+            "id": "Ambush_GreywoodWolfPack",
+            "type": "Ambush",
+            "enemyHealth": 150,
+            "enemyAttackDamage": 16,
+            "enemyAttackSpeed": 1.0,
+            "damageTypeModifiers": [],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
             "id": "Ambush_HighwayCutthroat",
             "type": "Ambush",
             "enemyHealth": 95,
@@ -99,11 +108,38 @@
             "bossHpRegenPercentPerHour": 10.0
         },
         {
+            "id": "Enemy_BarrowboneArcher",
+            "type": "Enemy",
+            "enemyHealth": 130,
+            "enemyAttackDamage": 14,
+            "enemyAttackSpeed": 0.8999999761581421,
+            "damageTypeModifiers": [
+                {
+                    "damageType": "Blunt",
+                    "multiplier": 1.5
+                },
+                {
+                    "damageType": "Pierce",
+                    "multiplier": 0.6000000238418579
+                }
+            ],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
             "id": "Enemy_BonewroughtSentinel",
             "type": "Enemy",
             "enemyHealth": 110,
             "enemyAttackDamage": 12,
             "enemyAttackSpeed": 0.8999999761581421,
+            "damageTypeModifiers": [],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
+            "id": "Enemy_BrindlePanther",
+            "type": "Enemy",
+            "enemyHealth": 105,
+            "enemyAttackDamage": 12,
+            "enemyAttackSpeed": 1.0,
             "damageTypeModifiers": [],
             "bossHpRegenPercentPerHour": 0.0
         },
@@ -154,6 +190,24 @@
             "bossHpRegenPercentPerHour": 0.0
         },
         {
+            "id": "Enemy_ElderbarkTreant",
+            "type": "Enemy",
+            "enemyHealth": 290,
+            "enemyAttackDamage": 24,
+            "enemyAttackSpeed": 0.699999988079071,
+            "damageTypeModifiers": [
+                {
+                    "damageType": "Slash",
+                    "multiplier": 1.5
+                },
+                {
+                    "damageType": "Elemental",
+                    "multiplier": 1.5
+                }
+            ],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
             "id": "Enemy_EmberforgeWarden",
             "type": "Enemy",
             "enemyHealth": 170,
@@ -191,6 +245,20 @@
             "bossHpRegenPercentPerHour": 0.0
         },
         {
+            "id": "Enemy_GreyhideBear",
+            "type": "Enemy",
+            "enemyHealth": 190,
+            "enemyAttackDamage": 17,
+            "enemyAttackSpeed": 0.800000011920929,
+            "damageTypeModifiers": [
+                {
+                    "damageType": "Pierce",
+                    "multiplier": 1.25
+                }
+            ],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
             "id": "Enemy_GriskGoblin",
             "type": "Enemy",
             "enemyHealth": 45,
@@ -214,6 +282,24 @@
                 {
                     "damageType": "Blunt",
                     "multiplier": 1.5
+                }
+            ],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
+            "id": "Enemy_LichenGolem",
+            "type": "Enemy",
+            "enemyHealth": 270,
+            "enemyAttackDamage": 23,
+            "enemyAttackSpeed": 0.6499999761581421,
+            "damageTypeModifiers": [
+                {
+                    "damageType": "Arcane",
+                    "multiplier": 1.5
+                },
+                {
+                    "damageType": "Pierce",
+                    "multiplier": 0.6000000238418579
                 }
             ],
             "bossHpRegenPercentPerHour": 0.0
@@ -271,8 +357,8 @@
         {
             "id": "Enemy_StonehornRam",
             "type": "Enemy",
-            "enemyHealth": 85,
-            "enemyAttackDamage": 9,
+            "enemyHealth": 95,
+            "enemyAttackDamage": 10,
             "enemyAttackSpeed": 0.800000011920929,
             "damageTypeModifiers": [
                 {
@@ -287,10 +373,32 @@
             "bossHpRegenPercentPerHour": 0.0
         },
         {
+            "id": "Enemy_ThornbarkTreant",
+            "type": "Enemy",
+            "enemyHealth": 170,
+            "enemyAttackDamage": 15,
+            "enemyAttackSpeed": 0.699999988079071,
+            "damageTypeModifiers": [
+                {
+                    "damageType": "Slash",
+                    "multiplier": 1.5
+                },
+                {
+                    "damageType": "Elemental",
+                    "multiplier": 1.5
+                },
+                {
+                    "damageType": "Pierce",
+                    "multiplier": 0.699999988079071
+                }
+            ],
+            "bossHpRegenPercentPerHour": 0.0
+        },
+        {
             "id": "Enemy_WidowSpider",
             "type": "Enemy",
-            "enemyHealth": 70,
-            "enemyAttackDamage": 9,
+            "enemyHealth": 90,
+            "enemyAttackDamage": 10,
             "enemyAttackSpeed": 0.8500000238418579,
             "damageTypeModifiers": [
                 {
@@ -305,7 +413,7 @@
             "type": "Enemy",
             "enemyHealth": 20,
             "enemyAttackDamage": 5,
-            "enemyAttackSpeed": 0.10000000149011612,
+            "enemyAttackSpeed": 0.800000011920929,
             "damageTypeModifiers": [
                 {
                     "damageType": "Slash",

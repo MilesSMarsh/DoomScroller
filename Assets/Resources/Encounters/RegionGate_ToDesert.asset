@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Road to the Desert
   type: 9
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.75, g: 0.6, b: 0.35, a: 1}

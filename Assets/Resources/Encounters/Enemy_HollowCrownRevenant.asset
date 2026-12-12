@@ -14,19 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Hollow Crown Revenant
   type: 1
+  difficultyTier: 2
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.15, g: 0.05, b: 0.2, a: 1}
   description: A crowned horror risen from the deepest crypt.
   baseXpReward: 280
-  goldReward: 40
+  goldReward: 36
   lootTable:
     percentByRarity:
-    - 5
-    - 15
-    - 30
-    - 35
-    - 15
+    - 25
+    - 40
+    - 26
+    - 8
+    - 1
     minItemCount: 1
     maxItemCount: 2
     weapons:
@@ -39,6 +40,16 @@ MonoBehaviour:
   enemyHealth: 250
   enemyAttackDamage: 22
   enemyAttackSpeed: 1
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 1
     multiplier: 1.5

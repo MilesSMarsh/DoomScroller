@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
   m_Name: Enemy_MarshLeech
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
-  title: Marsh Leech
+  title: Ditch Leech
   type: 1
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.25, g: 0.35, b: 0.2, a: 1}
@@ -36,6 +37,16 @@ MonoBehaviour:
   enemyHealth: 60
   enemyAttackDamage: 7
   enemyAttackSpeed: 0.7
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 1
     multiplier: 1.5

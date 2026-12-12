@@ -12,12 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
   m_Name: Enemy_DewdropSlime
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
-  title: 'Dewdrop Slime'
+  title: Dewdrop Slime
   type: 1
+  difficultyTier: 0
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.5, g: 0.8, b: 0.75, a: 1}
-  description: 'A glossy slime that shivers across the meadow, gathering dew as it goes.'
+  description: A glossy slime that shivers across the meadow, gathering dew as it
+    goes.
   baseXpReward: 60
   goldReward: 4
   lootTable:
@@ -38,6 +40,16 @@ MonoBehaviour:
   enemyHealth: 55
   enemyAttackDamage: 6
   enemyAttackSpeed: 0.7
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 4
     multiplier: 1.5

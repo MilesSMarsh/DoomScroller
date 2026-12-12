@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Frostbound Wraith
   type: 1
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.25, g: 0.4, b: 0.55, a: 1}
@@ -36,6 +37,16 @@ MonoBehaviour:
   enemyHealth: 135
   enemyAttackDamage: 14
   enemyAttackSpeed: 0.9
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 4
     multiplier: 1.5

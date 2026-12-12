@@ -14,22 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Hollow Crown Crypt
   type: 2
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.18, g: 0.08, b: 0.22, a: 1}
   description: "A necrotic crypt sealed beneath Bonewrought Depths \u2014 the hardest
     dungeon yet, guaranteed Exalted loot at the end."
-  baseXpReward: 300
-  goldReward: 80
+  baseXpReward: 130
+  goldReward: 55
   lootTable:
     percentByRarity:
-    - 0
-    - 0
-    - 10
-    - 40
-    - 50
-    minItemCount: 1
-    maxItemCount: 1
+    - 15
+    - 35
+    - 32
+    - 15
+    - 3
+    minItemCount: 2
+    maxItemCount: 3
     weapons:
     - {fileID: 11400000, guid: 275bf14ff11c47319f473fba2082b36c, type: 2}
     - {fileID: 11400000, guid: 874cf68b8ceb4bd5b90f8f9c6a753f57, type: 2}
@@ -41,6 +42,16 @@ MonoBehaviour:
   enemyHealth: 80
   enemyAttackDamage: 10
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
   dungeonRooms:
   - label: Crypt Wight

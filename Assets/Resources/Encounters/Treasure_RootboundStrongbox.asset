@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
+  m_Name: Treasure_RootboundStrongbox
+  m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
+  title: Rootbound Strongbox
+  type: 0
+  difficultyTier: 1
+  artwork: {fileID: 0}
+  foregroundArt: {fileID: 0}
+  cardColor: {r: 0.55, g: 0.42, b: 0.15, a: 1}
+  description: An iron-banded strongbox swallowed by roots, its coins still bright.
+  baseXpReward: 75
+  goldReward: 60
+  lootTable:
+    percentByRarity:
+    - 35
+    - 38
+    - 20
+    - 6
+    - 1
+    minItemCount: 1
+    maxItemCount: 2
+    weapons:
+    - {fileID: 11400000, guid: 2e172e9457c34ca1b6a824591a53a10d, type: 2}
+    - {fileID: 11400000, guid: 874cf68b8ceb4bd5b90f8f9c6a753f57, type: 2}
+    - {fileID: 11400000, guid: ff860696de964b0692a1bb622654056c, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: 2c472724a26f4119bf13b334ea7eb506, type: 2}
+    - {fileID: 11400000, guid: 54bd996e71704879baac64a0b966870f, type: 2}
+    materials:
+    - {fileID: 11400000, guid: 041e344ce9fdeca7c9e17fa02911aba9, type: 2}
+    - {fileID: 11400000, guid: 1d611f11dfc3d430781a7a7299b625fe, type: 2}
+    - {fileID: 11400000, guid: b1d9f6b31e8bbd2b08181ccb59fec1e8, type: 2}
+  enemyHealth: 80
+  enemyAttackDamage: 10
+  enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
+  damageTypeModifiers: []
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Emberforge Warden
   type: 1
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.45, g: 0.2, b: 0.1, a: 1}
@@ -37,6 +38,16 @@ MonoBehaviour:
   enemyHealth: 170
   enemyAttackDamage: 18
   enemyAttackSpeed: 0.95
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers:
   - type: 3
     multiplier: 1.5

@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
   title: Ancient Oak
   type: 4
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.3, g: 0.22, b: 0.12, a: 1}
-  description: "Gather Aged Timber \u2014 no combat required"
+  description: Seasoned oak timber, hard as stone and older than the village.
   baseXpReward: 0
   goldReward: 0
   lootTable:
@@ -35,6 +36,16 @@ MonoBehaviour:
   enemyHealth: 80
   enemyAttackDamage: 10
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
   dungeonRooms: []
   resourceTimerSeconds: 10
@@ -45,8 +56,12 @@ MonoBehaviour:
   - damageRequired: 20
     rewardMaterial: {fileID: 11400000, guid: 1d611f11dfc3d430781a7a7299b625fe, type: 2}
     rewardRarity: 0
-    rewardAmount: 4
+    rewardAmount: 8
   - damageRequired: 60
     rewardMaterial: {fileID: 11400000, guid: 1d611f11dfc3d430781a7a7299b625fe, type: 2}
     rewardRarity: 1
+    rewardAmount: 2
+  - damageRequired: 100
+    rewardMaterial: {fileID: 11400000, guid: 1d611f11dfc3d430781a7a7299b625fe, type: 2}
+    rewardRarity: 2
     rewardAmount: 1

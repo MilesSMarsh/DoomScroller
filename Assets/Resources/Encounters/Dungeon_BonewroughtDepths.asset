@@ -14,35 +14,51 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoomScroller.Feed.EncounterData
   title: Bonewrought Depths
   type: 2
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.3, g: 0.15, b: 0.35, a: 1}
   description: Escalating XP + Gear, guaranteed Rare loot at the end
-  baseXpReward: 60
-  goldReward: 10000
+  baseXpReward: 130
+  goldReward: 55
   lootTable:
     percentByRarity:
-    - 0
-    - 0
-    - 0
-    - 0
-    - 100
-    minItemCount: 1
-    maxItemCount: 1
-    weapons: []
-    equipment: []
+    - 15
+    - 35
+    - 32
+    - 15
+    - 3
+    minItemCount: 2
+    maxItemCount: 3
+    weapons:
+    - {fileID: 11400000, guid: 275bf14ff11c47319f473fba2082b36c, type: 2}
+    - {fileID: 11400000, guid: 874cf68b8ceb4bd5b90f8f9c6a753f57, type: 2}
+    - {fileID: 11400000, guid: 3563838c470e446985e39b880347d3a3, type: 2}
+    equipment:
+    - {fileID: 11400000, guid: 93ccfe3ba10d4a06bc1a2c4a1f4294ec, type: 2}
+    - {fileID: 11400000, guid: ed633eb4e8c241b5ab0edb55644737af, type: 2}
     materials:
     - {fileID: 11400000, guid: 1508bc622581c60e29af1a86d33610f2, type: 2}
-  enemyHealth: 60
-  enemyAttackDamage: 7
-  enemyAttackSpeed: 0.75
+  enemyHealth: 140
+  enemyAttackDamage: 14
+  enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
   dungeonRooms:
   - label: 
     type: 0
     appearChance: 100
-    enemyHealth: 80
-    enemyAttackDamage: 10
+    enemyHealth: 140
+    enemyAttackDamage: 14
     enemyAttackSpeed: 0.8
     enemySprite: {fileID: 0}
     damageTypeModifiers: []
@@ -62,8 +78,8 @@ MonoBehaviour:
   - label: 
     type: 0
     appearChance: 100
-    enemyHealth: 80
-    enemyAttackDamage: 10
+    enemyHealth: 140
+    enemyAttackDamage: 14
     enemyAttackSpeed: 0.8
     enemySprite: {fileID: 0}
     damageTypeModifiers: []

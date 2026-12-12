@@ -12,12 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
   m_Name: Resource_GrassyQuarry
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
-  title: 'Grassy Quarry'
+  title: Grassy Quarry
   type: 4
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.5, g: 0.55, b: 0.45, a: 1}
-  description: 'Weathered grey stone and dark seams of coal in a quarry gone green with grass.'
+  description: Weathered grey stone and dark seams of coal in a quarry gone green
+    with grass.
   baseXpReward: 0
   goldReward: 0
   lootTable:
@@ -35,6 +37,16 @@ MonoBehaviour:
   enemyHealth: 80
   enemyAttackDamage: 10
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
   dungeonRooms: []
   resourceTimerSeconds: 10

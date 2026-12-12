@@ -14,23 +14,40 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoomScroller.Feed.EncounterData
   title: Bandit Ambush
   type: 7
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.4, g: 0.08, b: 0.05, a: 1}
   description: "Bandits close in from both sides \u2014 no escape"
   baseXpReward: 80
-  lootTablePercentByRarity:
-  - 0
-  - 0
-  - 0
-  - 0
-  - 0
+  goldReward: 10
+  lootTable:
+    percentByRarity:
+    - 70
+    - 25
+    - 5
+    - 0
+    - 0
+    minItemCount: 1
+    maxItemCount: 1
+    weapons: []
+    equipment: []
+    materials: []
   enemyHealth: 70
   enemyAttackDamage: 9
   enemyAttackSpeed: 0.9
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
-  resourceMaterial: {fileID: 0}
-  baseResourceYield: 5
-  secondaryResourceMaterial: {fileID: 0}
-  secondaryResourceChance: 0.1
-  secondaryResourceYield: 1
+  dungeonRooms: []
+  resourceTimerSeconds: 10
+  resourceWeaknesses: []
+  resourceThresholds: []

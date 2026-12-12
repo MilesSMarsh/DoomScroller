@@ -12,12 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a8294fed99c4ae1880d2e20e4ba7a0b, type: 3}
   m_Name: Resource_WildHerbPatch
   m_EditorClassIdentifier: DoomScroller::DoomScroller.Feed.EncounterData
-  title: 'Wild Herb Patch'
+  title: Wild Herb Patch
   type: 4
+  difficultyTier: 1
   artwork: {fileID: 0}
   foregroundArt: {fileID: 0}
   cardColor: {r: 0.4, g: 0.7, b: 0.35, a: 1}
-  description: 'Fragrant healing herbs growing thick along a sunny hedgerow.'
+  description: Fragrant healing herbs growing thick along a sunny hedgerow.
   baseXpReward: 0
   goldReward: 0
   lootTable:
@@ -35,6 +36,16 @@ MonoBehaviour:
   enemyHealth: 80
   enemyAttackDamage: 10
   enemyAttackSpeed: 0.8
+  bossHpRegenPercentPerHour: 0
+  epithet: 
+  introLine: 
+  victoryLine: 
+  defeatLine: 
+  keyItem: {fileID: 0}
+  keyItemDropChance: 0
+  keyItemRarity: 0
+  targetRegionId: 
+  targetRegionName: 
   damageTypeModifiers: []
   dungeonRooms: []
   resourceTimerSeconds: 10
