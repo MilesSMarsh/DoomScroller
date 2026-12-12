@@ -33,7 +33,8 @@ built-in font). Hearth (`Hearth.asset`, `Chamfer` sprites):
 - **Buttons:** primary fill with lighter rim; separate pressed, disabled and hover art.
   Tabs use the selected / unselected tab colours. Hold-to-commit: not covered yet.
 - **Boss, Region Gate, Crossroads tokens (062):** `bossCardFrame` (caption panel tint on Boss cards;
-  Hearth primary #8A5A24 at 88%), `bossHpFill` (boss HP bar; Hearth danger #FF9C8A), `gateCardOpen`
+  Hearth primary #8A5A24 at 88%), `bossCardRim` + sprite `bossRim` (hollow 9-sliced placeholder frame around the whole Boss card, not
+  dimmed when locked; Hearth accent #F2C46D, Greybox gold), `bossHpFill` (boss HP bar; Hearth danger #FF9C8A), `gateCardOpen`
   (surface #3A2C22 at 90%), `gateCardClosed` (background #1B1410 at 92%), `crossroadsLockedRow`
   (near-black row), `crossroadsCurrentMarker` ("You are here"; Hearth accent #F2C46D). Greybox
   defaults equal the values the views used before.

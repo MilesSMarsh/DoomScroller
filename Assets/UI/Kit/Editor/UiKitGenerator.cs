@@ -144,6 +144,7 @@ namespace DoomScroller.UI.Kit
             theme.toggleOff = LoadSprite(shape, "toggle_off");
             theme.divider = LoadSprite(shape, "divider");
             theme.iconFrame = LoadSprite(shape, "icon_frame");
+            theme.bossRim = LoadSprite(shape, "boss_rim");
             AssetDatabase.CreateAsset(theme, path);
             return theme;
         }
@@ -165,6 +166,7 @@ namespace DoomScroller.UI.Kit
             Write(shape, "toggle_off", new Look(0.5f, 1f, 6f));
             Write(shape, "toggle_on", new Look(0.5f, 1f, 6f), innerMark: true);
             Write(shape, "icon_frame", new Look(0f, 1f, 6f), hollow: true);
+            Write(shape, "boss_rim", new Look(0f, 1f, 14f), hollow: true);
             WriteDivider(shape);
         }
 

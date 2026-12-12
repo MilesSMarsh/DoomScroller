@@ -52,6 +52,7 @@ namespace DoomScroller.Feed
         // Boss/Region Gate extras (061): HP bar row and up to three status lines, hidden on other cards.
         private GameObject _bossBarRow;
         private Image _bossBarFill;
+        private Image _bossRimImage;
         private Text _bossBarText;
         private Text _bossLineA;
         private Text _bossLineB;
@@ -231,6 +232,15 @@ namespace DoomScroller.Feed
             bufferRect.gameObject.AddComponent<Image>().color = theme.cardGap;
             bufferRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
+            // Boss frame: hollow rim above the art, inset by the gap buffer, never a raycast target and
+            // not dimmed when the card is locked. Shown only on Boss cards (RefreshBossExtras).
+            var rimRect = CreateStretchChild(rect, "BossRim", Vector2.zero, Vector2.one);
+            rimRect.offsetMin = new Vector2(0f, BufferHeight);
+            view._bossRimImage = rimRect.gameObject.AddComponent<Image>();
+            UiKitTheme.StyleSliced(view._bossRimImage, theme.bossRim, theme.bossCardRim);
+            view._bossRimImage.raycastTarget = false;
+            rimRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+
             view.Bind(data);
             view.SetOdds(odds);
             return view;
@@ -300,6 +310,7 @@ namespace DoomScroller.Feed
             var boss = IsBoss;
             var gate = IsGate;
             _bossBarRow.SetActive(boss);
+            _bossRimImage.gameObject.SetActive(boss);
             _bossLineA.gameObject.SetActive(boss);
             _bossLineB.gameObject.SetActive(boss && !string.IsNullOrEmpty(BossText.KeyItemLine(_data)));
             _bossLineC.gameObject.SetActive(false);

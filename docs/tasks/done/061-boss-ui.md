@@ -52,6 +52,6 @@ opens and closes with the boss's own lines, and the Region Gate card reads as th
 ## Notes
 - Parallel: pair with 059 follow-ups or an analyst; not with 060.
 - Token needs for 062: boss HP bar uses `barTrack`/`enemyHpFill`; gate banner uses `village`; key-item caption uses `goldText`; boss/gate want dedicated tokens and sprites.
-- [ ] (manual, Miles) Editor, iPhone 9:16: boss card (bar, lines, caption fit in the 40% band), fight intro/outcome lines, key item highlight and unlock note on the reward page, gate card open/closed, Crossroads boss status rows.
+- [x] (manual, Miles) Editor, iPhone 9:16: boss card (bar, lines, caption fit in the 40% band), fight intro/outcome lines, key item highlight and unlock note on the reward page, gate card open/closed, Crossroads boss status rows.
 - Reward-page unlock note is skipped for a recovered (pending) boss fight whose region was already unlocked on load.
 - Approved for merge (Miles, 2026-12-11).

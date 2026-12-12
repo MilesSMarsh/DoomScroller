@@ -75,6 +75,7 @@ namespace DoomScroller.UI
 
         [Header("Boss, Region Gate, Crossroads")]
         public Color bossCardFrame = new(0f, 0f, 0f, 0.55f); // caption panel tint on Boss cards
+        public Color bossCardRim = new(1f, 0.85f, 0.4f, 1f); // rim frame around the whole Boss card
         public Color bossHpFill = new(0.8f, 0.3f, 0.25f, 1f);
         public Color gateCardOpen = new(0f, 0f, 0f, 0.55f); // caption panel tint, open Region Gate
         public Color gateCardClosed = new(0f, 0f, 0f, 0.55f); // caption panel tint, closed Region Gate
@@ -146,6 +147,7 @@ namespace DoomScroller.UI
         public Sprite toggleOff;
         public Sprite divider;
         public Sprite iconFrame;
+        public Sprite bossRim; // hollow 9-sliced frame, Boss cards
 
         public void StyleText(Text label, int size, FontStyle style, Color color, bool title = false)
         {

@@ -68,6 +68,7 @@ MonoBehaviour:
   chestOpen: {r: 0.94902, g: 0.768627, b: 0.427451, a: 1}
   goldText: {r: 0.94902, g: 0.768627, b: 0.427451, a: 1}
   bossCardFrame: {r: 0.541176, g: 0.352941, b: 0.141176, a: 0.88}
+  bossCardRim: {r: 0.949020, g: 0.768627, b: 0.427451, a: 1}
   bossHpFill: {r: 1, g: 0.611765, b: 0.541176, a: 1}
   gateCardOpen: {r: 0.227451, g: 0.172549, b: 0.133333, a: 0.9}
   gateCardClosed: {r: 0.105882, g: 0.078431, b: 0.062745, a: 0.92}
@@ -122,3 +123,4 @@ MonoBehaviour:
   toggleOff: {fileID: 21300000, guid: a4253e583ef812241988b09df4045d94, type: 3}
   divider: {fileID: 21300000, guid: 29a180fe91974b002ae4bb3b91535574, type: 3}
   iconFrame: {fileID: 21300000, guid: b07c70687f54bf29d881cf9c104ca316, type: 3}
+  bossRim: {fileID: 21300000, guid: 7b61f8efead7482d8c12c2086e1825b2, type: 3}
