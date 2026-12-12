@@ -1,0 +1,49 @@
+SCENARIO: 5 cards moved Green Valley -> Forest (economy table 3b membership)
+
+== Region_GreenValley: 19 cards, weights {1: 58, 4: 18, 0: 8, 2: 6, 6: 4, 3: 3, 7: 3}
+ xpmul 1.0: 23.7s/card  gold/min 18.6  xp/min 117.6  mats/min 2.19 (floor 1.64)  gear/min 2.29 (~33 gold value/min)
+   at 100% max HP: gold 18.6 xp 117.6 mats 2.19
+   at 90% max HP: gold 16.7 xp 105.8 mats 1.97
+   at 50% max HP: gold 9.3 xp 58.8 mats 1.09
+   levels 1->13 need 2850 XP: farm 27 min at 90%
+ xpmul 0.5: 23.7s/card  gold/min 18.6  xp/min 58.8  mats/min 2.19 (floor 1.64)  gear/min 2.29 (~33 gold value/min)
+   at 100% max HP: gold 18.6 xp 58.8 mats 2.19
+   at 90% max HP: gold 16.7 xp 52.9 mats 1.97
+   at 50% max HP: gold 9.3 xp 29.4 mats 1.09
+   levels 1->13 need 2850 XP: farm 54 min at 90%
+  mats by name/min (best case): {'ArcaneGem': 0.07, 'Coal': 0.07, 'Fibers': 0.34, 'HealingHerbs': 0.14, 'IronOre': 0.34, 'SilverOre': 0.27, 'SpiderSilk': 0.34, 'Stone': 0.27, 'Wood': 0.34}
+  boss: Boss_UlmarStormRoc gold 150.0 xp 200.0 items 4.0 6.0 pct [10.0, 30.0, 35.0, 20.0, 5.0] key 0.35 gear value 174
+  cards: Enemy_Wolf[t1/d0] xp50 g4; Enemy_RogueSlime[t1/d0] xp50 g0; Enemy_QuillbackBoar[t1/d1] xp55 g5; Enemy_MarshLeech[t1/d1] xp60 g5; Enemy_WidowSpider[t1/d2] xp110 g16; Ambush_Bandit[t7/d1] xp80 g10; Ambush_HighwayCutthroat[t7/d2] xp100 g15; Dungeon_WidowsThicket[t2/d1] xp140 g28; Treasure_GlitteringChest[t0/d1] xp40 g30; Enemy_GriskGoblin[t1/d0] xp65 g6; Enemy_DewdropSlime[t1/d0] xp60 g4
+  range check: enemy XP min/max 50.0 110.0
+
+== Region_Forest: 25 cards, weights {1: 56, 4: 14, 2: 10, 0: 6, 6: 5, 3: 3, 7: 2}
+ xpmul 1.0: 28.9s/card  gold/min 40.7  xp/min 224.7  mats/min 2.68 (floor 1.68)  gear/min 2.11 (~43 gold value/min)
+   at 100% max HP: gold 40.7 xp 224.7 mats 2.68
+   at 90% max HP: gold 36.7 xp 202.2 mats 2.41
+   at 50% max HP: gold 20.4 xp 112.3 mats 1.34
+   levels 13->28 need 8625 XP: farm 43 min at 90%
+ xpmul 0.5: 28.9s/card  gold/min 40.7  xp/min 112.3  mats/min 2.68 (floor 1.68)  gear/min 2.11 (~43 gold value/min)
+   at 100% max HP: gold 40.7 xp 112.3 mats 2.68
+   at 90% max HP: gold 36.7 xp 101.1 mats 2.41
+   at 50% max HP: gold 20.4 xp 56.2 mats 1.34
+   levels 13->28 need 8625 XP: farm 85 min at 90%
+  mats by name/min (best case): {'AgedTimber': 0.5, 'ArcaneGem': 0.09, 'Coal': 0.23, 'Fibers': 0.14, 'HealingHerbs': 0.64, 'SpiderSilk': 0.41, 'Stone': 0.64, 'VenomSac': 0.05}
+  boss: Boss_TorvunRootbackGolem gold 320.0 xp 450.0 items 5.0 7.0 pct [0.0, 15.0, 40.0, 33.0, 12.0] key 0.3 gear value 272
+  cards: Enemy_RustboundGolem[t1/d0] xp120 g12; Enemy_BonewroughtSentinel[t1/d0] xp130 g12; Enemy_HollowCrownRevenant[t1/d2] xp280 g36; Ambush_IroncladRaider[t7/d1] xp180 g24; Dungeon_BonewroughtDepths[t2/d1] xp130 g55; Dungeon_HollowCrownCrypt[t2/d1] xp130 g55; Enemy_ThornbarkTreant[t1/d1] xp160 g12; Enemy_GreyhideBear[t1/d1] xp170 g14; Enemy_BrindlePanther[t1/d0] xp125 g10; Enemy_BarrowboneArcher[t1/d1] xp150 g12; Enemy_LichenGolem[t1/d2] xp260 g36; Enemy_ElderbarkTreant[t1/d2] xp280 g40; Ambush_GreywoodWolfPack[t7/d1] xp170 g24; Treasure_RootboundStrongbox[t0/d1] xp75 g60; Enemy_BurrowBadger[t1/d1] xp80 g7; Enemy_StonehornRam[t1/d2] xp110 g16; Ambush_GoblinRaidingParty[t7/d1] xp135 g18
+  range check: enemy XP min/max 80.0 280.0
+
+Resource nodes Region_GreenValley
+   Resource_SturdyTree [('Wood', 0, 5), ('HealingHerbs', 0, 1)]
+   Resource_LargeThicket [('Fibers', 0, 5), ('HealingHerbs', 0, 1)]
+   Resource_LargeBoulder [('Stone', 0, 4), ('IronOre', 0, 1)]
+   Resource_IronVein [('IronOre', 0, 3), ('ArcaneGem', 0, 1), ('IronOre', 1, 1)]
+   Resource_SilverVein [('SilverOre', 0, 3), ('Coal', 0, 1), ('SilverOre', 1, 1)]
+   Resource_WebbedHollow [('SpiderSilk', 0, 4), ('SpiderSilk', 1, 1)]
+
+Resource nodes Region_Forest
+   Resource_AncientOak [('AgedTimber', 0, 8), ('AgedTimber', 1, 2), ('AgedTimber', 2, 1)]
+   Resource_MossyBoulder [('Stone', 0, 8), ('Coal', 0, 3), ('Stone', 1, 2)]
+   Resource_GiantCobweb [('SpiderSilk', 0, 7), ('SpiderSilk', 1, 2), ('VenomSac', 0, 1)]
+   Resource_FernwoodGlade [('HealingHerbs', 0, 8), ('ArcaneGem', 0, 2), ('HealingHerbs', 1, 2)]
+   Resource_GrassyQuarry [('Stone', 0, 3), ('Coal', 0, 2), ('Stone', 1, 1)]
+   Resource_WildHerbPatch [('HealingHerbs', 0, 3), ('Fibers', 0, 3), ('HealingHerbs', 1, 1)]

@@ -13,35 +13,93 @@
   },
   "loadouts": [
     {
-      "name": "L1 starter",
+      "name": "GV entry",
       "level": 1,
-      "constitution": 5, "agility": 5, "spirit": 5, "expertise": 5,
-      "weapons": [ { "id": "HallowWoodSword", "rarity": "Plain" } ],
-      "equipment": []
-    },
-    {
-      "name": "L8 tempered",
-      "level": 8,
-      "constitution": 8, "agility": 7, "spirit": 6, "expertise": 6,
-      "weapons": [ { "id": "HallowWoodSword", "rarity": "Tempered" } ],
+      "constitution": 5,
+      "agility": 5,
+      "spirit": 5,
+      "expertise": 5,
+      "weapons": [
+        {
+          "id": "GriskSkinningKnife",
+          "rarity": "Plain"
+        }
+      ],
       "equipment": [
-        { "id": "HayfieldHelm", "rarity": "Tempered" },
-        { "id": "BoarhideJerkin", "rarity": "Tempered" },
-        { "id": "FurrowBoots", "rarity": "Tempered" }
+        {
+          "id": "HayfieldHelm",
+          "rarity": "Plain"
+        },
+        {
+          "id": "GatepostBuckler",
+          "rarity": "Plain"
+        }
       ]
     },
     {
-      "name": "L16 runed",
-      "level": 16,
-      "constitution": 12, "agility": 10, "spirit": 8, "expertise": 8,
-      "weapons": [ { "id": "HallowWoodSword", "rarity": "Runed" } ],
+      "name": "GV exit / Forest entry",
+      "level": 13,
+      "constitution": 12,
+      "agility": 34,
+      "spirit": 5,
+      "expertise": 5,
+      "weapons": [
+        {
+          "id": "MeadowlarkShortbow",
+          "rarity": "Runed"
+        }
+      ],
       "equipment": [
-        { "id": "AntlerbarkHelm", "rarity": "Runed" },
-        { "id": "OakheartCuirass", "rarity": "Runed" },
-        { "id": "MossweaveGreaves", "rarity": "Runed" },
-        { "id": "RootstrideBoots", "rarity": "Runed" },
-        { "id": "HeartsapPendant", "rarity": "Runed" }
+        {
+          "id": "HayfieldHelm",
+          "rarity": "Runed"
+        },
+        {
+          "id": "GatepostBuckler",
+          "rarity": "Tempered"
+        },
+        {
+          "id": "BoarhideJerkin",
+          "rarity": "Tempered"
+        },
+        {
+          "id": "HedgerowCharm",
+          "rarity": "Tempered"
+        }
+      ]
+    },
+    {
+      "name": "Forest exit",
+      "level": 28,
+      "constitution": 21,
+      "agility": 70,
+      "spirit": 5,
+      "expertise": 5,
+      "weapons": [
+        {
+          "id": "YewboughLongbow",
+          "rarity": "Relic"
+        }
+      ],
+      "equipment": [
+        {
+          "id": "AntlerbarkHelm",
+          "rarity": "Runed"
+        },
+        {
+          "id": "OakheartCuirass",
+          "rarity": "Relic"
+        },
+        {
+          "id": "MossbackShield",
+          "rarity": "Runed"
+        },
+        {
+          "id": "HeartsapPendant",
+          "rarity": "Runed"
+        }
       ]
     }
-  ]
+  ],
+  "note": "Economy table 2 (050) reference loadouts: 3 attribute points/level, 80% into the weapon primary (Agility for all three weapons), rest Constitution."
 }
