@@ -2,7 +2,7 @@
 
 **Owner:** gameplay-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#combat (session target 20–30 min), #feed-generation, #boss-types
 **Depends on:** 050, 051, 054, 057, 071
 

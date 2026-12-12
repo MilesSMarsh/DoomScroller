@@ -8,19 +8,19 @@ below; every asset needs its `.meta`. Scripts are in `Assets/Scripts/`.
 
 | Type (script) | Folder | Count | Naming | Loaded by |
 |---|---|---|---|---|
-| `EncounterData` (`Feed/EncounterData.cs`) | `Encounters/` | 40 | `<Type>_<Name>` | `FeedController` |
+| `EncounterData` (`Feed/EncounterData.cs`) | `Encounters/` | 57 | `<Type>_<Name>` | `FeedController` |
 | `WeaponDefinition` (`Inventory/WeaponDefinition.cs`) | `WeaponDefinitions/` | 24 | weapon name | `WeaponGenerator`, `SaveData` |
 | `AbilityDefinition` (`Inventory/AbilityDefinition.cs`) | `Abilities/` | 20 | `Ability_*` | `WeaponGenerator` |
 | `PassiveDefinition` (`Inventory/PassiveDefinition.cs`) | `Abilities/` | 18 | `Passive_*` | `WeaponGenerator` |
 | `MaterialDefinition` (`Inventory/MaterialDefinition.cs`) | `MaterialDefinitions/` | 22 | material name | `MarketGenerator`, `PlayerLoadout`, `SaveData` |
-| `RecipeDefinition` (`Inventory/RecipeDefinition.cs`) | `RecipeDefinitions/` | 38 | `Recipe_<Output>` | `RecipeCatalog` |
+| `RecipeDefinition` (`Inventory/RecipeDefinition.cs`) | `RecipeDefinitions/` | 42 | `Recipe_<Output>` | `RecipeCatalog` |
 | `EquipmentDefinition` (`Inventory/EquipmentDefinition.cs`) | `EquipmentDefinitions/` | 12 | item name | `SaveData` |
 | `ItemData` (`Inventory/ItemData.cs`, static items e.g. potions) | `Items/` | 2 | `Potion_<Effect>` | `SaveData` |
 | `WeaponUpgradeConfig` (single) | `WeaponUpgradeConfig.asset` | 1 | | `WeaponUpgrader` |
 
 ## EncounterData
-One asset per feed card. Current mix: Enemy 12, Resource 9, Dungeon 6, Ambush 3,
-Treasure 2, Tavern 1, Landing 1, WanderingMerchant 1, Boss 2, RegionGate 2. `EncounterType` is serialized by
+One asset per feed card. Current mix: Enemy 22, Resource 14, Dungeon 6, Ambush 5,
+Treasure 3, Tavern 1, Landing 1, WanderingMerchant 1, Boss 2, RegionGate 2. `EncounterType` is serialized by
 ordinal — append new values only (Boss, RegionGate were last appended). Boss and gate
 fields are listed in `memory/systems.md` (Encounters). Key fields: `title`, `type`, `artwork`,
 `foregroundArt`, `cardColor`, `description`, `baseXpReward`, `goldReward`, `lootTable`
@@ -35,11 +35,18 @@ first open and never drawn by the shuffle bag. Id = asset name (`EncounterData.I
 encounters' combat stats are exported to `Server/data/encounters.json` (menu
 DoomScroller > Export Encounter Data); re-export after editing enemy stats or adding a
 fight encounter, or the stale-data EditMode test fails. Enemy cards carry a one-sentence
-`description` (e.g. `Enemy_Wolf` "A lean grey wolf, hungry and hunting alone.");
-`Enemy_BonewroughtSentinel` is the tougher fight (110 HP, 200 XP, 1–2 drops from an
-authored weapon/equipment/material list, rarity 10/25/40/20/5, centred on Runed;
-placeholder values). `Enemy_Wolf` (100% Exalted) and `Dungeon_BonewroughtDepths`
-(100% Exalted, 10,000 gold) still have placeholder reward tables. `Ambush_Bandit` and `Enemy_Frostfang` have no `percentByRarity` at all.
+`description` (e.g. `Enemy_Wolf` "A lean grey wolf, hungry and hunting alone.").
+Gold, XP and loot bands on region cards follow `docs/balance/economy-table.md`; combat
+stats are in-range placeholders for 066. `difficultyTier` (Easy/Base/Stretch, default
+Base) is set on every fight card: Stretch = `Enemy_WidowSpider`, `Enemy_StonehornRam`,
+`Ambush_HighwayCutthroat` (Green Valley), `Enemy_HollowCrownRevenant`,
+`Enemy_LichenGolem`, `Enemy_ElderbarkTreant` (Forest), with better rarity odds; Easy =
+`Enemy_Wolf`, `GriskGoblin`, `RogueSlime`, `DewdropSlime` (GV), `Enemy_RustboundGolem`,
+`BonewroughtSentinel`, `BrindlePanther` (Forest). Ambush cards keep very low draw
+weight. Region card lists: `Server/data/regions.json` (exported from the region assets).
+Forest cards follow the brief's Forest row (tree people, golems, large predators,
+skeletons). Cards in no region (Frost/Ember/Cinder/Sulfur/Sunken) keep placeholder
+rewards; `Enemy_Frostfang` has an all-zero `percentByRarity` (rolls Plain).
 
 Rarity tiers (`ItemRarity`, lowest to highest): Plain, Tempered, Runed, Relic, Exalted —
 serialized by ordinal. Display names follow `memory/narrative.md`; some asset ids keep
@@ -76,10 +83,12 @@ table. Both are referenced (3 each) by `ProfileController.startingInventory`;
 
 ## Recipes and materials
 `RecipeDefinition`: `recipeId`, `outputKind` (FixedItem / Weapon / Equipment / Material;
-now 23 Weapon (every weapon but the starter), 12 Equipment, 3 Material — Rope,
-SilverIngot, SteelIngot), output ref,
+now 25 Weapon, 14 Equipment, 3 Material — Rope, SilverIngot, SteelIngot), output ref,
 `outputRarity`, `goldCost`, `ingredients` (material + count), `prerequisiteRecipes`
 (the recipe tree). `MaterialDefinition`: name, icon, colour, `goldValue`, `bossDrop` (key item: boss-only, never sold or stocked).
+Key-item recipes (Relic, named `Recipe_<Output>Relic`, prerequisite = the item's base
+recipe): Roc Pinion → `MeadowlarkShortbowRelic` (90 g), `HedgerowCharmRelic` (85 g);
+Golem Core → `GolembreakerMaulRelic` (110 g), `HeartsapPendantRelic` (105 g).
 
 ## Editor tools
 - `Assets/Editor/EncounterCreatorWindow.cs` — author encounters.
@@ -90,6 +99,6 @@ None. Every file under `Resources/` follows its folder's naming convention, no s
 (`ResourcesNamingTests` enforces the renamed set).
 
 ## Not yet defined
-World/raid bosses, Events cards, keeper dialogue, the economy table, and
-first-session card ordering have no data format yet. Tone and naming come from
+World/raid bosses, Events cards, keeper dialogue and first-session card ordering have
+no data format yet. Tone and naming come from
 `memory/narrative.md` once Miles writes it.

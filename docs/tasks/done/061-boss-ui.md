@@ -2,7 +2,7 @@
 
 **Owner:** ui-engineer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#boss-types (Solo boss), #what-the-player-sees
 **Depends on:** 053, 060, 074
 

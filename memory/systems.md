@@ -66,9 +66,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `Encounters/EncounterFlowController.cs`, `Encounters/DungeonStepPageView.cs`.
 - `CombatCore/LoadoutMapper` maps saved items to the player side of `FightInput`; the
   server uses it.
-- Gap: Ambush cards and the 19 of 40 encounters missing from `encounters.json` still
-  resolve on the device (server answers 400; Miles wants the server to resolve Ambush and
-  carry the full catalog — backend task, no spec yet). Dungeon and resource-node fights
+- Gap: Ambush cards still resolve on the device (server answers 400; all 22 Enemy, 5
+  Ambush and 2 Boss cards are in `encounters.json`; Miles wants the server to resolve
+  Ambush — backend task, no spec yet). Dungeon and resource-node fights
   stay on the device. `FightInputBuilder` still has its own copy of the item mapping
   (Miles approved making it delegate to `LoadoutMapper`; no spec yet). Pending-fight
   launch flow (view/coroutines) has no EditMode coverage. No 2x speed or skip. Revive is
@@ -122,7 +122,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   model `UI/CrossroadsModel`), lists regions in order: current, unlocked (Travel →
   `RegionProgress.TravelTo`, back to the feed, which rebuilds), locked. Fully hidden
   until the order-1 (Green Valley) boss has been beaten once; re-checked on every
-  `VillageView.Show`. `CrossroadsModel.ExtraText` is the hook for 061's boss/gate lines.
+  `VillageView.Show`. Unlocked rows show boss status (Not yet beaten / Beaten / Gate
+  open); locked rows say "Beat <previous boss> to unlock".
 - Boss/gate flow (060): `Feed/BossGatePlacer` (called by `FeedController.DrawNext`; the
   shuffle is `DrawRegular`) puts the boss in at `bossChancePerCard`, guaranteed after
   `bossGuaranteeAfterCards`, never in a new game's first 10 cards or twice in the live
@@ -137,14 +138,25 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   Enter → `Encounters/RegionGateService` → `TravelTo` (locked target = not open, no
   server call). Old saves with an open gate get its target unlocked on load. Tests
   `BossFlowTests`.
-- Regions authored (052): `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and
-  `Region_Forest` (order 2, 9 cards, HP 100–300). Type weights are placeholders for 066.
+- Boss/gate presentation (061): boss card shows name + epithet, remaining-HP bar and %,
+  "Recovers over time", loot and "Rare: <key item>" lines, "Beat it to unlock <region>"
+  until first beaten, then "Beaten Nx"; odds badge and Fight button. Fight screen opens
+  with the boss's intro line, starts the enemy bar at remaining HP, and ends with the
+  victory/defeat line, damage dealt and HP left. Reward page highlights a dropped key
+  item and, on the first win, says the next region is unlocked (skipped for a recovered
+  pending fight). Gate card: destination + Enter; closed gate: "The road to the <region>
+  isn't open yet", no button. All text in plain `UI/BossText` (tests
+  `CrossroadsModelTests`); `FeedCardView.SetBossContext` passes boss progress and catalog.
+- Regions: `Region_GreenValley` (order 1, 24 cards, enemy HP 20–100) and `Region_Forest`
+  (order 2, 20 cards: 9 Enemy, 2 Ambush, 4 Resource, 1 Treasure, 2 Dungeon + shared
+  Merchant/Tavern; HP 105–290). Card lists and `difficultyTier` per card in
+  `memory/content.md`. Type weights are placeholders for 066.
   Bosses (058): Green Valley `Boss_UlmarStormRoc` (key item `RocPinion`, 35%), Forest
   `Boss_TorvunRootbackGolem` (700 HP / 28 dmg, key `GolemCore`, 30%); keys are Relic,
   gold value 0; boss regen 10%/h; `bossChancePerCard` 0.05, guarantees 20 (placeholders).
   Gates: `RegionGate_ToForest` → forest; `RegionGate_ToDesert` → desert (no asset, closed).
   Ten later-region cards (Frost/Ember/Cinder/Sulfur/Sunken) are in no region, so they never
-  draw. Forest has no Treasure card yet (063). Card shows title, art, live reward line from its loot table,
+  draw. Card shows title, art, live reward line from its loot table,
   odds badge, typed action button. A tap commits — no hold.
 - Odds badge: `WinOddsEstimator` tier word only (Likely / Risky / Long shot), placeholder
   per-tier colours from static `FeedBadge` (in `FeedCardView.cs`). Hidden on non-fight
@@ -152,10 +164,18 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   re-estimate on loadout change and when current max HP changes (defeat, regen, heal,
   Constitution); `Feed/MaxHealthChangeTracker` skips `Health.Changed` events that leave
   it unchanged.
-- Draw rules: `FeedDrawRules.IsDrawable(type, playerAtFloor)` blocks new Ambush draws
-  while `Health.IsAtFloor`; the drawer skips undrawable types/entries and logs a warning
-  if nothing is drawable. Ambushes
-  already in the live window are not removed when the player hits the floor.
+- Draw rules: `FeedDrawRules.IsDrawable(type, playerAtFloor, ambushGraceActive)` blocks
+  new Ambush draws while `Health.IsAtFloor` or during the Ambush grace; the drawer skips
+  undrawable types (no forced replacement) and logs a warning if nothing is drawable.
+  Ambushes already in the live window are not removed when the player hits the floor.
+- Ambush grace (071): plain `Feed/AmbushGrace` counts cards shown (Landing excluded);
+  no Ambush while lifetime < `newAccountAmbushGraceCards` (30) or session <
+  `sessionAmbushGraceCards` (10). On profile load the session restarts only if server time
+  is at least `sessionGraceResetMinutes` (60) past `sessionGraceStartedUtc`, so reopening
+  within the hour gives no fresh grace. Server time via `PlayerHealth`'s offset (device
+  UTC offline). `SaveData.lifetimeCardsShown`/`sessionCardsShown`/`sessionGraceStartedUtc`
+  (old saves = 30 lifetime); server guard 072 stops uploads lowering them. Debug panel
+  shows both counters and minutes to reset. Tests `FeedDrawRulesTests`.
 - Swipe pressure and streaks (054): `Feed/SwipePressure` counts cards swiped past
   (pressure) and cards shown under `quickSwipeSeconds` (quick-swipe pressure);
   `Progression/NoRiskStreak` counts back-to-back Treasure/Resource plays (skips don't
@@ -167,10 +187,11 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   in `SaveData`. Debug panel shows pressure/streak with a Reset button.
 - Key files: `Feed/FeedController.cs`, `Feed/FeedDrawRules.cs`, `Feed/FeedCardView.cs`,
   `Feed/MaxHealthChangeTracker.cs`, `Feed/RegionDefinition.cs`, `Feed/RegionCatalog.cs`,
-  `Feed/RegionFeedDrawer.cs`, `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
+  `Feed/RegionFeedDrawer.cs`, `Feed/AmbushGrace.cs`, `Feed/BossGatePlacer.cs`, `UI/BossText.cs`,
+  `Progression/RegionProgress.cs`, `Feed/FeedPager.cs`, `Input/TouchGestureService.cs`.
 - Mouse-wheel scroll is off (`FeedController` `scrollSensitivity` 0) so the wheel can't
   leave the feed stuck between cards in the browser build.
-- Gap: boss/gate cards and messages unstyled (061/062); real difficulty tags (all placeholders), swipe-back
+- Gap: difficulty tags and type weights are placeholders (066/067); swipe-back
   history, hold-to-commit, Revive toggle, or first-session scripted cards. Badge colours
   still need ui-stylist. Device performance of the
   badge sims (64 per fight card) is unchecked. Odds-drop-after-defeat not yet seen on
@@ -218,7 +239,9 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   GV ~63 min to exit at ~level 13, Forest ~101 min at ~level 28; proposed gold/XP/items for
   every encounter, boss loot packages, key-item drop chance (35% GV / 30% Forest), shop
   prices. Recommendations only; applied by 067/068 after Miles approves.
-- Gap: drop rates don't scale with max HP; the economy table isn't applied to assets yet.
+- Encounter gold/XP/loot bands follow the economy table (063); shop prices and code
+  values don't yet (067/068).
+- Gap: drop rates don't scale with max HP.
 
 ## Profile and progression
 - Profile screen over the feed (keeps scroll position): equip slots, abilities,
@@ -242,6 +265,7 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 ## Crafting
 - Blacksmith: craft from `RecipeDefinition`s with material prerequisites (recipe tree);
   Empower and Reroll via `WeaponUpgradeConfig`. Material rarity matches crafted rarity.
+  Boss key items are Relic ingredients in 4 Relic recipes (see `memory/content.md`).
 - Key files: `Encounters/VillageBlacksmithView.cs`, `Progression/WeaponUpgrader.cs`,
   `Progression/RecipeCatalog.cs`, `Inventory/RecipeDefinition.cs`.
 
@@ -478,6 +502,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   `RemoveUnusedThemesTests`, `UiKitRestyle044Tests`, `UiKitRestyle044ThemeTests`.
 - Damage-number pop-ups in `CombatPlaybackView` use theme tokens via `StylePopup`/`PopupKind`
   (049; damageFont, hit/miss/DoT/status sizes and colours). The first UI pass is complete.
+- Boss/gate/Crossroads tokens (062): `bossCardFrame`, `bossHpFill`, `gateCardOpen`,
+  `gateCardClosed`, `crossroadsLockedRow`, `crossroadsCurrentMarker` (Hearth values in
+  `Assets/UI/Kit/THEMES.md`; Greybox = old look). Boss card frame is a caption-panel tint
+  only; Miles chose a stronger boss card frame (ui-stylist direct task, in progress).
 - Gap: hold-to-commit styling waits until that feature is specced; projectile and hit-flash
   colours in `CombatPlaybackView` are still literals.
 
@@ -486,7 +514,8 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   edit) as a "Debug" button on the root canvas; placeholder UI, all under
   `#if UNITY_EDITOR || DEVELOPMENT_BUILD`. Buttons: "Borderline Odds HP" (sets current
   max HP so a visible fight card drops a win-odds tier after one defeat penalty) and
-  "Apply Defeat Penalty"; a result line shows the outcome.
+  "Apply Defeat Penalty"; a result line shows the outcome. Also boss/region buttons (see
+  Feed) and a pressure/streak/Ambush-grace line with Reset.
 - Logic: `Feed/BorderlineOddsFinder.cs` (plain C#, seeded estimator) and
   `Feed/BorderlineOddsDebugActions.cs`; debug hooks in `FeedController` (visible fight
   cards) and `PlayerHealth` (set current max HP, fires `Changed`). Same actions also
@@ -497,8 +526,18 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 ## Build and test
 - EditMode tests in `Assets/Tests/EditMode/` (asmdef `DoomScroller.Tests.EditMode`) and
   Unity-free sim tests in `Assets/Tests/CombatCore/` (`DoomScroller.CombatCore.Tests`),
-  run headless with `tools/run-editmode-tests.sh`. No PlayMode tests, no batch-mode
-  simulation runner for the Balance Analysts yet.
+  run headless with `tools/run-editmode-tests.sh` (suite kept around 500). No PlayMode tests.
+- Balance sim (064): `tools/run-balance-sim.sh [--region <id>] [--runs N] [--out <dir>]
+  [--loadouts <file>]` runs `Editor/BalanceSim*.cs` in batch mode (exits 2 if the Editor
+  is open). Loadouts from `docs/balance/reference-loadouts.json` (built with the
+  definition generators, fixed seed). Writes `summary.md` + fights/boss/sessions CSVs to
+  `docs/balance/sim/<timestamp>/` (default): win rate, fight seconds, HP lost and badge
+  accuracy at 100/80/50/20% HP; boss damage/attempts/key-item kills; engage and skim
+  sessions (HP decline, losses and Ambushes per hour, XP/gold per minute, clear time).
+  Deterministic per seed. `CombatSimulator.ElapsedSeconds` gives fight length. Test
+  `BalanceSimTests`. Sample run `docs/balance/sim/first-run/`.
+- Gap: the sample loadouts are too strong past L1 (100% wins at L8+); analysts replace
+  them (065/066).
 - Server xUnit tests (`Server/tests/DoomScroller.Server.Tests`, 55 tests):
   `tools/run-server-tests.sh` runs them on in-memory stores (the 14 Postgres tests skip);
   `--postgres` runs all of them against a throwaway `ds_test_<guid>` database on the

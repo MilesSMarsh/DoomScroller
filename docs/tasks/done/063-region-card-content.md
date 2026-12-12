@@ -2,7 +2,7 @@
 
 **Owner:** content-designer
 **Size:** M
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#feed-generation (Card mix, stretch cards, Resets and return trips), #encounter-types
 **Depends on:** 050, 052, 054, 058
 

@@ -2,7 +2,7 @@
 
 **Owner:** ui-stylist
 **Size:** S
-**Status:** approved
+**Status:** done
 **GDD:** docs/gdd/GDD.md#memory-and-context (`memory/ui-style.md`)
 **Depends on:** 053, 061
 
@@ -41,3 +41,4 @@ game, and boss and Region Gate cards stand out from normal cards.
 - [x] (manual, Miles) Hearth, iPhone 9:16 and desktop browser: boss card frame tint and HP bar, open vs closed Region Gate caption panel, Crossroads locked row and "You are here" marker; boss win screen (no new tokens needed there). Not verified (Editor closed).
 - No EditMode test added for the new tokens (agent-workflow: no tests for colours/layout).
 - Approved for merge (Miles, 2026-12-11).
+- Follow-up (Miles, 2026-12-11): chose a stronger boss card frame than the caption-panel tint; the ui-stylist is building it as a direct task.
