@@ -90,6 +90,8 @@ now 25 Weapon, 14 Equipment, 3 Material — Rope, SilverIngot, SteelIngot), outp
 Key-item recipes (Relic, named `Recipe_<Output>Relic`, prerequisite = the item's base
 recipe): Roc Pinion → `MeadowlarkShortbowRelic` (90 g), `HedgerowCharmRelic` (85 g);
 Golem Core → `GolembreakerMaulRelic` (110 g), `HeartsapPendantRelic` (105 g).
+GDD gear bands (Roc Pinion for Runed, Golem Core for Relic, no Exalted in GV/Forest) are
+not yet in the recipes or loot tables (067).
 
 ## Editor tools
 - `Assets/Editor/EncounterCreatorWindow.cs` — author encounters.

@@ -247,6 +247,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
   halved, so regions clear in about half the target time (GV 33 / Forest 51 min) until 067.
 - Gap: card XP not halved, GV typeWeights/loot counts off the table, shop prices and
   code values not on the table (067/068).
+- Gap: GDD gear bands (GV Plain→Tempered, Runed extremely rare; Forest Tempered→Runed,
+  Relic extremely rare; no Exalted) aren't in the data: most GV/Forest cards and both
+  bosses drop Relic/Exalted, the Crypt's treasure room 30% Exalted; Market rolls any of
+  Plain/Tempered/Runed and the Wandering Merchant any rarity in every region (067/068).
 - Gap: drop rates don't scale with max HP.
 
 ## Profile and progression
@@ -271,9 +275,10 @@ All paths are under `Assets/Scripts/` unless noted. Single scene: `Assets/Scenes
 ## Crafting
 - Blacksmith: craft from `RecipeDefinition`s with material prerequisites (recipe tree);
   Empower and Reroll via `WeaponUpgradeConfig`. Material rarity matches crafted rarity.
-  Boss key items are Relic ingredients in 4 Relic recipes (see `memory/content.md`).
-- Gap: GDD makes boss key items required to upgrade gear to the highest tier; nothing
-  requires them yet (067: Empower Relic → Exalted cost).
+  Boss key items are ingredients in 4 recipes (see `memory/content.md`).
+- Gap: GDD needs a Roc Pinion for every craft/Empower to Runed and a Golem Core for every
+  one to Relic, and no Empower to Exalted; today only 2 Relic recipes use each key, Empower
+  costs no materials, and key items must match the crafted rarity (067/068).
 - Key files: `Encounters/VillageBlacksmithView.cs`, `Progression/WeaponUpgrader.cs`,
   `Progression/RecipeCatalog.cs`, `Inventory/RecipeDefinition.cs`.
 

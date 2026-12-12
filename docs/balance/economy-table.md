@@ -7,8 +7,11 @@ Boss numbers (HP, damage, speed) are placeholders by Miles's decision; only rewa
 
 ## 1. Pacing decisions and assumptions (Miles, 2026-12-10)
 - Each region is longer and harder than the last. Green Valley (GV) about 60 min; Forest about 1.6x that.
-- Boss: drops a bunch of loot; its key item is a crafting component with only a chance to drop, required to
-  upgrade gear to the highest tier (it opens no new tier) (Miles, 2026-12-11).
+- Boss: drops a bunch of loot; its key item is a crafting component with only a chance to drop, needed to craft or
+  upgrade gear to one tier: Roc Pinion (GV) for Runed, Golem Core (Forest) for Relic (Miles, 2026-12-11).
+- Gear bands (Miles, 2026-12-11): levelling raises stats; gear climbs one tier per region. GV = Plain -> Tempered,
+  Runed extremely rare; Forest = Tempered -> Runed, Relic extremely rare; no Exalted in either region. Target: at most
+  about one rare-tier item (any source) over a typical region clear, boss farming included.
   A "Region Gate" card for the next region appears only after the region's boss is defeated (any HP). The boss
   respawns and is farmable, but after each win it can't appear again for 30 cards (Miles, 2026-12-11); the
   50%-max-HP key rule is dropped (Miles, resolved).
@@ -31,7 +34,7 @@ Boss numbers (HP, damage, speed) are placeholders by Miles's decision; only rewa
 | Gold/min (100% / typical) | 18.3 / 16.5 | 36.6 / 32.9 |
 | XP/min (100% / typical) | 58 / 52 | 108 / 97 |
 | Materials/min (100% / typical) | 2.9 / 2.6 | 4.6 / 4.1 |
-| Gear drops/min | 1.4 | 1.4 (higher rarity) |
+| Gear drops/min | 1.4 (Plain/Tempered) | 1.4 (Tempered/Runed) |
 | Entry -> exit level | 1 -> 13 | 13 -> 28 |
 | Time to clear (entry loadout to boss win above 50% max HP) | about 63 min (55 farm + 8 boss/village) | about 101 min (89 + 12) |
 | Gold earned over region (typical) | about 1050 | about 3250 |
@@ -45,9 +48,10 @@ Gear is spent on the weapon's primary scaling attribute (3 points/level, about 8
 | Point | Level | Weapon (definition id, rarity) | Equipment (definition id, rarity) |
 |---|---|---|---|
 | GV entry | 1 | GriskSkinningKnife, Plain | HayfieldHelm Plain, GatepostBuckler Plain |
-| GV exit | 13 | MeadowlarkShortbow (or BarnyardThrowingAxe), Runed | HayfieldHelm Runed, GatepostBuckler Tempered, BoarhideJerkin Tempered, HedgerowCharm Tempered |
+| GV exit | 13 | MeadowlarkShortbow (or BarnyardThrowingAxe), Tempered | HayfieldHelm Tempered, GatepostBuckler Tempered, BoarhideJerkin Tempered, HedgerowCharm Tempered |
 | Forest entry | 13 | same as GV exit | same as GV exit |
-| Forest exit | 28 | YewboughLongbow (or ElderrootStaff), Relic | AntlerbarkHelm Runed, OakheartCuirass Relic, MossbackShield Runed, HeartsapPendant Runed |
+| Forest exit | 28 | YewboughLongbow (or ElderrootStaff), Runed | AntlerbarkHelm Runed, OakheartCuirass Runed, MossbackShield Runed, HeartsapPendant Runed |
+No reference loadout carries a rare-tier piece (Runed in GV, Relic in Forest); the rare tier is a bonus, not the target.
 Assumption: Forest weapons/gear are the Forest-themed definitions; confirm region membership with 052/063.
 
 ## 3. Drop rates (`LootTable.percentByRarity` = Plain, Tempered, Runed, Relic, Exalted; items = min-max)
@@ -56,12 +60,15 @@ is 100/0/0/0/0; only enemy variants carry tables (see 063). Drops scale linearly
 Drop chance for a 0-1 table is 50% at 100% HP.
 | Card role | GV bands | GV items | Forest bands | Forest items |
 |---|---|---|---|---|
-| Normal fight | 80/17/3/0/0 | 0-1 | 60/28/10/2/0 | 0-1 |
-| Stretch fight | 45/38/14/3/0 | 1-2 | 25/40/26/8/1 | 1-2 |
-| Ambush | 70/25/5/0/0 | 1-1 | 50/33/14/3/0 | 1-1 |
-| Treasure | 55/33/10/2/0 | 1-2 | 35/38/20/6/1 | 1-2 |
-| Dungeon final reward | 35/40/20/5/0 | 2-3 | 15/35/32/15/3 | 2-3 |
-| Solo boss | 10/30/35/20/5 (current, keep) | 4-6 | 0/15/40/33/12 | 5-7 |
+| Normal fight | 80/20/0/0/0 | 0-1 | 0/80/20/0/0 | 0-1 |
+| Stretch fight | 55/44/1/0/0 | 1-2 | 0/55/44/1/0 | 1-2 |
+| Ambush | 70/29/1/0/0 | 1-1 | 0/70/29/1/0 | 1-1 |
+| Treasure | 60/39/1/0/0 | 1-2 | 0/60/39/1/0 | 1-2 |
+| Dungeon final reward / treasure room | 45/53/2/0/0 | 2-3 | 0/45/53/2/0 | 2-3 |
+| Solo boss | 30/65/5/0/0 | 4-6 | 0/30/65/5/0 | 5-7 |
+Bands follow the gear rule in section 1 (Miles, 2026-12-11): the rare tier is 0-5%, the tier above it 0%. Dungeon room
+loot (Treasure/Fight rooms with their own table) uses the dungeon-final row. Materials rolled from a loot table use the
+same bands.
 Asset/field: `EncounterData.lootTablePercentByRarity`, `LootTable.percentByRarity/minItemCount/maxItemCount`,
 `Boss.percentByRarity` (Region json `soloBoss.percentByRarity`); 063 and 058 apply them.
 
@@ -144,10 +151,10 @@ Forest nodes should also yield the Forest's higher-tier materials (FrostShard, S
 |---|---|---|
 | Gold (current 120) | 150 | 320 |
 | XP (current 300; halved with all XP) | 200 | 450 |
-| Loot items / bands | 4-6, 10/30/35/20/5 | 5-7, 0/15/40/33/12 |
+| Loot items / bands | 4-6, 30/65/5/0/0 | 5-7, 0/30/65/5/0 |
 | Key item chance per win (scaled by max HP) | 35% | 30% |
-Key item (Roc Pinion etc.) is a crafting component, not an unlock: it is required to upgrade gear to the highest tier
-and opens no tier of its own (Miles, 2026-12-11). The boss respawns and can be farmed, with a 30-card cooldown after
+Key item is a crafting component, not an unlock: every craft or Empower to Runed needs 1 Roc Pinion, every craft or
+Empower to Relic needs 1 Golem Core (Miles, 2026-12-11). Key items count at any rarity (068). The boss respawns and can be farmed, with a 30-card cooldown after
 each win; the key chance applies every win. The Region Gate card appears only after
 the first boss win and has no max-HP condition (Miles, resolved).
 
@@ -166,12 +173,12 @@ Tavern refill surcharge: +5 gold per upgrade level per potion (as above). Potion
 ## 5. Shop prices and roles
 | Shop | Role | Field | Current | Proposed |
 |---|---|---|---|---|
-| Market | Steady baseline: armor, shield, talisman up to Runed, plus materials; never better than farming | `MarketGenerator.TierPrices` | 20/45/90 | 30/75/160 |
+| Market | Steady baseline: gear in the current region's two tiers (GV Plain/Tempered, Forest Tempered/Runed), plus materials; never better than farming | `MarketGenerator.TierPrices` | 20/45/90 | 30/75/160 (Plain/Tempered/Runed; the region picks two) |
 | | | `MarketGenerator.MaterialPrice` | 15 | 25 (farm gives 2.9/min, buying costs more than 1 GV-min each) |
-| Wandering Merchant | Rare, premium: weapons and gear up to Relic/Exalted, appears occasionally | `WanderingMerchantGenerator.PriceMarkup` | 2.5 | 3.0 (with new goldValue: Runed 165, Relic 300, Exalted 540) |
-| Blacksmith (craft) | Turns materials and gold into the exact item chosen | `Recipe_*.goldCost`, `bands.json recipes.goldCost` | Plain 8-20, Tempered 25-28, Runed 30-35, Relic 50-80, Exalted 150 | Plain 10-25, Tempered 25-45, Runed 30-55, Relic 60-110, Exalted 150-250 |
-| Blacksmith (Empower) | Raises a weapon one rarity | `WeaponUpgrader.EmpowerGoldMultiplierByRarity` | 1.5/2.5/4/6 x goldValue | keep: with new goldValue 18/75/220/600 gold |
-| | | `WeaponUpgradeConfig.empowerCostByRarity` | empty (no materials) | 3/5/8/12 of the region's material; Relic > Exalted also needs 1 boss key item (Miles, 2026-12-11) |
+| Wandering Merchant | Rare, premium: the region's top tier, with the rare tier (GV Runed, Forest Relic) at 5% of stock; never Exalted | `WanderingMerchantGenerator.PriceMarkup` | 2.5 | 3.0 (with new goldValue: Runed 165, Relic 300) |
+| Blacksmith (craft) | Turns materials and gold into the exact item chosen | `Recipe_*.goldCost`, `bands.json recipes.goldCost` | Plain 8-20, Tempered 25-28, Runed 30-35, Relic 50-80, Exalted 150 | Plain 10-25, Tempered 25-45, Runed 30-55, Relic 60-110 (no Exalted recipes) |
+| Blacksmith (Empower) | Raises a weapon one rarity | `WeaponUpgrader.EmpowerGoldMultiplierByRarity` | 1.5/2.5/4/6 x goldValue | keep: with new goldValue 18/75/220 gold (Relic > Exalted locked) |
+| | | `WeaponUpgradeConfig.empowerCostByRarity` | empty (no materials) | Plain > Tempered: 3 GV material; Tempered > Runed: 5 material + 1 Roc Pinion; Runed > Relic: 8 Forest material + 1 Golem Core; Relic > Exalted: locked (`maxEmpowerRarity` Relic, 068) |
 | Blacksmith (Reroll) | Rerolls a weapon's abilities | `WeaponUpgrader.RerollGoldMultiplier` | 1.5 | keep (18/45/82/150/270); `rerollIngredients` 2 of the region's material |
 | Item sell value | | `RewardGenerator.RarityGoldValue` | 12/20/35/55/85 | 12/30/55/100/180 |
 | Equipment power | | `RewardGenerator.RarityPower` | 8/14/22/34/50 | keep |
@@ -185,5 +192,5 @@ Treasure/Resource draw weight only (`FeedTuning.noRiskDropPerPlay` / `noRiskStre
 reset the run; a real fight at or above `pressureResetMinTier` resets it. No payout multiplier.
 
 ## 7. Model summary (model_output.txt)
-GV 63 min clear, Forest 101 min (1.61x); exit levels 13 and 28 with halved XP. Alchemist full track 455 gold/35 mats; Empower 18/75/220/600;
+GV 63 min clear, Forest 101 min (1.61x); exit levels 13 and 28 with halved XP. Alchemist full track 455 gold/35 mats; Empower 18/75/220 (Relic > Exalted locked);
 Tavern refill 30 gold = 1.8 GV-minutes; Restoration 15% = 9.0 min of regen.

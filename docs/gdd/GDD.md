@@ -234,6 +234,14 @@ player runs low; the Combat Balance Analyst tunes loss rates toward it.
 - **Loot:** every drop has a rarity and randomly rolled stats and abilities.
 - **Blacksmith:** craft from recipes with material prerequisites, then Empower or Reroll
   items.
+- **Gear tiers by region:** levelling raises character stats; gear moves up one rarity
+  tier per region. Rarity tiers are Plain (1), Tempered (2), Runed (3), Relic (4) and
+  Exalted (5). In Green Valley the player finds, crafts and upgrades gear from Plain to
+  Tempered; Runed is extremely rare there (a drop, craft or upgrade). The Forest shifts
+  this up a tier: Tempered to Runed, with Relic extremely rare. Neither region reaches
+  Exalted. Crafting or upgrading to Runed needs a Roc Pinion (Green Valley boss key
+  item); crafting or upgrading to Relic needs a Golem Core (Forest boss key item).
+  Shops follow the same bands.
 - **Market, Wandering Merchant, Alchemist:** spend gold on gear and potions. Before any
   shop work, an economy table owned by the Economy Balance Analyst sets prices, drop
   rates, stock rules and pacing targets, and gives each shop a distinct role.
@@ -277,7 +285,7 @@ online at the same moment, except for live world and raid boss fights.
 
 | Type | How it works | Players | Build model |
 |---|---|---|---|
-| Solo boss | A named, fixed-power enemy that sits outside the feed's power band and can be re-encountered. Damage it takes persists between attempts, so a player can wear it down over several tries. It slowly regains HP over time, so many weak attempts can't chip it down. It is a rare card in its region's feed, guaranteed after a set number of cards, and stays fightable after it is beaten (it respawns at full HP, and after each win it can't appear again for 30 cards). A win drops a large loot package and a chance at the boss's key item, a crafting material required to upgrade gear to the highest tier (it opens no tier of its own); the first win unlocks the next region and opens the region's Region Gate. | 1 | Async. The server stores each player's remaining boss HP. |
+| Solo boss | A named, fixed-power enemy that sits outside the feed's power band and can be re-encountered. Damage it takes persists between attempts, so a player can wear it down over several tries. It slowly regains HP over time, so many weak attempts can't chip it down. It is a rare card in its region's feed, guaranteed after a set number of cards, and stays fightable after it is beaten (it respawns at full HP, and after each win it can't appear again for 30 cards). A win drops a large loot package and a chance at the boss's key item, a crafting material needed to craft or upgrade gear to one rarity tier (see Gear tiers by region in [Progression](#progression)); the first win unlocks the next region and opens the region's Region Gate. | 1 | Async. The server stores each player's remaining boss HP. |
 | World boss | A rare encounter that only some players come across in the feed. Finding one drops the player into a live fight with others who found it, split into shards so each fight stays a manageable size. Every participant's loadout fights together in one shared simulation, with damage split among the players currently fighting; players watch, with no input during the fight. | Players who find it, grouped into shards | Live. The server runs one shared simulation per shard and streams it. |
 | Raid boss | The final boss, found only in the last region. It runs as the same kind of live, shared simulation, open over a longer window so more players can join. | Everyone who joins during the window | Live. The server runs one shared simulation and streams it. |
 
